@@ -57,14 +57,11 @@ This project aims to develop a web-accessible To-Do application with persistent 
 
 ## Database Schema (Example)
 ```sql
-CREATE TABLE tasks (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  userid VARCHAR(64) NOT NULL,
-  title VARCHAR(255) NOT NULL,
-  description TEXT,
-  priority INT DEFAULT 0,
-  status ENUM('pending','done','cancelled') DEFAULT 'pending',
-  due_date DATE,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
+CREATE TABLE IF NOT EXISTS ToDoData(
+  item VARCHAR(255) NOT NULL PRIMARY KEY,
+  type VARCHAR(255) NOT NULL,
+  started DATETIME NOT NULL,
+  due DATETIME NOT NULL,
+  done DATETIME NOT NULL
+)
+```
