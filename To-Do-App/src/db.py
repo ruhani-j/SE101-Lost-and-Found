@@ -32,7 +32,8 @@ def ensure_table_exists(conn: pymysql.Connection):
                     type VARCHAR(255) NOT NULL,
                     started DATETIME NOT NULL,
                     due DATETIME NOT NULL,
-                    done DATETIME
+                    done DATETIME,
+                    userid VARCHAR(255) NOT NULL
                 )""",
             ]
             
