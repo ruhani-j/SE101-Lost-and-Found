@@ -8,20 +8,18 @@ The system supports:
 - Students and visitors browsing items
 - Secure item claiming with ID verification
 - Audit logs for accountability
-- Notifications for potential matches or claim updates
 
 ---
 
 ## Entities
 
 ### **User**
-Represents a student, visitor, or staff member.
+Represents a student or staff member.
 - `user_id`
 - `name`
 - `email`
-- `role` (student, visitor, staff)
+- `role` (student, staff)
 - `watcard_number` (nullable)
-- `driver_license` (nullable)
 - `created_at`
 
 ---
@@ -29,27 +27,24 @@ Represents a student, visitor, or staff member.
 ### **Item**
 Represents a lost-and-found object.
 - `item_id`
-- `description`
+- `description` (nullable)
 - `category` (e.g., electronics, clothing, cards)
-- `location_found` (SLC / PAC / CIF)
+- `location_found`
+- `pickup_at` (SLC / PAC / CIF)
 - `date_found`
-- `status` (unclaimed, claimed)
+- `status` (unclaimed, claimed, deleted)
 - `image_url`
-- `found_by_desk`
 - `created_at`
 
 ---
 
 ### **Claim**
-Represents a request to claim an item.
+An event that represents the claiming of an item.
 - `claim_id`
 - `item_id` (FK)
 - `claimer_user_id` (FK)
-- `claimer_id_type` (WatCard / Driver’s Licence)
-- `claimer_id_value`
 - `claim_date`
-- `image_proof_url`
-- `review_requested` (true/false)
+- `claim_location` (SLC / PAC / CIF)
 
 ---
 
@@ -60,19 +55,6 @@ Tracks all updates for accountability.
 - `action` (added, updated, claimed)
 - `user_id` (FK)
 - `timestamp`
-- `notes`
-
----
-
-### **Notification**
-Messages sent to users about items or claims.
-- `notification_id`
-- `user_id` (FK)
-- `message`
-- `sent_at`
-- `read` (boolean)
-
----
 
 ## Relationships
 
@@ -97,13 +79,4 @@ Messages sent to users about items or claims.
 
 ### Item → AuditLog  
 - **1 Item → Many Audit Logs**
-
----
-
-### User → Notification  
-- **1 User → Many Notifications**
-
----
-
-## UML Class Diagram (Textual)
 
