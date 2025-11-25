@@ -1,0 +1,63 @@
+/**
+ * Lost Items Page Styles
+ * Sprint 1: Full-Stack Project Structure & Front-End Navigation
+ */
+
+.lost-items-page {
+  width: 100%;
+}
+
+.lost-items-page h1 {
+  color: #003366;
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.page-description {
+  font-size: 1.1rem;
+  color: #666;
+  margin-bottom: 2rem;
+}
+
+.filters-section,
+.items-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 2rem;
+}
+
+.filters-section h2,
+.items-section h2 {
+  color: #003366;
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.placeholder-text,
+.placeholder-content {
+  color: #888;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.placeholder-note {
+  margin-top: 1rem;
+  padding: 1rem;
+  background-color: #f9f9f9;
+  border-left: 4px solid #003366;
+  border-radius: 4px;
+}
+
+@media (max-width: 768px) {
+  .lost-items-page h1 {
+    font-size: 2rem;
+  }
+
+  .filters-section,
+  .items-section {
+    padding: 1.5rem;
+  }
+}
+

@@ -1,0 +1,38 @@
+/**
+ * UW Lost-and-Found App - Main App Component
+ * Sprint 1: Full-Stack Project Structure & Front-End Navigation
+ * 
+ * This component sets up the main application structure with routing.
+ * Includes navigation bar and routes for all primary pages.
+ * 
+ * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
+ * Sprint: 1
+ */
+
+import React from 'react'
+import { Routes, Route } from 'react-router-dom'
+import Navigation from './components/Navigation'
+import LostItemsPage from './pages/LostItemsPage'
+import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
+import HomePage from './pages/HomePage'
+import './App.css'
+
+function App() {
+  return (
+    <div className="App">
+      <Navigation />
+      <main className="main-content">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/lost-items" element={<LostItemsPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
+
+export default App
+

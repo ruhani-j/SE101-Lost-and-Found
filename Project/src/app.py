@@ -14,6 +14,7 @@ Sprint: 1
 
 from flask import Flask, request, jsonify, session
 from flask_session import Session
+from flask_cors import CORS
 import sqlite3
 import os
 from datetime import datetime, timedelta
@@ -22,6 +23,9 @@ import secrets
 from functools import wraps
 
 app = Flask(__name__)
+
+# Enable CORS for frontend
+CORS(app, origins=['http://localhost:3000'], supports_credentials=True)
 
 # Configuration
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', secrets.token_hex(32))
