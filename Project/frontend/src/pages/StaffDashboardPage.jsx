@@ -12,6 +12,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
+import ItemCard from '../components/ItemCard'
 import './StaffDashboardPage.css'
 
 function StaffDashboardPage() {
@@ -21,6 +22,9 @@ function StaffDashboardPage() {
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState(null)
+  const [user, setUser] = useState(null)
+  const [items, setItems] = useState([])
+  const [itemsLoading, setItemsLoading] = useState(false)
   const navigate = useNavigate()
 
   // Form state
@@ -47,8 +51,10 @@ function StaffDashboardPage() {
           setIsAuthenticated(true)
           // Get user info to check role
           const userResponse = await authAPI.getCurrentUser()
+          setUser(userResponse)
           if (userResponse.role === 'staff') {
             setIsStaff(true)
+            fetchItems() // Load items for staff dashboard
           } else {
             // Not staff - redirect to student dashboard
             navigate('/student/dashboard')
@@ -66,6 +72,19 @@ function StaffDashboardPage() {
 
     checkAuth()
   }, [navigate])
+
+  // Fetch items for display
+  const fetchItems = async () => {
+    try {
+      setItemsLoading(true)
+      const data = await itemsAPI.getAllItems()
+      setItems(data.items || [])
+    } catch (err) {
+      console.error('Error fetching items:', err)
+    } finally {
+      setItemsLoading(false)
+    }
+  }
 
   // Handle form input changes
   const handleChange = (e) => {
@@ -168,6 +187,9 @@ function StaffDashboardPage() {
         status: 'unclaimed'
       })
       
+      // Refresh items list
+      fetchItems()
+      
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(false), 5000)
     } catch (err) {
@@ -202,10 +224,19 @@ function StaffDashboardPage() {
 
   return (
     <div className="staff-dashboard-page">
-      <h1>Staff Dashboard</h1>
-      <p className="page-description">
-        Add new lost-and-found items to the database.
-      </p>
+      <div className="dashboard-header">
+        <h1>Staff Dashboard</h1>
+        <p className="welcome-message">
+          Welcome, {user?.name || 'Staff'}! Manage lost-and-found items below.
+        </p>
+      </div>
+      
+      <div className="dashboard-sections">
+        <div className="add-item-section">
+          <h2>Add New Item</h2>
+          <p className="section-description">
+            Add new lost-and-found items to the database.
+          </p>
 
       {success && (
         <div className="success-message">
@@ -405,6 +436,29 @@ function StaffDashboardPage() {
           </button>
         </div>
       </form>
+      </div>
+
+      <div className="items-section">
+        <h2>All Lost Items ({items.length})</h2>
+        {itemsLoading ? (
+          <div className="loading-state">
+            <div className="loading-spinner"></div>
+            <p>Loading items...</p>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-icon">📦</div>
+            <p>No items in the system yet. Add your first item above!</p>
+          </div>
+        ) : (
+          <div className="items-grid">
+            {items.map((item) => (
+              <ItemCard key={item.item_id} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
+      </div>
     </div>
   )
 }

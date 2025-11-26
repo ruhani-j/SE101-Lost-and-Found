@@ -5,21 +5,70 @@
 
 .staff-dashboard-page {
   width: 100%;
-  max-width: 900px;
+  max-width: 1200px;
   margin: 0 auto;
+  padding: 2rem;
 }
 
-.staff-dashboard-page h1 {
-  color: #003366;
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-}
-
-.page-description {
-  font-size: 1.1rem;
-  color: #666;
+.dashboard-header {
   margin-bottom: 2rem;
 }
+
+.dashboard-header h1 {
+  color: #003366;
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.welcome-message {
+  font-size: 1.1rem;
+  color: #666;
+  margin: 0;
+}
+
+.dashboard-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.add-item-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.add-item-section h2 {
+  color: #003366;
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.section-description {
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+.items-section {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.items-section h2 {
+  color: #003366;
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
 
 /* Loading State */
 .loading-state {
@@ -213,17 +262,57 @@
   border-color: #bbb;
 }
 
+/* Loading and Empty States */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #003366;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
 @media (max-width: 768px) {
   .staff-dashboard-page {
-    padding: 0 1rem;
+    padding: 1rem;
   }
 
-  .staff-dashboard-page h1 {
+  .dashboard-header h1 {
     font-size: 2rem;
   }
 
-  .item-form {
+  .add-item-section,
+  .items-section {
     padding: 1.5rem;
+  }
+
+  .item-form {
+    padding: 0;
   }
 
   .form-actions {
@@ -233,6 +322,10 @@
   .submit-button,
   .reset-button {
     width: 100%;
+  }
+
+  .items-grid {
+    grid-template-columns: 1fr;
   }
 }
 

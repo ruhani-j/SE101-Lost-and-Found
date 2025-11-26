@@ -80,11 +80,19 @@ function Navigation() {
               Home
             </Link>
           </li>
-          <li>
-            <Link to="/lost-items" className={isActive('/lost-items')}>
-              Lost Items
-            </Link>
-          </li>
+          {isAuthenticated && (
+            <li>
+              {isStaff ? (
+                <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
+                  Dashboard
+                </Link>
+              ) : (
+                <Link to="/student/dashboard" className={isActive('/student/dashboard')}>
+                  Dashboard
+                </Link>
+              )}
+            </li>
+          )}
           {!isAuthenticated ? (
             <>
               <li>
@@ -135,11 +143,19 @@ function Navigation() {
             Home
           </Link>
         </li>
-        <li>
-          <Link to="/lost-items" onClick={toggleMobileMenu} className={isActive('/lost-items')}>
-            Lost Items
-          </Link>
-        </li>
+        {isAuthenticated && (
+          <li>
+            {isStaff ? (
+              <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
+                Dashboard
+              </Link>
+            ) : (
+              <Link to="/student/dashboard" onClick={toggleMobileMenu} className={isActive('/student/dashboard')}>
+                Dashboard
+              </Link>
+            )}
+          </li>
+        )}
         {!isAuthenticated ? (
           <>
             <li>

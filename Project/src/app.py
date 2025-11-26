@@ -118,19 +118,32 @@ def verify_password(password, password_hash):
 # Create default staff account for testing (password: admin123)
 # This runs on every startup to ensure the account exists
 def create_default_staff_account():
-    """Create default staff account if it doesn't exist."""
+    """Create default staff account if it doesn't exist, or reset password if it does."""
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
         cursor.execute('SELECT * FROM users WHERE email = ? AND role = ?', ('admin@uwaterloo.ca', 'staff'))
-        if not cursor.fetchone():
-            admin_hash = hash_password('admin123')
+        existing_user = cursor.fetchone()
+        
+        admin_hash = hash_password('admin123')
+        
+        if not existing_user:
+            # Create new admin account
             cursor.execute('''
                 INSERT INTO users (email, name, password_hash, role)
                 VALUES (?, ?, ?, ?)
             ''', ('admin@uwaterloo.ca', 'Admin User', admin_hash, 'staff'))
             conn.commit()
             print("Default staff account created: admin@uwaterloo.ca / admin123")
+        else:
+            # Update password hash to ensure it's correct
+            cursor.execute('''
+                UPDATE users 
+                SET password_hash = ?
+                WHERE email = ? AND role = ?
+            ''', (admin_hash, 'admin@uwaterloo.ca', 'staff'))
+            conn.commit()
+            print("Default staff account password reset: admin@uwaterloo.ca / admin123")
         conn.close()
     except Exception as e:
         print(f"Warning: Could not create default staff account: {e}")
