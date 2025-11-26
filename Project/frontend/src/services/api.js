@@ -11,7 +11,9 @@
 
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
+// Use relative URLs so Vite proxy handles the routing
+// This works whether backend is on same origin or proxied
+const API_BASE_URL = ''
 
 // Create axios instance with default config
 const api = axios.create({

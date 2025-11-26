@@ -25,8 +25,8 @@ from functools import wraps
 
 app = Flask(__name__)
 
-# Enable CORS for frontend
-CORS(app, origins=['http://localhost:3000'], supports_credentials=True)
+# Enable CORS for frontend - allow all origins in development
+CORS(app, origins=['http://localhost:3000', 'http://127.0.0.1:3000'], supports_credentials=True)
 
 # Configuration
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', secrets.token_hex(32))
