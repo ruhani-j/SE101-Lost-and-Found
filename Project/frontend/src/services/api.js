@@ -73,6 +73,36 @@ export const itemsAPI = {
  */
 export const authAPI = {
   /**
+   * Login with email and password
+   * @param {string} email - User email (@uwaterloo.ca)
+   * @param {string} password - User password
+   * @returns {Promise} User information and session
+   */
+  login: async (email, password) => {
+    const response = await api.post('/auth/login', { email, password })
+    return response.data
+  },
+
+  /**
+   * Register a new user
+   * @param {Object} userData - Registration data
+   * @returns {Promise} User information
+   */
+  register: async (userData) => {
+    const response = await api.post('/auth/register', userData)
+    return response.data
+  },
+
+  /**
+   * Logout current user
+   * @returns {Promise} Logout confirmation
+   */
+  logout: async () => {
+    const response = await api.post('/auth/logout')
+    return response.data
+  },
+
+  /**
    * Verify current session
    * @returns {Promise} User information if authenticated
    */

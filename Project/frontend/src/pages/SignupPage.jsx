@@ -1,43 +1,193 @@
 /**
  * Signup Page Component
- * Sprint 1: Full-Stack Project Structure & Front-End Navigation
+ * Sprint 2: Connected to Registration API
  * 
- * Registration page for visitors.
- * Placeholder content - will be connected to registration API in future sprints.
+ * Registration page for students and staff using @uwaterloo.ca email.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 1
+ * Sprint: 2
  */
 
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { authAPI } from '../services/api'
 import './SignupPage.css'
 
 function SignupPage() {
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    name: '',
+    confirmPassword: ''
+  })
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }))
+    // Clear error when user types
+    if (error) setError(null)
+  }
+
+  const validateForm = () => {
+    if (!formData.email.endsWith('@uwaterloo.ca')) {
+      setError('Email must be a @uwaterloo.ca address')
+      return false
+    }
+    
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters long')
+      return false
+    }
+    
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match')
+      return false
+    }
+    
+    if (!formData.name.trim()) {
+      setError('Name is required')
+      return false
+    }
+    
+    return true
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError(null)
+
+    if (!validateForm()) {
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const response = await authAPI.register({
+        email: formData.email,
+        password: formData.password,
+        name: formData.name
+      })
+      
+      if (response.message === 'Account created successfully') {
+        // Auto-login after registration
+        try {
+          await authAPI.login(formData.email, formData.password)
+          navigate('/lost-items')
+        } catch (loginErr) {
+          // Registration succeeded but auto-login failed
+          navigate('/login')
+        }
+      }
+    } catch (err) {
+      console.error('Registration error:', err)
+      if (err.response?.status === 400) {
+        setError(err.response.data?.error || 'Invalid registration data')
+      } else if (err.response?.status === 409) {
+        setError('This email is already registered. Please login instead.')
+      } else {
+        setError('Registration failed. Please try again.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="signup-page">
       <div className="signup-container">
         <h1>Sign Up</h1>
         <p className="page-description">
-          Create a visitor account to claim lost items
+          Create an account with your @uwaterloo.ca email
         </p>
 
-        <div className="signup-form-placeholder">
-          <p className="placeholder-text">
-            Registration form will be implemented here in a future sprint.
-          </p>
-          <p className="placeholder-note">
-            The registration backend is already implemented (Sprint 1, Part 1).
-            This form will connect to the /auth/register endpoint.
-          </p>
-          
-          <div className="signup-info">
-            <h3>Visitor Registration</h3>
-            <p>
-              Visitors can create accounts to browse and claim lost items.
-              Students use WatIAM SSO and do not need to register.
-            </p>
+        {error && (
+          <div className="error-message">
+            {error}
           </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="signup-form">
+          <div className="form-group">
+            <label htmlFor="name">Full Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="John Doe"
+              required
+              disabled={loading}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="yourname@uwaterloo.ca"
+              required
+              disabled={loading}
+            />
+            <small className="form-hint">
+              Must be a @uwaterloo.ca email address
+            </small>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="At least 6 characters"
+              required
+              minLength={6}
+              disabled={loading}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="confirmPassword">Confirm Password</label>
+            <input
+              type="password"
+              id="confirmPassword"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="Re-enter your password"
+              required
+              disabled={loading}
+            />
+          </div>
+
+          <button 
+            type="submit" 
+            className="submit-button"
+            disabled={loading}
+          >
+            {loading ? 'Creating account...' : 'Sign Up'}
+          </button>
+        </form>
+
+        <div className="signup-info">
+          <p className="info-text">
+            <strong>Note:</strong> New accounts are created as students by default.
+            Staff accounts require special setup.
+          </p>
         </div>
 
         <div className="login-link">

@@ -1,50 +1,110 @@
 /**
  * Login Page Component
- * Sprint 1: Full-Stack Project Structure & Front-End Navigation
+ * Sprint 2: Connected to Authentication API
  * 
- * Login page for students, visitors, and staff.
- * Placeholder content - will be connected to authentication API in future sprints.
+ * Login page for students and staff using @uwaterloo.ca email and password.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 1
+ * Sprint: 2
  */
 
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { authAPI } from '../services/api'
 import './LoginPage.css'
 
 function LoginPage() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+
+    try {
+      const response = await authAPI.login(email, password)
+      
+      if (response.message === 'Login successful') {
+        // Redirect based on role or to lost items page
+        navigate('/lost-items')
+      }
+    } catch (err) {
+      console.error('Login error:', err)
+      if (err.response?.status === 401) {
+        setError('Invalid email or password. Please try again.')
+      } else if (err.response?.status === 400) {
+        setError(err.response.data?.error || 'Invalid email format. Must be @uwaterloo.ca')
+      } else {
+        setError('Login failed. Please try again.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <div className="login-page">
       <div className="login-container">
         <h1>Login</h1>
         <p className="page-description">
-          Sign in to access your account
+          Sign in with your @uwaterloo.ca email and password
         </p>
 
-        <div className="login-form-placeholder">
-          <p className="placeholder-text">
-            Login form will be implemented here in a future sprint.
-          </p>
-          <p className="placeholder-note">
-            The authentication backend is already implemented (Sprint 1, Part 1).
-            This form will connect to the /auth/login endpoint.
-          </p>
-          
-          <div className="login-options">
-            <div className="login-option">
-              <h3>Students</h3>
-              <p>Login with WatIAM SSO</p>
-            </div>
-            <div className="login-option">
-              <h3>Visitors</h3>
-              <p>Login with email and password</p>
-            </div>
-            <div className="login-option">
-              <h3>Staff</h3>
-              <p>Login with staff credentials</p>
-            </div>
+        {error && (
+          <div className="error-message">
+            {error}
           </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="login-form">
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="yourname@uwaterloo.ca"
+              required
+              disabled={loading}
+            />
+            <small className="form-hint">
+              Must be a @uwaterloo.ca email address
+            </small>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              required
+              disabled={loading}
+            />
+          </div>
+
+          <button 
+            type="submit" 
+            className="submit-button"
+            disabled={loading}
+          >
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
+        </form>
+
+        <div className="login-info">
+          <p className="info-text">
+            <strong>Default Staff Account:</strong><br />
+            Email: admin@uwaterloo.ca<br />
+            Password: admin123
+          </p>
         </div>
 
         <div className="signup-link">
