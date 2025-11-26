@@ -67,7 +67,6 @@ Project/
 │
 ├── src/                         # Flask backend
 │   ├── app.py                   # Main Flask application
-│   └── code.py                  # Legacy/placeholder
 │
 ├── tests/                       # Test suites
 │   ├── test_auth.py
