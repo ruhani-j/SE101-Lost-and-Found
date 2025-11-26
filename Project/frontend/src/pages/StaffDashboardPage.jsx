@@ -41,6 +41,11 @@ function StaffDashboardPage() {
 
   // Validation errors
   const [validationErrors, setValidationErrors] = useState({})
+  
+  // Image upload states
+  const [imageOption, setImageOption] = useState('url') // 'url' or 'upload'
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState(null)
 
   // Check authentication and staff role on mount
   useEffect(() => {
@@ -103,6 +108,43 @@ function StaffDashboardPage() {
     }
   }
 
+  // Handle image file selection
+  const handleImageFileChange = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        setError('Please select a valid image file')
+        return
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Image file size must be less than 5MB')
+        return
+      }
+      
+      setImageFile(file)
+      
+      // Create preview
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImagePreview(reader.result)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  // Handle image option change
+  const handleImageOptionChange = (option) => {
+    setImageOption(option)
+    setImageFile(null)
+    setImagePreview(null)
+    setFormData(prev => ({
+      ...prev,
+      image_url: ''
+    }))
+  }
+
   // Validate form
   const validateForm = () => {
     const errors = {}
@@ -161,13 +203,19 @@ function StaffDashboardPage() {
         ? new Date(formData.date_found).toISOString().replace('T', ' ').substring(0, 19)
         : new Date().toISOString().replace('T', ' ').substring(0, 19)
 
+      // Handle image URL - use uploaded file preview if available
+      let imageUrl = formData.image_url || null
+      if (imageOption === 'upload' && imagePreview) {
+        imageUrl = imagePreview  // Base64 encoded image
+      }
+
       const itemData = {
         description: formData.description || null,
         category: formData.category,
         location_found: formData.location_found,
         pickup_at: formData.pickup_at,
         date_found: dateFound,
-        image_url: formData.image_url || null,
+        image_url: imageUrl,
         found_by_desk: formData.found_by_desk,
         status: formData.status
       }
@@ -294,18 +342,76 @@ function StaffDashboardPage() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="image_url">Image URL</label>
-            <input
-              type="url"
-              id="image_url"
-              name="image_url"
-              value={formData.image_url}
-              onChange={handleChange}
-              placeholder="https://example.com/image.jpg"
-            />
-            <small className="form-hint">
-              Enter a URL to an image of the item (optional)
-            </small>
+            <label>Item Image (optional)</label>
+            
+            {/* Image option selector */}
+            <div className="image-option-selector">
+              <button
+                type="button"
+                className={`option-btn ${imageOption === 'url' ? 'active' : ''}`}
+                onClick={() => handleImageOptionChange('url')}
+              >
+                🔗 Image URL / Google Drive Link
+              </button>
+              <button
+                type="button"
+                className={`option-btn ${imageOption === 'upload' ? 'active' : ''}`}
+                onClick={() => handleImageOptionChange('upload')}
+              >
+                📁 Upload Image
+              </button>
+            </div>
+
+            {/* URL input */}
+            {imageOption === 'url' && (
+              <div className="image-input-section">
+                <input
+                  type="url"
+                  id="image_url"
+                  name="image_url"
+                  value={formData.image_url}
+                  onChange={handleChange}
+                  placeholder="https://example.com/image.jpg or Google Drive sharing link"
+                  className="url-input"
+                />
+                <small className="form-hint">
+                  📋 Paste a direct image URL or Google Drive sharing link
+                </small>
+              </div>
+            )}
+
+            {/* File upload */}
+            {imageOption === 'upload' && (
+              <div className="image-input-section">
+                <input
+                  type="file"
+                  id="image_file"
+                  accept="image/*"
+                  onChange={handleImageFileChange}
+                  className="file-input"
+                />
+                <small className="form-hint">
+                  📸 Upload an image file (max 5MB, JPG/PNG/GIF)
+                </small>
+                
+                {/* Image preview */}
+                {imagePreview && (
+                  <div className="image-preview">
+                    <img src={imagePreview} alt="Preview" />
+                    <button
+                      type="button"
+                      className="remove-image-btn"
+                      onClick={() => {
+                        setImageFile(null)
+                        setImagePreview(null)
+                      }}
+                    >
+                      ✕ Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

@@ -26,6 +26,86 @@
   margin: 0;
 }
 
+/* Image upload styles */
+.image-option-selector {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.option-btn {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 2px solid #e2e8f0;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.95rem;
+}
+
+.option-btn:hover {
+  border-color: #4299e1;
+  background: #f7fafc;
+}
+
+.option-btn.active {
+  border-color: #3182ce;
+  background: #ebf8ff;
+  color: #2c5282;
+  font-weight: 600;
+}
+
+.image-input-section {
+  margin-top: 1rem;
+}
+
+.url-input,
+.file-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.file-input {
+  padding: 0.5rem;
+}
+
+.image-preview {
+  margin-top: 1rem;
+  position: relative;
+  display: inline-block;
+}
+
+.image-preview img {
+  max-width: 300px;
+  max-height: 300px;
+  border-radius: 8px;
+  border: 2px solid #e2e8f0;
+  display: block;
+}
+
+.remove-image-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: #e53e3e;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.remove-image-btn:hover {
+  background: #c53030;
+}
+
 .dashboard-sections {
   display: flex;
   flex-direction: column;
