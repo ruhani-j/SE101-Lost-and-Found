@@ -56,12 +56,20 @@ function HomePage() {
           Centralized lost-and-found service for the University of Waterloo
         </p>
         <div className="hero-actions">
-          <Link to="/login" className="btn btn-primary">
-            Get Started
-          </Link>
-          <Link to="/signup" className="btn btn-secondary">
-            Sign Up
-          </Link>
+          {isAuthenticated ? (
+            <button onClick={handleViewItems} className="btn btn-primary">
+              Go to Dashboard
+            </button>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-primary">
+                Get Started
+              </Link>
+              <Link to="/signup" className="btn btn-secondary">
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
