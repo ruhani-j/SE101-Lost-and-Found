@@ -23,6 +23,8 @@ test_lostfound.db
 # Flask
 instance/
 .webassets-cache
+flask_session/
+src/flask_session/
 
 # Testing
 .pytest_cache/
