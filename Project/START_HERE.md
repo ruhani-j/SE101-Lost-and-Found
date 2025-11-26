@@ -6,8 +6,24 @@
 
 ## Step 1: Start Backend (Terminal 1)
 
+### Easy Way (Recommended):
 ```bash
 cd /Users/sheehan/project_team_18/project_team_15/Project
+./start_backend.sh
+```
+
+This script automatically:
+- Kills any process using port 5000
+- Creates virtual environment if needed
+- Installs dependencies if needed
+- Starts the backend server
+
+### Manual Way:
+```bash
+cd /Users/sheehan/project_team_18/project_team_15/Project
+
+# Kill any process on port 5000 (if needed)
+lsof -ti:5000 | xargs kill -9
 
 # Create virtual environment (first time only)
 python3 -m venv venv
@@ -37,6 +53,13 @@ Database initialized successfully
 
 Open a NEW terminal window:
 
+### Easy Way (Recommended):
+```bash
+cd /Users/sheehan/project_team_18/project_team_15/Project
+./start_frontend.sh
+```
+
+### Manual Way:
 ```bash
 cd /Users/sheehan/project_team_18/project_team_15/Project/frontend
 
@@ -86,10 +109,10 @@ npm run dev
 ## Troubleshooting
 
 ### Backend won't start?
+- **Use the start script:** `./start_backend.sh` (automatically handles port conflicts)
 - Make sure Python 3 is installed: `python3 --version`
-- Make sure you're in `Project/src` directory
-- Check if port 5000 is in use: `lsof -i :5000`
-- If port is in use, kill the process or use a different port
+- If port 5000 is in use, run: `lsof -ti:5000 | xargs kill -9`
+- Or disable AirPlay Receiver in System Preferences → General → AirDrop & Handoff
 
 ### Frontend won't start?
 - Make sure Node.js is installed: `node --version`
