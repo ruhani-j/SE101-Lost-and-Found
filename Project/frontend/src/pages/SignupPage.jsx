@@ -8,7 +8,7 @@
  * Sprint: 2
  */
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import './SignupPage.css'
@@ -25,6 +25,26 @@ function SignupPage() {
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+
+  // Check if already logged in - redirect to appropriate dashboard
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const response = await authAPI.verifySession()
+        if (response.valid) {
+          const userResponse = await authAPI.getCurrentUser()
+          if (userResponse.role === 'staff') {
+            navigate('/staff/dashboard', { replace: true })
+          } else {
+            navigate('/student/dashboard', { replace: true })
+          }
+        }
+      } catch (err) {
+        // Not authenticated - stay on signup page
+      }
+    }
+    checkAuth()
+  }, [navigate])
 
   const handleChange = (e) => {
     const { name, value } = e.target
