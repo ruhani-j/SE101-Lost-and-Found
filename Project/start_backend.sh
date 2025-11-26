@@ -3,18 +3,8 @@
 # Script to start backend server
 # Automatically kills any process using port 5000 first
 
-echo "🔍 Checking for processes on port 5000..."
-
-# Find and kill any process using port 5000
-PID=$(lsof -ti:5000 2>/dev/null)
-if [ ! -z "$PID" ]; then
-    echo "⚠️  Found process $PID using port 5000. Killing it..."
-    kill -9 $PID 2>/dev/null
-    sleep 1
-    echo "✅ Port 5000 is now free"
-else
-    echo "✅ Port 5000 is free"
-fi
+echo "🔍 Backend will use port 5001 (to avoid AirPlay Receiver conflict)"
+echo "💡 To use port 5000, disable AirPlay: System Preferences → General → AirDrop & Handoff"
 
 # Navigate to src directory
 cd "$(dirname "$0")/src"

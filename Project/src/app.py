@@ -643,5 +643,11 @@ def index():
     }), 200
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    # Use port 5001 by default to avoid AirPlay Receiver conflict on macOS
+    # Port 5000 is often taken by macOS AirPlay Receiver
+    # To use port 5000, disable AirPlay: System Preferences → General → AirDrop & Handoff
+    port = 5001
+    print(f"🚀 Starting backend on port {port}")
+    print("💡 If you want to use port 5000, disable AirPlay Receiver in System Preferences")
+    app.run(debug=True, host='0.0.0.0', port=port)
 
