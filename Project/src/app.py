@@ -430,6 +430,129 @@ def get_items():
         print(f"Error: {err}")
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
+@app.route('/api/items', methods=['POST'])
+@require_role('staff')
+def create_item():
+    """
+    Create a new lost-and-found item.
+    Only accessible to authenticated staff members.
+    
+    Request body:
+    {
+        "description": "Lost wallet",
+        "category": "cards",
+        "location_found": "Library",
+        "pickup_at": "SLC",
+        "date_found": "2025-11-20 10:00:00",
+        "image_url": "https://example.com/image.jpg",
+        "found_by_desk": "SLC",
+        "status": "unclaimed"
+    }
+    
+    Required fields: category, location_found, pickup_at, date_found, found_by_desk
+    Optional fields: description, image_url, status (defaults to 'unclaimed')
+    
+    Returns:
+    - 201: Item created successfully
+    - 400: Missing required fields or validation error
+    - 403: Not staff (insufficient privileges)
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    # Validate required fields
+    required_fields = ['category', 'location_found', 'pickup_at', 'date_found', 'found_by_desk']
+    for field in required_fields:
+        if not data.get(field):
+            return jsonify({'error': f'Missing required field: {field}'}), 400
+    
+    # Validate pickup_at
+    valid_pickup_locations = ['SLC', 'PAC', 'CIF']
+    if data.get('pickup_at') not in valid_pickup_locations:
+        return jsonify({
+            'error': f'Invalid pickup_at. Must be one of: {", ".join(valid_pickup_locations)}'
+        }), 400
+    
+    # Validate status if provided
+    if 'status' in data and data['status'] not in ['unclaimed', 'claimed', 'deleted']:
+        return jsonify({
+            'error': "Invalid status. Must be one of: 'unclaimed', 'claimed', 'deleted'"
+        }), 400
+    
+    # Validate date_found format (should be ISO format or SQLite datetime format)
+    date_found = data.get('date_found')
+    try:
+        # Try to parse the date to ensure it's valid
+        if isinstance(date_found, str):
+            datetime.fromisoformat(date_found.replace('Z', '+00:00'))
+        elif not isinstance(date_found, str):
+            return jsonify({'error': 'date_found must be a string in ISO format'}), 400
+    except ValueError:
+        return jsonify({'error': 'Invalid date_found format. Use ISO format (YYYY-MM-DD HH:MM:SS)'}), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get current user ID from session
+        user_id = session.get('user_id')
+        
+        # Insert new item
+        cursor.execute('''
+            INSERT INTO items (
+                description,
+                category,
+                location_found,
+                pickup_at,
+                date_found,
+                status,
+                image_url,
+                found_by_desk,
+                created_by_user_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            data.get('description'),
+            data.get('category'),
+            data.get('location_found'),
+            data.get('pickup_at'),
+            data.get('date_found'),
+            data.get('status', 'unclaimed'),
+            data.get('image_url'),
+            data.get('found_by_desk'),
+            user_id
+        ))
+        
+        item_id = cursor.lastrowid
+        conn.commit()
+        conn.close()
+        
+        # Return created item
+        return jsonify({
+            'message': 'Item created successfully',
+            'item': {
+                'item_id': item_id,
+                'description': data.get('description'),
+                'category': data.get('category'),
+                'location_found': data.get('location_found'),
+                'pickup_at': data.get('pickup_at'),
+                'date_found': data.get('date_found'),
+                'status': data.get('status', 'unclaimed'),
+                'image_url': data.get('image_url'),
+                'found_by_desk': data.get('found_by_desk'),
+                'created_by_user_id': user_id
+            }
+        }), 201
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to create item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
 @app.route('/', methods=['GET'])
 def index():
     """Root endpoint with API information."""
@@ -444,6 +567,7 @@ def index():
             'GET /auth/verify-session': 'Verify session',
             'GET /auth/me': 'Get current user',
             'GET /api/items': 'Get all lost items (authenticated)',
+            'POST /api/items': 'Create new item (staff only)',
             'GET /health': 'Health check'
         }
     }), 200

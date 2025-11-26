@@ -56,6 +56,16 @@ export const itemsAPI = {
     const response = await api.get('/api/items')
     return response.data
   },
+
+  /**
+   * Create a new item (staff only)
+   * @param {Object} itemData - Item data
+   * @returns {Promise} Created item
+   */
+  createItem: async (itemData) => {
+    const response = await api.post('/api/items', itemData)
+    return response.data
+  },
 }
 
 /**

@@ -16,6 +16,7 @@ import LostItemsPage from './pages/LostItemsPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import HomePage from './pages/HomePage'
+import StaffDashboardPage from './pages/StaffDashboardPage'
 import './App.css'
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
           <Route path="/lost-items" element={<LostItemsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/staff/dashboard" element={<StaffDashboardPage />} />
         </Routes>
       </main>
     </div>

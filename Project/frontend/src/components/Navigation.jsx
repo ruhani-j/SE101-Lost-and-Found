@@ -1,21 +1,46 @@
 /**
  * Navigation Component
- * Sprint 1: Full-Stack Project Structure & Front-End Navigation
+ * Sprint 2: Updated to include Staff Dashboard link
  * 
  * Provides navigation bar with links to all primary pages.
+ * Shows Staff Dashboard link only for authenticated staff members.
  * Responsive design that works on desktop and mobile.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 1
+ * Sprint: 2
  */
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { authAPI } from '../services/api'
 import './Navigation.css'
 
 function Navigation() {
   const location = useLocation()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isStaff, setIsStaff] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+
+  // Check if user is staff
+  useEffect(() => {
+    const checkStaffStatus = async () => {
+      try {
+        const response = await authAPI.verifySession()
+        if (response.valid) {
+          setIsAuthenticated(true)
+          const userResponse = await authAPI.getCurrentUser()
+          setIsStaff(userResponse.role === 'staff')
+        } else {
+          setIsAuthenticated(false)
+          setIsStaff(false)
+        }
+      } catch (err) {
+        setIsAuthenticated(false)
+        setIsStaff(false)
+      }
+    }
+    checkStaffStatus()
+  }, [location.pathname]) // Re-check when route changes
 
   const isActive = (path) => {
     return location.pathname === path ? 'active' : ''
@@ -54,6 +79,13 @@ function Navigation() {
               Sign Up
             </Link>
           </li>
+          {isStaff && (
+            <li>
+              <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
+                Staff Dashboard
+              </Link>
+            </li>
+          )}
         </ul>
 
         {/* Mobile Menu Button */}
@@ -90,6 +122,13 @@ function Navigation() {
             Sign Up
           </Link>
         </li>
+        {isStaff && (
+          <li>
+            <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
+              Staff Dashboard
+            </Link>
+          </li>
+        )}
       </ul>
     </nav>
   )
