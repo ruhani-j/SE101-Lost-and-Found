@@ -219,7 +219,11 @@ def login():
         return jsonify({'error': 'Invalid email or password'}), 401
     
     # Verify password
-    if not verify_password(password, user['password_hash']):
+    try:
+        if not verify_password(password, user['password_hash']):
+            return jsonify({'error': 'Invalid email or password'}), 401
+    except Exception as e:
+        print(f"Password verification error: {e}")
         return jsonify({'error': 'Invalid email or password'}), 401
     
     # Update last login
