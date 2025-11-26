@@ -125,7 +125,13 @@ def create_default_staff_account():
         cursor.execute('SELECT * FROM users WHERE email = ? AND role = ?', ('admin@uwaterloo.ca', 'staff'))
         existing_user = cursor.fetchone()
         
+        # Always create fresh hash
         admin_hash = hash_password('admin123')
+        
+        # Verify the hash works before storing
+        test_verify = verify_password('admin123', admin_hash)
+        if not test_verify:
+            print("ERROR: Generated password hash does not verify! This is a critical error.")
         
         if not existing_user:
             # Create new admin account
@@ -134,7 +140,8 @@ def create_default_staff_account():
                 VALUES (?, ?, ?, ?)
             ''', ('admin@uwaterloo.ca', 'Admin User', admin_hash, 'staff'))
             conn.commit()
-            print("Default staff account created: admin@uwaterloo.ca / admin123")
+            print("✅ Default staff account created: admin@uwaterloo.ca / admin123")
+            print(f"   Hash verification test: {test_verify}")
         else:
             # Update password hash to ensure it's correct
             cursor.execute('''
@@ -143,10 +150,13 @@ def create_default_staff_account():
                 WHERE email = ? AND role = ?
             ''', (admin_hash, 'admin@uwaterloo.ca', 'staff'))
             conn.commit()
-            print("Default staff account password reset: admin@uwaterloo.ca / admin123")
+            print("✅ Default staff account password reset: admin@uwaterloo.ca / admin123")
+            print(f"   Hash verification test: {test_verify}")
         conn.close()
     except Exception as e:
-        print(f"Warning: Could not create default staff account: {e}")
+        print(f"❌ ERROR: Could not create default staff account: {e}")
+        import traceback
+        traceback.print_exc()
 
 # Create default staff account on startup
 create_default_staff_account()
@@ -208,16 +218,21 @@ def login():
     data = request.get_json()
     
     if not data:
+        print("Login attempt: No request body")
         return jsonify({'error': 'Request body required'}), 400
     
     email = data.get('email')
     password = data.get('password')
     
+    print(f"Login attempt for email: {email}")
+    
     if not email or not password:
+        print("Login attempt: Missing email or password")
         return jsonify({'error': 'Missing required fields: email and password'}), 400
     
     # Validate email is @uwaterloo.ca
     if not validate_uwaterloo_email(email):
+        print(f"Login attempt: Invalid email format: {email}")
         return jsonify({'error': 'Only @uwaterloo.ca email addresses are accepted'}), 400
     
     conn = get_db_connection()
@@ -229,14 +244,25 @@ def login():
     conn.close()
     
     if not user:
+        print(f"Login attempt: User not found: {email}")
         return jsonify({'error': 'Invalid email or password'}), 401
+    
+    print(f"User found: {user['email']}, Role: {user['role']}")
     
     # Verify password
     try:
-        if not verify_password(password, user['password_hash']):
+        password_valid = verify_password(password, user['password_hash'])
+        print(f"Password verification result: {password_valid}")
+        if not password_valid:
+            print(f"Password verification failed for user: {email}")
             return jsonify({'error': 'Invalid email or password'}), 401
     except Exception as e:
         print(f"Password verification error: {e}")
+        print(f"Error type: {type(e).__name__}")
+        print(f"User hash type: {type(user['password_hash'])}")
+        print(f"User hash value (first 50 chars): {str(user['password_hash'])[:50] if user['password_hash'] else 'None'}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': 'Invalid email or password'}), 401
     
     # Update last login

@@ -27,20 +27,30 @@ function LoginPage() {
     setLoading(true)
 
     try {
+      console.log('Attempting login with:', { email, passwordLength: password.length })
       const response = await authAPI.login(email, password)
+      console.log('Login response:', response)
       
       if (response.message === 'Login successful') {
         // Redirect based on role
         const userRole = response.user?.role
+        console.log('Login successful, user role:', userRole)
         if (userRole === 'staff') {
           window.location.href = '/staff/dashboard'
         } else {
           window.location.href = '/student/dashboard'
         }
+      } else {
+        setError('Login failed. Unexpected response.')
       }
     } catch (err) {
-      console.error('Login error:', err)
-      if (err.response?.status === 401) {
+      console.error('Login error details:', err)
+      console.error('Error response:', err.response)
+      console.error('Error message:', err.message)
+      
+      if (err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
+        setError('Cannot connect to server. Please make sure the backend is running on http://localhost:5000')
+      } else if (err.response?.status === 401) {
         const errorMsg = err.response.data?.error || 'Invalid email or password. Please try again.'
         setError(errorMsg)
       } else if (err.response?.status === 400) {
@@ -48,7 +58,7 @@ function LoginPage() {
       } else if (err.response?.data?.error) {
         setError(err.response.data.error)
       } else {
-        setError('Login failed. Please try again.')
+        setError(`Login failed: ${err.message || 'Please try again.'}`)
       }
     } finally {
       setLoading(false)
