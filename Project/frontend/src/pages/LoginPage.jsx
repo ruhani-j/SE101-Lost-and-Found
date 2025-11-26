@@ -16,6 +16,7 @@ import './LoginPage.css'
 function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
@@ -29,9 +30,13 @@ function LoginPage() {
       const response = await authAPI.login(email, password)
       
       if (response.message === 'Login successful') {
-        // Redirect based on role or to lost items page
-        // Force navigation to update all components
-        window.location.href = '/lost-items'
+        // Redirect based on role
+        const userRole = response.user?.role
+        if (userRole === 'staff') {
+          window.location.href = '/staff/dashboard'
+        } else {
+          window.location.href = '/student/dashboard'
+        }
       }
     } catch (err) {
       console.error('Login error:', err)
@@ -83,15 +88,26 @@ function LoginPage() {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              required
-              disabled={loading}
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                required
+                disabled={loading}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+                disabled={loading}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? '👁️' : '👁️‍🗨️'}
+              </button>
+            </div>
           </div>
 
           <button 

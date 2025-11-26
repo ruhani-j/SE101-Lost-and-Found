@@ -85,11 +85,6 @@ function Navigation() {
               Lost Items
             </Link>
           </li>
-          <li>
-            <Link to="/login" className={isActive('/login')}>
-              Login
-            </Link>
-          </li>
           {!isAuthenticated ? (
             <>
               <li>

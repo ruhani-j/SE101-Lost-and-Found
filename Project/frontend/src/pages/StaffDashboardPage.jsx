@@ -50,8 +50,8 @@ function StaffDashboardPage() {
           if (userResponse.role === 'staff') {
             setIsStaff(true)
           } else {
-            // Not staff - redirect
-            navigate('/lost-items')
+            // Not staff - redirect to student dashboard
+            navigate('/student/dashboard')
           }
         } else {
           navigate('/login')
