@@ -44,8 +44,8 @@ DB_PATH = os.path.join(os.path.dirname(__file__), '..', 'lostfound.db')
 
 def init_db():
     """
-    Initialize the database with required tables for authentication.
-    Creates Users table with role-based access control.
+    Initialize the database with required tables for authentication and items.
+    Creates Users, Items, and Sessions tables.
     """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -61,6 +61,24 @@ def init_db():
             watcard_number TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             last_login TIMESTAMP
+        )
+    ''')
+    
+    # Items table - stores lost-and-found items
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS items (
+            item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            description TEXT,
+            category TEXT NOT NULL,
+            location_found TEXT NOT NULL,
+            pickup_at TEXT NOT NULL CHECK(pickup_at IN ('SLC', 'PAC', 'CIF')),
+            date_found TIMESTAMP NOT NULL,
+            status TEXT NOT NULL DEFAULT 'unclaimed' CHECK(status IN ('unclaimed', 'claimed', 'deleted')),
+            image_url TEXT,
+            found_by_desk TEXT NOT NULL,
+            created_by_user_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (created_by_user_id) REFERENCES users(user_id)
         )
     ''')
     
@@ -342,19 +360,90 @@ def health_check():
     """Health check endpoint."""
     return jsonify({'status': 'healthy', 'service': 'UW Lost-and-Found Auth API'}), 200
 
+# ============================================================================
+# Items Endpoints
+# ============================================================================
+
+@app.route('/api/items', methods=['GET'])
+@require_auth
+def get_items():
+    """
+    Retrieve all lost items from the database.
+    Only accessible to authenticated students and staff.
+    
+    Returns:
+    - 200: List of items with all details
+    - 401: Not authenticated
+    - 500: Database error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Query to get all items (excluding deleted items)
+        query = '''
+            SELECT 
+                item_id,
+                description,
+                category,
+                location_found,
+                pickup_at,
+                date_found,
+                status,
+                image_url,
+                found_by_desk,
+                created_at
+            FROM items
+            WHERE status != 'deleted'
+            ORDER BY date_found DESC
+        '''
+        
+        cursor.execute(query)
+        rows = cursor.fetchall()
+        conn.close()
+        
+        # Convert rows to list of dictionaries
+        items = []
+        for row in rows:
+            items.append({
+                'item_id': row['item_id'],
+                'description': row['description'],
+                'category': row['category'],
+                'location_found': row['location_found'],
+                'pickup_at': row['pickup_at'],
+                'date_found': row['date_found'],
+                'status': row['status'],
+                'image_url': row['image_url'],
+                'found_by_desk': row['found_by_desk'],
+                'created_at': row['created_at']
+            })
+        
+        return jsonify({
+            'items': items,
+            'count': len(items)
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve items'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
 @app.route('/', methods=['GET'])
 def index():
     """Root endpoint with API information."""
     return jsonify({
-        'service': 'UW Lost-and-Found App - Authentication API',
-        'version': '1.0.0',
-        'sprint': 'Sprint 1',
+        'service': 'UW Lost-and-Found App - API',
+        'version': '2.0.0',
+        'sprint': 'Sprint 2',
         'endpoints': {
             'POST /auth/login': 'Login (student/staff with @uwaterloo.ca email)',
             'POST /auth/register': 'Register student/staff account (@uwaterloo.ca only)',
             'POST /auth/logout': 'Logout',
             'GET /auth/verify-session': 'Verify session',
             'GET /auth/me': 'Get current user',
+            'GET /api/items': 'Get all lost items (authenticated)',
             'GET /health': 'Health check'
         }
     }), 200

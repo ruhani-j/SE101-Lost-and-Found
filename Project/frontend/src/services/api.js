@@ -1,0 +1,85 @@
+/**
+ * API Service
+ * Sprint 2: Create Display of Lost Items
+ * 
+ * Handles all API calls to the backend.
+ * Includes authentication and error handling.
+ * 
+ * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
+ * Sprint: 2
+ */
+
+import axios from 'axios'
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'
+
+// Create axios instance with default config
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true, // Include cookies for session management
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Request interceptor (can add auth tokens here if needed)
+api.interceptors.request.use(
+  (config) => {
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// Response interceptor for error handling
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Unauthorized - redirect to login
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  }
+)
+
+/**
+ * Items API
+ */
+export const itemsAPI = {
+  /**
+   * Get all lost items
+   * @returns {Promise} Array of items
+   */
+  getAllItems: async () => {
+    const response = await api.get('/api/items')
+    return response.data
+  },
+}
+
+/**
+ * Authentication API
+ */
+export const authAPI = {
+  /**
+   * Verify current session
+   * @returns {Promise} User information if authenticated
+   */
+  verifySession: async () => {
+    const response = await api.get('/auth/verify-session')
+    return response.data
+  },
+
+  /**
+   * Get current user
+   * @returns {Promise} Current user information
+   */
+  getCurrentUser: async () => {
+    const response = await api.get('/auth/me')
+    return response.data
+  },
+}
+
+export default api
+
