@@ -36,9 +36,13 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Don't redirect on 401 for login/register endpoints - let them handle their own errors
     if (error.response?.status === 401) {
-      // Unauthorized - redirect to login
-      window.location.href = '/login'
+      const url = error.config?.url || ''
+      if (!url.includes('/auth/login') && !url.includes('/auth/register')) {
+        // Unauthorized - redirect to login (except for login/register pages)
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

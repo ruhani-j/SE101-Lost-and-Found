@@ -11,12 +11,13 @@
  */
 
 import React, { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import './Navigation.css'
 
 function Navigation() {
   const location = useLocation()
+  const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isStaff, setIsStaff] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -50,6 +51,21 @@ function Navigation() {
     setIsMobileMenuOpen(!isMobileMenuOpen)
   }
 
+  const handleLogout = async () => {
+    try {
+      await authAPI.logout()
+      setIsAuthenticated(false)
+      setIsStaff(false)
+      navigate('/login')
+      // Force page reload to clear all state
+      window.location.href = '/login'
+    } catch (err) {
+      console.error('Logout error:', err)
+      // Still navigate to login even if logout fails
+      window.location.href = '/login'
+    }
+  }
+
   return (
     <nav className="navigation">
       <div className="nav-container">
@@ -74,17 +90,34 @@ function Navigation() {
               Login
             </Link>
           </li>
-          <li>
-            <Link to="/signup" className={isActive('/signup')}>
-              Sign Up
-            </Link>
-          </li>
-          {isStaff && (
-            <li>
-              <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
-                Staff Dashboard
-              </Link>
-            </li>
+          {!isAuthenticated ? (
+            <>
+              <li>
+                <Link to="/login" className={isActive('/login')}>
+                  Login
+                </Link>
+              </li>
+              <li>
+                <Link to="/signup" className={isActive('/signup')}>
+                  Sign Up
+                </Link>
+              </li>
+            </>
+          ) : (
+            <>
+              {isStaff && (
+                <li>
+                  <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
+                    Staff Dashboard
+                  </Link>
+                </li>
+              )}
+              <li>
+                <button onClick={handleLogout} className="logout-button">
+                  Logout
+                </button>
+              </li>
+            </>
           )}
         </ul>
 
@@ -112,22 +145,34 @@ function Navigation() {
             Lost Items
           </Link>
         </li>
-        <li>
-          <Link to="/login" onClick={toggleMobileMenu} className={isActive('/login')}>
-            Login
-          </Link>
-        </li>
-        <li>
-          <Link to="/signup" onClick={toggleMobileMenu} className={isActive('/signup')}>
-            Sign Up
-          </Link>
-        </li>
-        {isStaff && (
-          <li>
-            <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
-              Staff Dashboard
-            </Link>
-          </li>
+        {!isAuthenticated ? (
+          <>
+            <li>
+              <Link to="/login" onClick={toggleMobileMenu} className={isActive('/login')}>
+                Login
+              </Link>
+            </li>
+            <li>
+              <Link to="/signup" onClick={toggleMobileMenu} className={isActive('/signup')}>
+                Sign Up
+              </Link>
+            </li>
+          </>
+        ) : (
+          <>
+            {isStaff && (
+              <li>
+                <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
+                  Staff Dashboard
+                </Link>
+              </li>
+            )}
+            <li>
+              <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-button">
+                Logout
+              </button>
+            </li>
+          </>
         )}
       </ul>
     </nav>

@@ -101,6 +101,29 @@ def init_db():
 # Initialize database on startup
 init_db()
 
+# Create default staff account for testing (password: admin123)
+# This runs on every startup to ensure the account exists
+def create_default_staff_account():
+    """Create default staff account if it doesn't exist."""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute('SELECT * FROM users WHERE email = ? AND role = ?', ('admin@uwaterloo.ca', 'staff'))
+        if not cursor.fetchone():
+            admin_hash = hash_password('admin123')
+            cursor.execute('''
+                INSERT INTO users (email, name, password_hash, role)
+                VALUES (?, ?, ?, ?)
+            ''', ('admin@uwaterloo.ca', 'Admin User', admin_hash, 'staff'))
+            conn.commit()
+            print("Default staff account created: admin@uwaterloo.ca / admin123")
+        conn.close()
+    except Exception as e:
+        print(f"Warning: Could not create default staff account: {e}")
+
+# Create default staff account on startup
+create_default_staff_account()
+
 def get_db_connection():
     """Get a database connection."""
     conn = sqlite3.connect(DB_PATH)
@@ -263,8 +286,8 @@ def register():
         return jsonify({'error': 'Invalid role. Must be "student" or "staff"'}), 400
     
     # Password validation
-    if len(password) < 8:
-        return jsonify({'error': 'Password must be at least 8 characters'}), 400
+    if len(password) < 6:
+        return jsonify({'error': 'Password must be at least 6 characters'}), 400
     
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -573,20 +596,5 @@ def index():
     }), 200
 
 if __name__ == '__main__':
-    # Create default staff account for testing (password: admin123)
-    # Note: Must use @uwaterloo.ca email
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute('SELECT * FROM users WHERE email = ? AND role = ?', ('admin@uwaterloo.ca', 'staff'))
-    if not cursor.fetchone():
-        admin_hash = hash_password('admin123')
-        cursor.execute('''
-            INSERT INTO users (email, name, password_hash, role)
-            VALUES (?, ?, ?, ?)
-        ''', ('admin@uwaterloo.ca', 'Admin User', admin_hash, 'staff'))
-        conn.commit()
-        print("Default staff account created: admin@uwaterloo.ca / admin123")
-    conn.close()
-    
     app.run(debug=True, host='0.0.0.0', port=5000)
 

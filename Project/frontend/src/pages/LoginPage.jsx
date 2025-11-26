@@ -30,14 +30,18 @@ function LoginPage() {
       
       if (response.message === 'Login successful') {
         // Redirect based on role or to lost items page
-        navigate('/lost-items')
+        // Force navigation to update all components
+        window.location.href = '/lost-items'
       }
     } catch (err) {
       console.error('Login error:', err)
       if (err.response?.status === 401) {
-        setError('Invalid email or password. Please try again.')
+        const errorMsg = err.response.data?.error || 'Invalid email or password. Please try again.'
+        setError(errorMsg)
       } else if (err.response?.status === 400) {
         setError(err.response.data?.error || 'Invalid email format. Must be @uwaterloo.ca')
+      } else if (err.response?.data?.error) {
+        setError(err.response.data.error)
       } else {
         setError('Login failed. Please try again.')
       }
