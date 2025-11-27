@@ -116,11 +116,18 @@ function Navigation() {
                 </li>
               )}
               {isStaff && (
-                <li>
-                  <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
-                    Staff Dashboard
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
+                      Staff Dashboard
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/staff/claims" className={isActive('/staff/claims')}>
+                      Manage Claims
+                    </Link>
+                  </li>
+                </>
               )}
               <li>
                 <button onClick={handleLogout} className="logout-button">
@@ -186,11 +193,18 @@ function Navigation() {
               </li>
             )}
             {isStaff && (
-              <li>
-                <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
-                  Staff Dashboard
-                </Link>
-              </li>
+              <>
+                <li>
+                  <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
+                    Staff Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/staff/claims" onClick={toggleMobileMenu} className={isActive('/staff/claims')}>
+                    Manage Claims
+                  </Link>
+                </li>
+              </>
             )}
             <li>
               <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-button">
