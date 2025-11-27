@@ -11,8 +11,14 @@
   margin-top: 2rem;
   padding: 1.5rem;
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 51, 102, 0.1);
+  transition: box-shadow 0.3s ease;
+}
+
+.pagination-wrapper:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
 }
 
 .results-info {
@@ -36,25 +42,28 @@
 /* Page Buttons */
 .page-btn {
   padding: 0.75rem 1.25rem;
-  background-color: white;
+  background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
   border: 2px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 10px;
   color: #003366;
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .page-btn:hover:not(:disabled) {
-  background-color: #f8f9fa;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
   border-color: #003366;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 51, 102, 0.15);
 }
 
 .page-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+  transform: none !important;
 }
 
 .prev-btn,
@@ -73,30 +82,34 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  background-color: white;
+  background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
   border: 2px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 10px;
   color: #666;
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s ease;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .page-number:hover {
-  background-color: #f8f9fa;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
   border-color: #003366;
   color: #003366;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 51, 102, 0.15);
 }
 
 .page-number.active {
-  background-color: #003366;
+  background: linear-gradient(135deg, #003366 0%, #004488 100%);
   border-color: #003366;
   color: white;
   cursor: default;
+  box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
 }
 
 .page-number.active:hover {

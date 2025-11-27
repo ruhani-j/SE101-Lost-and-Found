@@ -12,7 +12,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { claimsAPI, authAPI } from '../services/api'
-import Navigation from '../components/Navigation'
 import StaffClaimCard from '../components/StaffClaimCard'
 import './StaffClaimsManagementPage.css'
 
@@ -113,8 +112,6 @@ function StaffClaimsManagementPage() {
 
   return (
     <div className="staff-claims-management-page">
-      <Navigation />
-      
       <div className="page-container">
         <div className="page-header">
           <h1>Claims Management</h1>

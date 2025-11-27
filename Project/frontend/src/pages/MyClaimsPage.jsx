@@ -12,7 +12,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { claimsAPI, authAPI } from '../services/api'
-import Navigation from '../components/Navigation'
 import './MyClaimsPage.css'
 
 function MyClaimsPage() {
@@ -124,8 +123,6 @@ function MyClaimsPage() {
 
   return (
     <div className="my-claims-page">
-      <Navigation />
-      
       <div className="page-container">
         <div className="page-header">
           <h1>My Claims</h1>
