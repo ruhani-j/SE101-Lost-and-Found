@@ -120,9 +120,35 @@ def init_db():
         )
     ''')
     
+    # Create indexes for improved query performance
+    # Sprint 3: Item Searching & Filtering (Backend)
+    
+    # Items table indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_category ON items(category)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_location_found ON items(location_found)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_date_found ON items(date_found DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_created_at ON items(created_at DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_pickup_at ON items(pickup_at)')
+    
+    # Composite indexes for common query patterns
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_status_date ON items(status, date_found DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_category_status ON items(category, status)')
+    
+    # Claims table indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_item_id ON claims(item_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_status ON claims(status)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_claimant_user_id ON claims(claimant_user_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_created_at ON claims(created_at DESC)')
+    
+    # Users table indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)')
+    
     conn.commit()
     conn.close()
     print("Database initialized successfully")
+    print("✅ Database indexes created for optimal query performance")
 
 # Initialize database on startup
 init_db()
@@ -460,20 +486,117 @@ def health_check():
 @require_auth
 def get_items():
     """
-    Retrieve all lost items from the database.
+    Retrieve lost items from the database with advanced filtering, searching, sorting, and pagination.
+    Sprint 3: Item Searching & Filtering (Backend)
     Only accessible to authenticated students and staff.
     
+    Query Parameters:
+    - search: Text search across description, category, location_found (optional)
+    - category: Filter by exact category (optional)
+    - location: Filter by location_found (case-insensitive partial match) (optional)
+    - status: Filter by status (unclaimed, claimed) (optional)
+    - sort: Sort order - 'recent' (newest first) or 'oldest' (oldest first), default 'recent' (optional)
+    - page: Page number for pagination (default: 1) (optional)
+    - page_size: Number of items per page (default: 20, max: 100) (optional)
+    
     Returns:
-    - 200: List of items with all details
+    - 200: Paginated list of items with metadata
+    - 400: Invalid parameters
     - 401: Not authenticated
     - 500: Database error
+    
+    Response format:
+    {
+        "items": [...],
+        "pagination": {
+            "page": 1,
+            "page_size": 20,
+            "total_count": 45,
+            "total_pages": 3
+        }
+    }
     """
     try:
+        # Parse query parameters
+        search_query = request.args.get('search', '').strip()
+        category_filter = request.args.get('category', '').strip()
+        location_filter = request.args.get('location', '').strip()
+        status_filter = request.args.get('status', '').strip()
+        sort_order = request.args.get('sort', 'recent').strip().lower()
+        
+        # Parse pagination parameters
+        try:
+            page = int(request.args.get('page', 1))
+            page_size = int(request.args.get('page_size', 20))
+        except ValueError:
+            return jsonify({'error': 'Invalid page or page_size parameter. Must be integers.'}), 400
+        
+        # Validate parameters
+        if page < 1:
+            return jsonify({'error': 'Page must be >= 1'}), 400
+        
+        if page_size < 1 or page_size > 100:
+            return jsonify({'error': 'Page size must be between 1 and 100'}), 400
+        
+        if sort_order not in ['recent', 'oldest']:
+            return jsonify({'error': "Sort must be 'recent' or 'oldest'"}), 400
+        
+        if status_filter and status_filter not in ['unclaimed', 'claimed']:
+            return jsonify({'error': "Status must be 'unclaimed' or 'claimed'"}), 400
+        
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Query to get all items (excluding deleted items)
-        query = '''
+        # Build WHERE clause
+        where_clauses = ["status != 'deleted'"]
+        params = []
+        
+        # Text search (searches in description, category, location_found)
+        if search_query:
+            search_pattern = f'%{search_query}%'
+            where_clauses.append('''(
+                description LIKE ? OR 
+                category LIKE ? OR 
+                location_found LIKE ? OR
+                pickup_at LIKE ? OR
+                found_by_desk LIKE ?
+            )''')
+            params.extend([search_pattern] * 5)
+        
+        # Category filter (exact match, case-insensitive)
+        if category_filter:
+            where_clauses.append('LOWER(category) = LOWER(?)')
+            params.append(category_filter)
+        
+        # Location filter (partial match, case-insensitive)
+        if location_filter:
+            where_clauses.append('LOWER(location_found) LIKE LOWER(?)')
+            params.append(f'%{location_filter}%')
+        
+        # Status filter
+        if status_filter:
+            where_clauses.append('status = ?')
+            params.append(status_filter)
+        
+        where_clause = ' AND '.join(where_clauses)
+        
+        # Count total matching items (for pagination metadata)
+        count_query = f'SELECT COUNT(*) as total FROM items WHERE {where_clause}'
+        cursor.execute(count_query, params)
+        total_count = cursor.fetchone()['total']
+        
+        # Calculate pagination
+        total_pages = (total_count + page_size - 1) // page_size  # Ceiling division
+        offset = (page - 1) * page_size
+        
+        # Determine sort order
+        if sort_order == 'recent':
+            order_by = 'date_found DESC, created_at DESC'
+        else:  # oldest
+            order_by = 'date_found ASC, created_at ASC'
+        
+        # Build main query with pagination
+        query = f'''
             SELECT 
                 item_id,
                 description,
@@ -486,11 +609,13 @@ def get_items():
                 found_by_desk,
                 created_at
             FROM items
-            WHERE status != 'deleted'
-            ORDER BY date_found DESC
+            WHERE {where_clause}
+            ORDER BY {order_by}
+            LIMIT ? OFFSET ?
         '''
         
-        cursor.execute(query)
+        params.extend([page_size, offset])
+        cursor.execute(query, params)
         rows = cursor.fetchall()
         conn.close()
         
@@ -512,14 +637,23 @@ def get_items():
         
         return jsonify({
             'items': items,
-            'count': len(items)
+            'pagination': {
+                'page': page,
+                'page_size': page_size,
+                'total_count': total_count,
+                'total_pages': total_pages
+            }
         }), 200
         
     except sqlite3.Error as err:
         print(f"Database Error: {err}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': 'Failed to retrieve items'}), 500
     except Exception as err:
         print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
 @app.route('/api/items', methods=['POST'])
