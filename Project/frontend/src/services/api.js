@@ -49,11 +49,23 @@ api.interceptors.response.use(
  */
 export const itemsAPI = {
   /**
-   * Get all lost items
+   * Get all lost items (legacy - no filters)
    * @returns {Promise} Array of items
    */
   getAllItems: async () => {
     const response = await api.get('/api/items')
+    return response.data
+  },
+
+  /**
+   * Get items with search, filters, sorting, and pagination
+   * Sprint 3: Search and Filtering
+   * @param {string} queryString - Pre-built query string (e.g., "search=wallet&page=1")
+   * @returns {Promise} Items and pagination data
+   */
+  getItems: async (queryString = '') => {
+    const url = queryString ? `/api/items?${queryString}` : '/api/items'
+    const response = await api.get(url)
     return response.data
   },
 

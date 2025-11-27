@@ -1,0 +1,152 @@
+/**
+ * Pagination Component Styles
+ * Sprint 3: Search and Filtering UI
+ */
+
+.pagination-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: center;
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.results-info {
+  color: #666;
+  font-size: 0.95rem;
+}
+
+.results-info strong {
+  color: #003366;
+  font-weight: 700;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Page Buttons */
+.page-btn {
+  padding: 0.75rem 1.25rem;
+  background-color: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  color: #003366;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+  background-color: #f8f9fa;
+  border-color: #003366;
+  transform: translateY(-1px);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.prev-btn,
+.next-btn {
+  min-width: 120px;
+}
+
+/* Page Numbers */
+.page-numbers {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.page-number {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background-color: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  color: #666;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-number:hover {
+  background-color: #f8f9fa;
+  border-color: #003366;
+  color: #003366;
+}
+
+.page-number.active {
+  background-color: #003366;
+  border-color: #003366;
+  color: white;
+  cursor: default;
+}
+
+.page-number.active:hover {
+  transform: none;
+}
+
+.page-ellipsis {
+  padding: 0 0.5rem;
+  color: #999;
+  font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .pagination-wrapper {
+    padding: 1rem;
+  }
+
+  .pagination-controls {
+    flex-direction: column;
+    width: 100%;
+    gap: 1rem;
+  }
+
+  .page-numbers {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .prev-btn,
+  .next-btn {
+    width: 100%;
+  }
+
+  .page-number {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-numbers {
+    flex-wrap: wrap;
+  }
+
+  .page-number {
+    width: 36px;
+    height: 36px;
+    font-size: 0.875rem;
+  }
+}
+

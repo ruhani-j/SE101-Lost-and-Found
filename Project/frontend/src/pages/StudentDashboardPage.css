@@ -1,6 +1,6 @@
 /**
  * Student Dashboard Page Styles
- * Sprint 2: Role-Based Dashboard Foundation
+ * Sprint 3: Search and Filtering UI
  */
 
 .student-dashboard-page {
@@ -136,6 +136,29 @@
 .empty-state p {
   color: #666;
   font-size: 1rem;
+}
+
+/* Results Summary */
+.results-summary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  background: white;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+.results-text {
+  color: #666;
+  font-size: 1rem;
+}
+
+.results-text strong {
+  color: #003366;
+  font-weight: 700;
+  font-size: 1.125rem;
 }
 
 @media (max-width: 768px) {
