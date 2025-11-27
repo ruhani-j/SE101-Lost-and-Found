@@ -80,19 +80,6 @@ function Navigation() {
               Home
             </Link>
           </li>
-          {isAuthenticated && (
-            <li>
-              {isStaff ? (
-                <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
-                  Dashboard
-                </Link>
-              ) : (
-                <Link to="/student/dashboard" className={isActive('/student/dashboard')}>
-                  Dashboard
-                </Link>
-              )}
-            </li>
-          )}
           {!isAuthenticated ? (
             <>
               <li>
@@ -108,6 +95,17 @@ function Navigation() {
             </>
           ) : (
             <>
+              <li>
+                {isStaff ? (
+                  <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
+                    Staff Dashboard
+                  </Link>
+                ) : (
+                  <Link to="/student/dashboard" className={isActive('/student/dashboard')}>
+                    Dashboard
+                  </Link>
+                )}
+              </li>
               {!isStaff && (
                 <li>
                   <Link to="/my-claims" className={isActive('/my-claims')}>
@@ -116,18 +114,11 @@ function Navigation() {
                 </li>
               )}
               {isStaff && (
-                <>
-                  <li>
-                    <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
-                      Staff Dashboard
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/staff/claims" className={isActive('/staff/claims')}>
-                      Manage Claims
-                    </Link>
-                  </li>
-                </>
+                <li>
+                  <Link to="/staff/claims" className={isActive('/staff/claims')}>
+                    Manage Claims
+                  </Link>
+                </li>
               )}
               <li>
                 <button onClick={handleLogout} className="logout-button">
@@ -157,19 +148,6 @@ function Navigation() {
             Home
           </Link>
         </li>
-        {isAuthenticated && (
-          <li>
-            {isStaff ? (
-              <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
-                Dashboard
-              </Link>
-            ) : (
-              <Link to="/student/dashboard" onClick={toggleMobileMenu} className={isActive('/student/dashboard')}>
-                Dashboard
-              </Link>
-            )}
-          </li>
-        )}
         {!isAuthenticated ? (
           <>
             <li>
@@ -185,6 +163,17 @@ function Navigation() {
           </>
         ) : (
           <>
+            <li>
+              {isStaff ? (
+                <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
+                  Staff Dashboard
+                </Link>
+              ) : (
+                <Link to="/student/dashboard" onClick={toggleMobileMenu} className={isActive('/student/dashboard')}>
+                  Dashboard
+                </Link>
+              )}
+            </li>
             {!isStaff && (
               <li>
                 <Link to="/my-claims" onClick={toggleMobileMenu} className={isActive('/my-claims')}>
@@ -193,18 +182,11 @@ function Navigation() {
               </li>
             )}
             {isStaff && (
-              <>
-                <li>
-                  <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>
-                    Staff Dashboard
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/staff/claims" onClick={toggleMobileMenu} className={isActive('/staff/claims')}>
-                    Manage Claims
-                  </Link>
-                </li>
-              </>
+              <li>
+                <Link to="/staff/claims" onClick={toggleMobileMenu} className={isActive('/staff/claims')}>
+                  Manage Claims
+                </Link>
+              </li>
             )}
             <li>
               <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-button">

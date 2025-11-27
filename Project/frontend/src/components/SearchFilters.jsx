@@ -9,7 +9,7 @@
  * Sprint: 3
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import './SearchFilters.css'
 
 function SearchFilters({ onFiltersChange, initialFilters = {} }) {
@@ -22,13 +22,19 @@ function SearchFilters({ onFiltersChange, initialFilters = {} }) {
   })
 
   const [isExpanded, setIsExpanded] = useState(false)
+  const isInitialMount = useRef(true)
 
-  // Notify parent when filters change
+  // Notify parent when filters change (but not on initial mount)
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false
+      return
+    }
+    
     if (onFiltersChange) {
       onFiltersChange(filters)
     }
-  }, [filters])
+  }, [filters, onFiltersChange])
 
   const handleSearchChange = (e) => {
     setFilters(prev => ({

@@ -10,7 +10,7 @@
  * Issue: #39
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { itemsAPI, authAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
@@ -56,8 +56,13 @@ function LostItemsPage() {
     checkAuth()
   }, [navigate])
 
+  // Use ref to track if initial load is complete
+  const initialLoadRef = useRef(false)
+
   // Fetch items from API with filters
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
+    if (!isAuthenticated) return
+    
     try {
       setLoading(true)
       setError(null)
@@ -97,28 +102,31 @@ function LostItemsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [isAuthenticated, filters, currentPage, navigate])
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when filters change (but not on initial mount)
   useEffect(() => {
-    setCurrentPage(1)
-  }, [filters])
+    if (initialLoadRef.current) {
+      setCurrentPage(1)
+    }
+  }, [filters.search, filters.category, filters.location, filters.status, filters.sort])
 
-  // Fetch items when page or filters change
+  // Fetch items when page changes or on initial authenticated load
   useEffect(() => {
     if (isAuthenticated) {
       fetchItems()
+      initialLoadRef.current = true
     }
-  }, [currentPage, filters, isAuthenticated])
+  }, [fetchItems, isAuthenticated])
 
-  const handleFiltersChange = (newFilters) => {
+  const handleFiltersChange = useCallback((newFilters) => {
     setFilters(newFilters)
-  }
+  }, [])
 
-  const handlePageChange = (page) => {
+  const handlePageChange = useCallback((page) => {
     setCurrentPage(page)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  }, [])
 
   // Don't render until auth check is complete
   if (!isAuthenticated) {
