@@ -1,13 +1,13 @@
 /**
  * Navigation Component
- * Sprint 2: Updated to include Staff Dashboard link
+ * Sprint 3: Item Claiming UI (Front-End)
  * 
  * Provides navigation bar with links to all primary pages.
- * Shows Staff Dashboard link only for authenticated staff members.
+ * Shows Staff Dashboard link for staff and My Claims link for students.
  * Responsive design that works on desktop and mobile.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 2
+ * Sprint: 3
  */
 
 import React, { useState, useEffect } from 'react'
@@ -108,6 +108,13 @@ function Navigation() {
             </>
           ) : (
             <>
+              {!isStaff && (
+                <li>
+                  <Link to="/my-claims" className={isActive('/my-claims')}>
+                    My Claims
+                  </Link>
+                </li>
+              )}
               {isStaff && (
                 <li>
                   <Link to="/staff/dashboard" className={isActive('/staff/dashboard')}>
@@ -171,6 +178,13 @@ function Navigation() {
           </>
         ) : (
           <>
+            {!isStaff && (
+              <li>
+                <Link to="/my-claims" onClick={toggleMobileMenu} className={isActive('/my-claims')}>
+                  My Claims
+                </Link>
+              </li>
+            )}
             {isStaff && (
               <li>
                 <Link to="/staff/dashboard" onClick={toggleMobileMenu} className={isActive('/staff/dashboard')}>

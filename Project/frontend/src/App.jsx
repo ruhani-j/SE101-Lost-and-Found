@@ -1,12 +1,12 @@
 /**
  * UW Lost-and-Found App - Main App Component
- * Sprint 1: Full-Stack Project Structure & Front-End Navigation
+ * Sprint 3: Item Claiming UI (Front-End)
  * 
  * This component sets up the main application structure with routing.
  * Includes navigation bar and routes for all primary pages.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 1
+ * Sprint: 3
  */
 
 import React from 'react'
@@ -18,6 +18,7 @@ import SignupPage from './pages/SignupPage'
 import HomePage from './pages/HomePage'
 import StaffDashboardPage from './pages/StaffDashboardPage'
 import StudentDashboardPage from './pages/StudentDashboardPage'
+import MyClaimsPage from './pages/MyClaimsPage'
 import './App.css'
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/staff/dashboard" element={<StaffDashboardPage />} />
           <Route path="/student/dashboard" element={<StudentDashboardPage />} />
+          <Route path="/my-claims" element={<MyClaimsPage />} />
         </Routes>
       </main>
     </div>

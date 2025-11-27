@@ -1,13 +1,13 @@
 /**
  * Student Dashboard Page Component
- * Sprint 2: Role-Based Dashboard Foundation
+ * Sprint 3: Item Claiming UI (Front-End)
  * 
  * Dashboard for students to view and interact with lost items.
- * Students can browse items, view details, and see their own claims.
+ * Students can browse items, claim items, and see their own claims.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 2
- * Issue: #31
+ * Sprint: 3
+ * Issue: #36
  */
 
 import React, { useState, useEffect } from 'react'
@@ -113,12 +113,17 @@ function StudentDashboardPage() {
           <div className="items-header">
             <h2>Available Lost Items ({items.length})</h2>
             <p className="items-note">
-              Click on an item to view more details. Filter options will be available in a future update.
+              Click "Claim This Item" on unclaimed items to submit a claim. Check "My Claims" to track your submissions.
             </p>
           </div>
           <div className="items-grid">
             {items.map((item) => (
-              <ItemCard key={item.item_id} item={item} />
+              <ItemCard 
+                key={item.item_id} 
+                item={item}
+                showClaimButton={true}
+                onClaimSuccess={fetchItems}
+              />
             ))}
           </div>
         </>

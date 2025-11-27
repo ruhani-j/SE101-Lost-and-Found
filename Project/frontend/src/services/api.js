@@ -1,12 +1,12 @@
 /**
  * API Service
- * Sprint 2: Create Display of Lost Items
+ * Sprint 3: Item Claiming System
  * 
  * Handles all API calls to the backend.
- * Includes authentication and error handling.
+ * Includes authentication, items, and claims endpoints.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 2
+ * Sprint: 3
  */
 
 import axios from 'axios'
@@ -64,6 +64,53 @@ export const itemsAPI = {
    */
   createItem: async (itemData) => {
     const response = await api.post('/api/items', itemData)
+    return response.data
+  },
+}
+
+/**
+ * Claims API - Sprint 3
+ */
+export const claimsAPI = {
+  /**
+   * Create a new claim for an item
+   * @param {Object} claimData - Claim data (item_id, verification_text, phone)
+   * @returns {Promise} Created claim
+   */
+  createClaim: async (claimData) => {
+    const response = await api.post('/api/claims', claimData)
+    return response.data
+  },
+
+  /**
+   * Get all claims for current user (or all claims if staff)
+   * @param {Object} filters - Optional filters (status, item_id)
+   * @returns {Promise} Array of claims
+   */
+  getClaims: async (filters = {}) => {
+    const params = new URLSearchParams(filters)
+    const response = await api.get(`/api/claims?${params}`)
+    return response.data
+  },
+
+  /**
+   * Get details of a specific claim
+   * @param {number} claimId - Claim ID
+   * @returns {Promise} Claim details
+   */
+  getClaimById: async (claimId) => {
+    const response = await api.get(`/api/claims/${claimId}`)
+    return response.data
+  },
+
+  /**
+   * Update claim status (staff only)
+   * @param {number} claimId - Claim ID
+   * @param {Object} updateData - Update data (status, staff_notes)
+   * @returns {Promise} Updated claim
+   */
+  updateClaimStatus: async (claimId, updateData) => {
+    const response = await api.patch(`/api/claims/${claimId}`, updateData)
     return response.data
   },
 }

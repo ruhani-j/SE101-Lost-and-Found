@@ -1,6 +1,6 @@
 /**
  * Item Card Component Styles
- * Sprint 2: Create Display of Lost Items
+ * Sprint 3: Item Claiming UI (Front-End)
  */
 
 .item-card {
@@ -126,6 +126,30 @@
 .pickup-location {
   color: #003366;
   font-weight: 700;
+}
+
+.btn-claim-item {
+  width: 100%;
+  padding: 0.875rem;
+  margin-top: 1rem;
+  background-color: #003366;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-claim-item:hover {
+  background-color: #002244;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
+}
+
+.btn-claim-item:active {
+  transform: translateY(0);
 }
 
 @media (max-width: 768px) {

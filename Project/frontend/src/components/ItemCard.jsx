@@ -1,18 +1,21 @@
 /**
  * Item Card Component
- * Sprint 2: Create Display of Lost Items
+ * Sprint 3: Item Claiming UI (Front-End)
  * 
  * Displays a single lost item in a card format.
  * Shows image, description, category, location, date, and status.
+ * Includes "Claim Item" button for unclaimed items.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 2
+ * Sprint: 3
  */
 
-import React from 'react'
+import React, { useState } from 'react'
+import ClaimModal from './ClaimModal'
 import './ItemCard.css'
 
-function ItemCard({ item }) {
+function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
+  const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
   // Format date for display
   const formatDate = (dateString) => {
     if (!dateString) return 'Date unknown'
@@ -108,7 +111,28 @@ function ItemCard({ item }) {
             </div>
           )}
         </div>
+
+        {/* Claim button - only show for unclaimed items and when enabled */}
+        {showClaimButton && item.status === 'unclaimed' && (
+          <button 
+            className="btn-claim-item"
+            onClick={() => setIsClaimModalOpen(true)}
+          >
+            Claim This Item
+          </button>
+        )}
       </div>
+
+      {/* Claim Modal */}
+      <ClaimModal
+        item={item}
+        isOpen={isClaimModalOpen}
+        onClose={() => setIsClaimModalOpen(false)}
+        onClaimSuccess={() => {
+          setIsClaimModalOpen(false)
+          onClaimSuccess && onClaimSuccess()
+        }}
+      />
     </div>
   )
 }
