@@ -16,6 +16,21 @@ import './ItemCard.css'
 
 function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
+
+  const handleOpenModal = () => {
+    setIsClaimModalOpen(true)
+  }
+
+  const handleCloseModal = () => {
+    setIsClaimModalOpen(false)
+  }
+
+  const handleClaimSuccess = () => {
+    setIsClaimModalOpen(false)
+    if (onClaimSuccess) {
+      onClaimSuccess()
+    }
+  }
   // Format date for display
   const formatDate = (dateString) => {
     if (!dateString) return 'Date unknown'
@@ -116,23 +131,22 @@ function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
         {showClaimButton && item.status === 'unclaimed' && (
           <button 
             className="btn-claim-item"
-            onClick={() => setIsClaimModalOpen(true)}
+            onClick={handleOpenModal}
           >
             Claim This Item
           </button>
         )}
       </div>
 
-      {/* Claim Modal */}
-      <ClaimModal
-        item={item}
-        isOpen={isClaimModalOpen}
-        onClose={() => setIsClaimModalOpen(false)}
-        onClaimSuccess={() => {
-          setIsClaimModalOpen(false)
-          onClaimSuccess && onClaimSuccess()
-        }}
-      />
+      {/* Claim Modal - Only render when open */}
+      {isClaimModalOpen && (
+        <ClaimModal
+          item={item}
+          isOpen={isClaimModalOpen}
+          onClose={handleCloseModal}
+          onClaimSuccess={handleClaimSuccess}
+        />
+      )}
     </div>
   )
 }

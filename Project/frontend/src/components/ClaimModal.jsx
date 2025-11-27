@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect } from 'react'
+import ReactDOM from 'react-dom'
 import { claimsAPI, authAPI } from '../services/api'
 import './ClaimModal.css'
 
@@ -23,13 +24,24 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
-  // Fetch user info when modal opens
+  // Fetch user info when modal opens and lock body scroll
   useEffect(() => {
     if (isOpen) {
+      // Lock body scroll
+      document.body.style.overflow = 'hidden'
+      
       fetchUserInfo()
       setFormData({ verificationText: '', phone: '' })
       setError('')
       setSuccess(false)
+    } else {
+      // Unlock body scroll
+      document.body.style.overflow = 'unset'
+    }
+    
+    // Cleanup on unmount
+    return () => {
+      document.body.style.overflow = 'unset'
     }
   }, [isOpen])
 
@@ -97,10 +109,14 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
     }
   }
 
-  if (!isOpen) return null
+  // Don't render anything if modal is not open
+  if (!isOpen) {
+    return null
+  }
 
-  return (
-    <div className="modal-overlay" onClick={onClose}>
+  // Render modal using React Portal to ensure it's always at the root level
+  const modalContent = (
+    <div className="modal-overlay" onClick={onClose} aria-modal="true" role="dialog">
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Claim This Item</h2>
@@ -226,6 +242,12 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
         )}
       </div>
     </div>
+  )
+
+  // Use React Portal to render modal at root level
+  return ReactDOM.createPortal(
+    modalContent,
+    document.body
   )
 }
 
