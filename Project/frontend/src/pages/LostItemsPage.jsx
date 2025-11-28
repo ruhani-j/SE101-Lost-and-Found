@@ -155,7 +155,7 @@ function LostItemsPage() {
         </div>
       )}
 
-      {loading && (
+      {loading && items.length === 0 && (
         <div className="loading-state">
           <div className="loading-spinner"></div>
           <p>Loading items...</p>

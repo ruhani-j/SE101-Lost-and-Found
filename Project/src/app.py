@@ -780,6 +780,113 @@ def create_item():
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
 # ============================================================================
+# Archived Items Endpoint - Sprint 3: Pickup Tracking
+# ============================================================================
+
+@app.route('/api/items/archived', methods=['GET'])
+@require_auth
+def get_archived_items():
+    """
+    Get all archived items (picked up items with completed claims).
+    Only accessible to staff members.
+    
+    Returns items that have been claimed and picked up, including claim details.
+    
+    Returns:
+    - 200: List of archived items with claim information
+    - 403: Not staff (insufficient privileges)
+    - 500: Database error
+    """
+    # Check if user is staff
+    try:
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT role FROM users WHERE user_id = ?', (user_id,))
+        user = cursor.fetchone()
+        
+        if not user or user['role'] != 'staff':
+            conn.close()
+            return jsonify({'error': 'Insufficient privileges. Staff access required.'}), 403
+        
+        # Get all items with picked_up claims
+        query = '''
+            SELECT 
+                i.item_id,
+                i.description,
+                i.category,
+                i.location_found,
+                i.pickup_at,
+                i.date_found,
+                i.image_url,
+                i.found_by_desk,
+                i.created_at as item_created_at,
+                c.claim_id,
+                c.claimant_name,
+                c.claimant_email,
+                c.claimant_phone,
+                c.verification_text,
+                c.status as claim_status,
+                c.staff_notes,
+                c.created_at as claim_created_at,
+                c.updated_at as claim_updated_at,
+                c.processed_by_staff_id,
+                u.name as processed_by_staff_name
+            FROM items i
+            INNER JOIN claims c ON i.item_id = c.item_id
+            LEFT JOIN users u ON c.processed_by_staff_id = u.user_id
+            WHERE c.status = 'picked_up' AND i.status != 'deleted'
+            ORDER BY c.updated_at DESC
+        '''
+        
+        cursor.execute(query)
+        rows = cursor.fetchall()
+        conn.close()
+        
+        archived_items = []
+        for row in rows:
+            archived_items.append({
+                'item_id': row['item_id'],
+                'description': row['description'],
+                'category': row['category'],
+                'location_found': row['location_found'],
+                'pickup_at': row['pickup_at'],
+                'date_found': row['date_found'],
+                'image_url': row['image_url'],
+                'found_by_desk': row['found_by_desk'],
+                'item_created_at': row['item_created_at'],
+                'claim': {
+                    'claim_id': row['claim_id'],
+                    'claimant_name': row['claimant_name'],
+                    'claimant_email': row['claimant_email'],
+                    'claimant_phone': row['claimant_phone'],
+                    'verification_text': row['verification_text'],
+                    'status': row['claim_status'],
+                    'staff_notes': row['staff_notes'],
+                    'created_at': row['claim_created_at'],
+                    'updated_at': row['claim_updated_at'],
+                    'processed_by_staff_id': row['processed_by_staff_id'],
+                    'processed_by_staff_name': row['processed_by_staff_name']
+                }
+            })
+        
+        return jsonify({
+            'archived_items': archived_items,
+            'total_count': len(archived_items)
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve archived items'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
 # Claims Endpoints - Sprint 3: Item Claiming System
 # ============================================================================
 
@@ -857,6 +964,21 @@ def create_claim():
             return jsonify({
                 'error': 'This item already has an approved claim',
                 'claim_status': existing_claim['status']
+            }), 409
+        
+        # Check if this user has already submitted a claim for this item (prevent duplicates)
+        cursor.execute('''
+            SELECT claim_id, status FROM claims 
+            WHERE item_id = ? AND claimant_user_id = ? AND status IN ('pending', 'approved')
+        ''', (item_id, user_id))
+        user_existing_claim = cursor.fetchone()
+        
+        if user_existing_claim:
+            conn.close()
+            return jsonify({
+                'error': f'You have already submitted a claim for this item (Status: {user_existing_claim["status"]})',
+                'claim_id': user_existing_claim['claim_id'],
+                'claim_status': user_existing_claim['status']
             }), 409
         
         # Create new claim

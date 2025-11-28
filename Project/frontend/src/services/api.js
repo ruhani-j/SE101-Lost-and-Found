@@ -78,6 +78,16 @@ export const itemsAPI = {
     const response = await api.post('/api/items', itemData)
     return response.data
   },
+
+  /**
+   * Get archived items (staff only)
+   * Sprint 3: Pickup Tracking
+   * @returns {Promise} Archived items with claim details
+   */
+  getArchivedItems: async () => {
+    const response = await api.get('/api/items/archived')
+    return response.data
+  },
 }
 
 /**
