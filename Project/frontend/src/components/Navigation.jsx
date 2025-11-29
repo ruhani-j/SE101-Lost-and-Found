@@ -1,13 +1,15 @@
 /**
- * Navigation Component
- * Sprint 3: Item Claiming UI (Front-End)
+ * Navigation Component - Professional UI Overhaul
+ * Sprint 4: Issue #46 - Enhanced UI with UWaterloo Branding
  * 
- * Provides navigation bar with links to all primary pages.
- * Shows Staff Dashboard link for staff and My Claims link for students.
- * Responsive design that works on desktop and mobile.
+ * Features:
+ * - UWaterloo logo integration
+ * - Professional animations
+ * - Responsive design
+ * - Accessibility compliant
  * 
- * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 3
+ * Author: Team 15
+ * Sprint: 4
  */
 
 import React, { useState, useEffect } from 'react'
@@ -15,14 +17,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import './Navigation.css'
 
-function Navigation() {
+const Navigation = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isStaff, setIsStaff] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
 
-  // Check if user is staff
+  // Check authentication status
   useEffect(() => {
     const checkStaffStatus = async () => {
       try {
@@ -41,10 +43,10 @@ function Navigation() {
       }
     }
     checkStaffStatus()
-  }, [location.pathname]) // Re-check when route changes
+  }, [location.pathname])
 
   const isActive = (path) => {
-    return location.pathname === path ? 'active' : ''
+    return location.pathname === path ? 'nav-link active' : 'nav-link'
   }
 
   const toggleMobileMenu = () => {
@@ -57,11 +59,9 @@ function Navigation() {
       setIsAuthenticated(false)
       setIsStaff(false)
       navigate('/login')
-      // Force page reload to clear all state
       window.location.href = '/login'
     } catch (err) {
       console.error('Logout error:', err)
-      // Still navigate to login even if logout fails
       window.location.href = '/login'
     }
   }
@@ -69,8 +69,14 @@ function Navigation() {
   return (
     <nav className="navigation">
       <div className="nav-container">
-        <Link to="/" className="nav-logo">
-          <h1>UW Lost & Found</h1>
+        {/* Logo Section */}
+        <Link to="/" className="nav-brand">
+          <img 
+            src="https://uwaterloo.ca/brand/sites/default/files/uploads/images/uw-logo-main.svg" 
+            alt="University of Waterloo" 
+            className="nav-brand-logo"
+          />
+          <span className="nav-brand-text">Lost & Found</span>
         </Link>
         
         {/* Desktop Navigation */}
@@ -143,7 +149,7 @@ function Navigation() {
                 </Link>
               </li>
               <li>
-                <button onClick={handleLogout} className="logout-button">
+                <button onClick={handleLogout} className="logout-btn">
                   Logout
                 </button>
               </li>
@@ -153,13 +159,14 @@ function Navigation() {
 
         {/* Mobile Menu Button */}
         <button 
-          className="mobile-menu-button"
+          className="mobile-menu-btn"
           onClick={toggleMobileMenu}
           aria-label="Toggle menu"
+          aria-expanded={isMobileMenuOpen}
         >
-          <span></span>
-          <span></span>
-          <span></span>
+          <span className={isMobileMenuOpen ? 'active' : ''}></span>
+          <span className={isMobileMenuOpen ? 'active' : ''}></span>
+          <span className={isMobileMenuOpen ? 'active' : ''}></span>
         </button>
       </div>
 
@@ -233,7 +240,7 @@ function Navigation() {
               </Link>
             </li>
             <li>
-              <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-button">
+              <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-btn">
                 Logout
               </button>
             </li>
@@ -245,4 +252,3 @@ function Navigation() {
 }
 
 export default Navigation
-
