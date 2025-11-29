@@ -13,6 +13,7 @@ let mouseY = 0;
 let followerX = 0;
 let followerY = 0;
 let isHovering = false;
+let isScrolling = false;
 let animationFrameId = null;
 let isInitialized = false;
 let lastUpdateTime = Date.now();
@@ -119,8 +120,9 @@ const startAnimationLoop = () => {
     const dx = mouseX - followerX;
     const dy = mouseY - followerY;
     
-    // Smooth easing (like Cuberto) - higher = faster, lower = smoother
-    const ease = 0.15;
+    // Smooth easing (like Cuberto)
+    // Use faster easing during scroll for instant sync
+    const ease = isScrolling ? 1.0 : 0.15;
     
     // Update follower position with easing
     followerX += dx * ease;
@@ -324,17 +326,51 @@ if (typeof window !== 'undefined') {
     }
   }, 2000);
 
-  // Prevent drift during scroll - sync follower position to cursor
+  // Prevent drift during scroll - force immediate DOM update
+  let scrollTimeout;
+  
   window.addEventListener('scroll', () => {
-    // During scroll, force follower to catch up instantly (no easing lag)
+    isScrolling = true;
+    
+    // Force follower to current mouse position instantly
     followerX = mouseX;
     followerY = mouseY;
+    
+    // Immediately update DOM (don't wait for animation frame)
+    if (followerElement && document.body.contains(followerElement)) {
+      followerElement.style.left = `${followerX}px`;
+      followerElement.style.top = `${followerY}px`;
+      followerElement.style.transform = 'translate(-50%, -50%)';
+      followerElement.style.visibility = 'visible';
+      followerElement.style.opacity = '1';
+    }
+    
+    // Reset scrolling flag after scroll stops
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      isScrolling = false;
+    }, 150);
   }, { passive: true });
 
   // Same for wheel events (smooth scrolling)
   window.addEventListener('wheel', () => {
-    // Force instant catch-up during wheel scroll
+    isScrolling = true;
+    
     followerX = mouseX;
     followerY = mouseY;
+    
+    // Immediate DOM update during wheel scroll
+    if (followerElement && document.body.contains(followerElement)) {
+      followerElement.style.left = `${followerX}px`;
+      followerElement.style.top = `${followerY}px`;
+      followerElement.style.transform = 'translate(-50%, -50%)';
+      followerElement.style.visibility = 'visible';
+      followerElement.style.opacity = '1';
+    }
+    
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      isScrolling = false;
+    }, 150);
   }, { passive: true });
 }
