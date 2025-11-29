@@ -23,8 +23,10 @@ function ProfilePage() {
   const [editMode, setEditMode] = useState(false)
   const [profileData, setProfileData] = useState({
     name: '',
-    email: ''
+    email: '',
+    profile_picture: ''
   })
+  const [profilePicturePreview, setProfilePicturePreview] = useState(null)
   const [profileError, setProfileError] = useState('')
   const [profileSuccess, setProfileSuccess] = useState('')
   const [profileLoading, setProfileLoading] = useState(false)
@@ -61,8 +63,10 @@ function ProfilePage() {
       setUser(userData)
       setProfileData({
         name: userData.name,
-        email: userData.email
+        email: userData.email,
+        profile_picture: userData.profile_picture || ''
       })
+      setProfilePicturePreview(userData.profile_picture || null)
     } catch (error) {
       console.error('Auth check failed:', error)
       navigate('/login')
@@ -78,6 +82,44 @@ function ProfilePage() {
       [name]: value
     }))
     setProfileError('')
+  }
+
+  const handlePictureUpload = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setProfileError('Please upload an image file (JPG, PNG, etc.)')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError('Image must be less than 5MB')
+      return
+    }
+
+    // Convert to base64 and preview
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      const base64String = reader.result
+      setProfilePicturePreview(base64String)
+      setProfileData(prev => ({
+        ...prev,
+        profile_picture: base64String
+      }))
+      setProfileError('')
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleRemovePicture = () => {
+    setProfilePicturePreview(null)
+    setProfileData(prev => ({
+      ...prev,
+      profile_picture: ''
+    }))
   }
 
   const handlePasswordChange = (e) => {
@@ -232,13 +274,52 @@ function ProfilePage() {
   return (
     <div className="profile-page">
       <div className="profile-container">
-        {/* Page Header */}
+        {/* Page Header with Profile Picture */}
         <div className="profile-header">
-          <div className="header-content">
-            <div className="profile-icon">👤</div>
-            <h1>My Profile</h1>
-            <p className="subtitle">Manage your account information and settings</p>
+          <div className="profile-avatar-section">
+            <div className="profile-avatar-wrapper">
+              {profilePicturePreview ? (
+                <img 
+                  src={profilePicturePreview} 
+                  alt={`${user?.name}'s profile`}
+                  className="profile-avatar"
+                />
+              ) : (
+                <div className="profile-avatar-placeholder">
+                  <span className="avatar-initials">
+                    {user?.name?.charAt(0)?.toUpperCase() || '?'}
+                  </span>
+                </div>
+              )}
+              <label htmlFor="profile-picture-input" className="avatar-upload-btn" title="Change profile picture">
+                📷
+                <input
+                  type="file"
+                  id="profile-picture-input"
+                  accept="image/*"
+                  onChange={handlePictureUpload}
+                  style={{ display: 'none' }}
+                />
+              </label>
+              {profilePicturePreview && (
+                <button 
+                  onClick={handleRemovePicture} 
+                  className="avatar-remove-btn"
+                  title="Remove picture"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="profile-user-info">
+              <h1 className="profile-name">{user?.name || 'User'}</h1>
+              <p className="profile-email">{user?.email}</p>
+              <span className={`profile-role-badge ${user?.role}`}>
+                {user?.role === 'staff' ? '👨‍💼 Staff' : '🎓 Student'}
+              </span>
+            </div>
           </div>
+          <p className="subtitle">Manage your account information and settings</p>
         </div>
 
         {/* Success Messages */}

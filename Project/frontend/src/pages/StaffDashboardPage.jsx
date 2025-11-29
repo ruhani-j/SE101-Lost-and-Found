@@ -323,6 +323,20 @@ function StaffDashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* Activity Log Link */}
+        <div className="quick-link-card activity-log-card">
+          <div className="card-content">
+            <div className="card-icon">📝</div>
+            <div className="card-text">
+              <h3>Activity Log</h3>
+              <p>View audit trail and system activity</p>
+            </div>
+            <Link to="/staff/activity-log" className="card-button">
+              View Activity Log →
+            </Link>
+          </div>
+        </div>
       </div>
       
       <div className="dashboard-sections">

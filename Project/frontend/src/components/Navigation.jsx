@@ -72,7 +72,7 @@ const Navigation = () => {
         {/* Logo Section */}
         <Link to="/" className="nav-brand">
           <img 
-            src="https://uwaterloo.ca/brand/sites/default/files/uploads/images/uw-logo-main.svg" 
+            src="/assets/images/logos/logo.png" 
             alt="University of Waterloo" 
             className="nav-brand-logo"
           />

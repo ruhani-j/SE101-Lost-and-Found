@@ -504,9 +504,15 @@
 /* Quick Links Grid (Sprint 4: Archived Items) */
 .quick-links-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+@media (max-width: 768px) {
+  .quick-links-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .quick-link-card {
@@ -533,7 +539,7 @@
 }
 
 .claims-card::before {
-  background: linear-gradient(90deg, #ffd700, #ffed4e);
+  background: linear-gradient(90deg, #E8D066, #C7A842);
 }
 
 .archived-card {
@@ -550,6 +556,18 @@
 
 .analytics-card::before {
   background: linear-gradient(90deg, #c29ffa, #d4b3ff);
+}
+
+.activity-log-card {
+  background: linear-gradient(135deg, #fd7e14 0%, #e67700 100%);
+}
+
+.activity-log-card::before {
+  background: linear-gradient(90deg, #E8D066, #C7A842);
+}
+
+.activity-log-card .card-button {
+  color: #fd7e14;
 }
 
 .quick-link-card:hover {

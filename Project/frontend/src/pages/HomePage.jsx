@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
+import { initScrollReveal, cleanupScrollReveal } from '../utils/scrollReveal'
 import './HomePage.css'
 
 const HomePage = () => {
@@ -40,6 +41,12 @@ const HomePage = () => {
     }
     checkAuth()
   }, [])
+
+  // Initialize scroll reveal animations
+  useEffect(() => {
+    const observer = initScrollReveal()
+    return () => cleanupScrollReveal(observer)
+  }, [isLoading])
 
   const handleGetStarted = () => {
     if (isAuthenticated) {
@@ -126,13 +133,13 @@ const HomePage = () => {
 
       {/* Features Section */}
       <section className="features">
-        <h2 className="section-title">How It Works</h2>
-        <p className="section-subtitle">
+        <h2 className="section-title scroll-reveal">How It Works</h2>
+        <p className="section-subtitle scroll-reveal">
           Simple, secure, and efficient lost-and-found management
         </p>
         
         <div className="feature-grid">
-          <div className="feature-card">
+          <div className="feature-card scroll-reveal-scale">
             <div className="feature-icon">🔍</div>
             <h3>Browse Items</h3>
             <p>
@@ -142,7 +149,7 @@ const HomePage = () => {
             <div className="feature-badge">For Everyone</div>
           </div>
 
-          <div className="feature-card">
+          <div className="feature-card scroll-reveal-scale">
             <div className="feature-icon">📋</div>
             <h3>Claim Items</h3>
             <p>
@@ -152,7 +159,7 @@ const HomePage = () => {
             <div className="feature-badge">For Students</div>
           </div>
 
-          <div className="feature-card">
+          <div className="feature-card scroll-reveal-scale">
             <div className="feature-icon">👨‍💼</div>
             <h3>Staff Portal</h3>
             <p>
@@ -166,19 +173,19 @@ const HomePage = () => {
 
       {/* Locations Section */}
       <section className="locations">
-        <h2 className="section-title">Covered Locations</h2>
+        <h2 className="section-title scroll-reveal">Covered Locations</h2>
         <div className="locations-grid">
-          <div className="location-card">
+          <div className="location-card scroll-reveal-left">
             <div className="location-icon">🏢</div>
             <h3>SLC</h3>
             <p>Student Life Centre</p>
           </div>
-          <div className="location-card">
+          <div className="location-card scroll-reveal">
             <div className="location-icon">🏃</div>
             <h3>PAC</h3>
             <p>Physical Activities Complex</p>
           </div>
-          <div className="location-card">
+          <div className="location-card scroll-reveal-right">
             <div className="location-icon">🏋️</div>
             <h3>CIF</h3>
             <p>Columbia Icefield</p>
@@ -187,7 +194,7 @@ const HomePage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="cta-section">
+      <section className="cta-section scroll-reveal-scale">
         <div className="cta-content">
           <h2>Ready to find your items?</h2>
           <p>Join hundreds of students reunited with their belongings</p>

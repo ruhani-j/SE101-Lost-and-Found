@@ -93,7 +93,7 @@
   font-size: 4.5rem;
   font-weight: 800;
   margin-bottom: 1.5rem;
-  background: linear-gradient(135deg, #FDB515 0%, #f9a602 100%);
+  background: linear-gradient(135deg, #E8D066 0%, #C7A842 50%, #705318 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -147,7 +147,7 @@
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(10px);
   border-radius: 20px;
-  border: 1px solid rgba(253, 181, 21, 0.2);
+  border: 1px solid rgba(232, 208, 102, 0.3);
   animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.5s backwards;
 }
 
@@ -179,8 +179,9 @@
 .stat-value {
   font-size: 2.5rem;
   font-weight: 800;
-  color: #FDB515;
+  color: #E8D066;
   margin-bottom: 0.25rem;
+  text-shadow: 0 2px 8px rgba(199, 168, 66, 0.4);
 }
 
 .stat-label {
@@ -228,15 +229,16 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #FDB515 0%, #f9a602 100%);
+  background: linear-gradient(135deg, #E8D066 0%, #C7A842 50%, #705318 100%);
   color: #000000;
-  box-shadow: 0 4px 20px rgba(253, 181, 21, 0.4);
+  box-shadow: 0 4px 20px rgba(199, 168, 66, 0.5);
+  font-weight: 800;
 }
 
 .btn-primary:hover {
   transform: translateY(-3px) scale(1.02);
-  box-shadow: 0 8px 30px rgba(253, 181, 21, 0.6);
-  background: linear-gradient(135deg, #f9a602 0%, #FDB515 100%);
+  box-shadow: 0 8px 30px rgba(232, 208, 102, 0.7);
+  background: linear-gradient(135deg, #C7A842 0%, #705318 100%);
 }
 
 .btn-secondary {
@@ -330,7 +332,7 @@
   left: 0;
   right: 0;
   height: 5px;
-  background: linear-gradient(90deg, #FDB515 0%, #f9a602 100%);
+  background: linear-gradient(90deg, #E8D066 0%, #C7A842 50%, #705318 100%);
   transform: scaleX(0);
   transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -376,13 +378,14 @@
 .feature-badge {
   display: inline-block;
   padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #FDB515 0%, #f9a602 100%);
+  background: linear-gradient(135deg, #E8D066 0%, #C7A842 100%);
   color: #000;
   border-radius: 20px;
   font-size: 0.85rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(199, 168, 66, 0.3);
 }
 
 /* ====================
@@ -428,7 +431,7 @@
 
 .location-card:hover {
   transform: translateY(-10px) scale(1.05);
-  box-shadow: 0 12px 40px rgba(253, 181, 21, 0.4);
+  box-shadow: 0 12px 40px rgba(232, 208, 102, 0.5);
 }
 
 .location-icon {
@@ -439,7 +442,8 @@
 .location-card h3 {
   font-size: 2rem;
   margin-bottom: 0.5rem;
-  color: #FDB515;
+  color: #E8D066;
+  text-shadow: 0 2px 8px rgba(112, 83, 24, 0.4);
 }
 
 .location-card p {

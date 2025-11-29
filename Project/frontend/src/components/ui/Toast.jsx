@@ -34,16 +34,16 @@ export function ToastProvider() {
           fontSize: '15px',
           fontWeight: '500',
         },
-        // Success toast (UWaterloo Gold)
+        // Success toast (UWaterloo Gold - Logo Colors)
         success: {
           duration: 3000,
           style: {
-            background: '#FDB515',
+            background: 'linear-gradient(135deg, #E8D066 0%, #C7A842 100%)',
             color: '#000000',
           },
           iconTheme: {
             primary: '#000000',
-            secondary: '#FDB515',
+            secondary: '#C7A842',
           },
         },
         // Error toast (Red)
