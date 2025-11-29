@@ -10,25 +10,59 @@
  * 5. Loading - Organic pulse animation
  */
 
-/* Hide default cursor globally */
-* {
+/* Hide default cursor globally - Force on ALL elements */
+html,
+html *,
+body,
+body *,
+a, a *,
+button, button *,
+input, input *,
+textarea, textarea *,
+select, select *,
+label, label *,
+div, div *,
+span, span *,
+p, p *,
+h1, h2, h3, h4, h5, h6,
+ul, ol, li,
+nav, nav *,
+header, header *,
+footer, footer *,
+main, main *,
+section, section *,
+article, article * {
   cursor: none !important;
 }
 
-/* Custom Cursor Container */
+/* Override any inline styles */
+[style*="cursor"] {
+  cursor: none !important;
+}
+
+/* Override pointer cursor specifically */
+.clickable,
+[role="button"],
+[onclick] {
+  cursor: none !important;
+}
+
+/* Custom Cursor Container - NO TRANSITION for instant tracking */
 .custom-cursor {
   position: fixed;
   top: 0;
   left: 0;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   pointer-events: none;
-  z-index: 99999;
-  mix-blend-mode: difference;
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 999999;
+  transform: translate(-8px, -8px); /* Offset for centering */
+  will-change: transform;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
-/* Default Cursor - Rounded Triangle with Glow */
+/* Default Cursor - Larger Rounded Triangle with Strong Glow */
 .custom-cursor::before {
   content: '';
   position: absolute;
@@ -37,13 +71,15 @@
   transform: translate(-50%, -50%) rotate(-45deg);
   width: 0;
   height: 0;
-  border-left: 12px solid transparent;
-  border-right: 12px solid transparent;
-  border-bottom: 20px solid #E8D066;
-  filter: drop-shadow(0 0 8px rgba(232, 208, 102, 0.6)) 
-          drop-shadow(0 0 15px rgba(199, 168, 66, 0.4));
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-bottom: 24px solid #E8D066;
+  filter: drop-shadow(0 0 10px rgba(232, 208, 102, 0.8)) 
+          drop-shadow(0 0 20px rgba(199, 168, 66, 0.6))
+          drop-shadow(0 0 30px rgba(199, 168, 66, 0.4));
   border-radius: 4px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), 
+              filter 0.15s ease;
 }
 
 /* Ambient Glow Ring */

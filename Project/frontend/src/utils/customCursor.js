@@ -20,52 +20,65 @@ export const initCustomCursor = () => {
     return; // Exit early for touch devices
   }
 
+  // Remove existing cursor if any
+  if (cursorElement) {
+    cursorElement.remove();
+  }
+
   // Create cursor element
   cursorElement = document.createElement('div');
   cursorElement.className = 'custom-cursor';
+  cursorElement.style.opacity = '1';
+  cursorElement.style.visibility = 'visible';
   document.body.appendChild(cursorElement);
 
-  // Track mouse movement
-  document.addEventListener('mousemove', handleMouseMove);
-  document.addEventListener('mousedown', handleMouseDown);
-  document.addEventListener('mouseup', handleMouseUp);
+  // Track mouse movement with high priority
+  document.addEventListener('mousemove', handleMouseMove, { passive: true });
+  document.addEventListener('mousedown', handleMouseDown, { passive: true });
+  document.addEventListener('mouseup', handleMouseUp, { passive: true });
 
   // Handle hover states
-  document.addEventListener('mouseover', handleMouseOver);
-  document.addEventListener('mouseout', handleMouseOut);
+  document.addEventListener('mouseover', handleMouseOver, { passive: true });
+  document.addEventListener('mouseout', handleMouseOut, { passive: true });
 
   // Handle text selection
-  document.addEventListener('selectstart', handleTextSelect);
+  document.addEventListener('selectstart', handleTextSelect, { passive: true });
 
-  // Initial position
-  updateCursorPosition(0, 0);
+  // Ensure cursor is always visible
+  document.addEventListener('mouseenter', () => {
+    if (cursorElement) {
+      cursorElement.style.opacity = '1';
+      cursorElement.style.visibility = 'visible';
+    }
+  }, { passive: true });
+
+  // Initial position at center
+  const centerX = window.innerWidth / 2;
+  const centerY = window.innerHeight / 2;
+  updateCursorPosition(centerX, centerY);
 };
 
-// Update cursor position with smooth animation
+// Update cursor position INSTANTLY (no delay)
 const updateCursorPosition = (x, y) => {
   if (!cursorElement) return;
 
   cursorX = x;
   cursorY = y;
 
-  // Use transform for better performance
-  requestAnimationFrame(() => {
-    if (cursorElement) {
-      cursorElement.style.transform = `translate(${x}px, ${y}px)`;
-    }
-  });
+  // Direct update for instant tracking (no RAF delay)
+  cursorElement.style.transform = `translate(${x}px, ${y}px)`;
 };
 
-// Mouse move handler with trail effect
+// Mouse move handler with reduced trail effect
 const handleMouseMove = (e) => {
   updateCursorPosition(e.clientX, e.clientY);
 
-  // Create trail effect (throttled)
+  // Create trail effect (heavily throttled for performance)
   if (!trailTimeout) {
     createTrailDot(e.clientX, e.clientY);
     trailTimeout = setTimeout(() => {
       trailTimeout = null;
-    }, 50);
+    }, 100); // Increased to 100ms for less trail spam
   }
 };
 
@@ -209,5 +222,33 @@ if (typeof window !== 'undefined') {
     // DOM already loaded
     initCustomCursor();
   }
+
+  // Re-initialize on route changes (React Router)
+  let lastPath = window.location.pathname;
+  setInterval(() => {
+    if (window.location.pathname !== lastPath) {
+      lastPath = window.location.pathname;
+      // Ensure cursor still exists after navigation
+      if (!document.body.contains(cursorElement)) {
+        initCustomCursor();
+      }
+    }
+  }, 500);
+
+  // Visibility change handling
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && cursorElement) {
+      cursorElement.style.opacity = '1';
+      cursorElement.style.visibility = 'visible';
+    }
+  });
+
+  // Window focus handling
+  window.addEventListener('focus', () => {
+    if (cursorElement) {
+      cursorElement.style.opacity = '1';
+      cursorElement.style.visibility = 'visible';
+    }
+  });
 }
 
