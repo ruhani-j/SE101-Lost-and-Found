@@ -279,3 +279,4 @@ def test_get_items_handles_database_error(authenticated_student):
     # Should succeed or return appropriate error
     assert response.status_code in [200, 500]
 
+

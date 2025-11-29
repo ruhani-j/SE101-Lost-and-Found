@@ -41,3 +41,4 @@ This folder contains icon images for the application.
 - Keep it simple and recognizable
 - Test at small sizes (16x16px)
 
+

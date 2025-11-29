@@ -43,3 +43,4 @@ You can add:
 - SVG files are preferred (scalable, small file size)
 - PNG files should be high-resolution (2x or 3x)
 
+

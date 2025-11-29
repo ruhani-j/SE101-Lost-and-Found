@@ -356,3 +356,4 @@ def test_created_item_has_correct_user_id(authenticated_staff):
     # Note: created_by_user_id is stored but not returned in response
     # This test verifies the endpoint works correctly
 
+
