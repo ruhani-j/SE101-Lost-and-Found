@@ -25,11 +25,13 @@ import StaffClaimsManagementPage from './pages/StaffClaimsManagementPage'
 import ArchivedItemsPage from './pages/ArchivedItemsPage'
 import AnalyticsDashboardPage from './pages/AnalyticsDashboardPage'
 import ActivityLogPage from './pages/ActivityLogPage'
+import { ToastProvider } from './components/ui/Toast'
 import './App.css'
 
 function App() {
   return (
     <div className="App">
+      <ToastProvider />
       <Navigation />
       <main className="main-content">
         <Routes>

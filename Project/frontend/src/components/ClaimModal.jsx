@@ -12,6 +12,7 @@
 import React, { useState, useEffect } from 'react'
 import ReactDOM from 'react-dom'
 import { claimsAPI, authAPI } from '../services/api'
+import toast from 'react-hot-toast'
 import './ClaimModal.css'
 
 function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
@@ -69,12 +70,16 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
     
     // Validate verification text
     if (!formData.verificationText.trim()) {
-      setError('Please provide verification details')
+      const msg = 'Please provide verification details'
+      setError(msg)
+      toast.error(msg)
       return
     }
 
     if (formData.verificationText.trim().length < 10) {
-      setError('Verification details must be at least 10 characters')
+      const msg = 'Verification details must be at least 10 characters'
+      setError(msg)
+      toast.error(msg)
       return
     }
 
@@ -91,6 +96,11 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
       await claimsAPI.createClaim(claimData)
       setSuccess(true)
       
+      // Success toast
+      toast.success('Claim submitted successfully! 🎉', {
+        duration: 3000,
+      })
+      
       // Wait a moment for user to see success message, then close
       setTimeout(() => {
         onClaimSuccess && onClaimSuccess()
@@ -99,11 +109,16 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
       
     } catch (error) {
       console.error('Error submitting claim:', error)
+      let errorMsg = ''
+      
       if (error.response?.data?.error) {
-        setError(error.response.data.error)
+        errorMsg = error.response.data.error
       } else {
-        setError('Failed to submit claim. Please try again.')
+        errorMsg = 'Failed to submit claim. Please try again.'
       }
+      
+      setError(errorMsg)
+      toast.error(errorMsg)
     } finally {
       setLoading(false)
     }

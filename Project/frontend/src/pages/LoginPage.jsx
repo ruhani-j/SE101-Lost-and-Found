@@ -11,6 +11,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
+import toast from 'react-hot-toast'
 import './LoginPage.css'
 
 function LoginPage() {
@@ -52,34 +53,49 @@ function LoginPage() {
       console.log('Login response:', response)
       
       if (response.message === 'Login successful') {
+        // Success toast
+        toast.success(`Welcome back, ${response.user?.name || 'User'}! 🎓`, {
+          duration: 2000,
+        })
+        
         // Redirect based on role
         const userRole = response.user?.role
         console.log('Login successful, user role:', userRole)
-        if (userRole === 'staff') {
-          window.location.href = '/staff/dashboard'
-        } else {
-          window.location.href = '/student/dashboard'
-        }
+        
+        // Small delay to show toast before redirect
+        setTimeout(() => {
+          if (userRole === 'staff') {
+            window.location.href = '/staff/dashboard'
+          } else {
+            window.location.href = '/student/dashboard'
+          }
+        }, 500)
       } else {
-        setError('Login failed. Unexpected response.')
+        const msg = 'Login failed. Unexpected response.'
+        setError(msg)
+        toast.error(msg)
       }
     } catch (err) {
       console.error('Login error details:', err)
       console.error('Error response:', err.response)
       console.error('Error message:', err.message)
       
+      let errorMsg = ''
+      
       if (err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
-        setError('Cannot connect to server. Please make sure the backend is running on http://localhost:5000')
+        errorMsg = 'Cannot connect to server. Please make sure the backend is running.'
       } else if (err.response?.status === 401) {
-        const errorMsg = err.response.data?.error || 'Invalid email or password. Please try again.'
-        setError(errorMsg)
+        errorMsg = err.response.data?.error || 'Invalid email or password. Please try again.'
       } else if (err.response?.status === 400) {
-        setError(err.response.data?.error || 'Invalid email format. Must be @uwaterloo.ca')
+        errorMsg = err.response.data?.error || 'Invalid email format. Must be @uwaterloo.ca'
       } else if (err.response?.data?.error) {
-        setError(err.response.data.error)
+        errorMsg = err.response.data.error
       } else {
-        setError(`Login failed: ${err.message || 'Please try again.'}`)
+        errorMsg = `Login failed: ${err.message || 'Please try again.'}`
       }
+      
+      setError(errorMsg)
+      toast.error(errorMsg)
     } finally {
       setLoading(false)
     }
