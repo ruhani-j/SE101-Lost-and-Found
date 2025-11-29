@@ -14,24 +14,26 @@
   cursor: auto !important;
 }
 
-/* Cursor Follower Dot */
+/* Cursor Follower Dot - Always visible, never hidden */
 .cursor-follower {
-  position: fixed;
+  position: fixed !important;
   top: 0;
   left: 0;
   width: 8px;
   height: 8px;
   background: #000000;
   border-radius: 50%;
-  pointer-events: none;
-  z-index: 999999;
+  pointer-events: none !important;
+  z-index: 2147483647 !important; /* Maximum z-index value */
   transform: translate(-50%, -50%);
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               background 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
-  opacity: 1;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
 }
 
 /* Hover State - Expands to Circle with Text */
@@ -117,13 +119,8 @@
   }
 }
 
-/* Smooth Follow Animation - Slight Delay for Natural Feel */
-.cursor-follower {
-  transition: transform 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-              width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+/* NO CSS transition on transform - handled by JS for consistency */
+/* Only transition size and color changes */
 
 /* Hide on Touch Devices */
 @media (hover: none) and (pointer: coarse) {
