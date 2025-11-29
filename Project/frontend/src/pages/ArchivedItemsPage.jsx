@@ -181,15 +181,41 @@ function ArchivedItemsPage() {
     }
   }
 
+  const handleExportCSV = async () => {
+    try {
+      const response = await itemsAPI.exportItemsCSV('claimed')
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]))
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `archived_items_${new Date().toISOString().split('T')[0]}.csv`)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Error exporting CSV:', err)
+      alert('Failed to export CSV. Please try again.')
+    }
+  }
+
   return (
     <div className="archived-items-page">
       {/* Page Header */}
       <div className="page-header">
         <div className="header-content">
-          <h1>📦 Archived Items</h1>
-          <p className="page-subtitle">
-            View all items that have been successfully picked up by their claimants
-          </p>
+          <div className="header-title-row">
+            <div>
+              <h1>📦 Archived Items</h1>
+              <p className="page-subtitle">
+                View all items that have been successfully picked up by their claimants
+              </p>
+            </div>
+            <button onClick={handleExportCSV} className="export-btn" title="Export to CSV">
+              📥 Export CSV
+            </button>
+          </div>
         </div>
         <div className="header-stats">
           <div className="stat-card">

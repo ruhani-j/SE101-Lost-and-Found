@@ -13,7 +13,7 @@ Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
 Sprint: 2
 """
 
-from flask import Flask, request, jsonify, session
+from flask import Flask, request, jsonify, session, make_response
 from flask_session import Session
 from flask_cors import CORS
 import sqlite3
@@ -22,6 +22,8 @@ from datetime import datetime, timedelta
 import bcrypt
 import secrets
 from functools import wraps
+import csv
+from io import StringIO
 import email_utils
 
 app = Flask(__name__)
@@ -133,7 +135,8 @@ def init_db():
             action_type TEXT NOT NULL CHECK(action_type IN (
                 'item_added', 'item_updated', 'item_deleted',
                 'claim_created', 'claim_approved', 'claim_rejected', 'claim_picked_up',
-                'user_registered', 'user_login', 'profile_updated', 'password_changed'
+                'user_registered', 'user_login', 'profile_updated', 'password_changed',
+                'data_export'
             )),
             entity_type TEXT CHECK(entity_type IN ('item', 'claim', 'user', 'profile')),
             entity_id INTEGER,
@@ -1807,6 +1810,324 @@ def delete_item(item_id):
     except sqlite3.Error as err:
         print(f"Database Error: {err}")
         return jsonify({'error': 'Failed to delete item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
+# Data Export Endpoints - Sprint 4: Issue #45
+# ============================================================================
+
+@app.route('/api/export/items/csv', methods=['GET'])
+@require_auth
+@require_role('staff')
+def export_items_csv():
+    """
+    Export all items to CSV format.
+    Sprint 4: Issue #45 - Data Export
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - status: Filter by status (optional)
+    - category: Filter by category (optional)
+    
+    Returns:
+    - 200: CSV file download
+    - 403: Not authorized
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query with optional filters
+        where_clauses = ["status != 'deleted'"]
+        params = []
+        
+        status = request.args.get('status')
+        if status:
+            where_clauses.append('status = ?')
+            params.append(status)
+        
+        category = request.args.get('category')
+        if category:
+            where_clauses.append('category = ?')
+            params.append(category)
+        
+        where_clause = ' AND '.join(where_clauses)
+        
+        query = f'''
+            SELECT 
+                item_id, description, category, location_found, pickup_at,
+                date_found, status, found_by_desk, created_at
+            FROM items
+            WHERE {where_clause}
+            ORDER BY created_at DESC
+        '''
+        
+        cursor.execute(query, params)
+        items = cursor.fetchall()
+        conn.close()
+        
+        # Create CSV in memory
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Item ID', 'Description', 'Category', 'Location Found', 
+            'Pickup Location', 'Date Found', 'Status', 'Found By Desk', 'Created At'
+        ])
+        
+        # Write data rows
+        for item in items:
+            writer.writerow([
+                item['item_id'],
+                item['description'] or '',
+                item['category'],
+                item['location_found'],
+                item['pickup_at'],
+                item['date_found'],
+                item['status'],
+                item['found_by_desk'],
+                item['created_at']
+            ])
+        
+        # Create response
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_data)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename=lost_items_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        
+        # Log activity
+        log_activity(
+            action_type='data_export',
+            details=f'Exported {len(items)} items to CSV'
+        )
+        
+        return response
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to export items'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/export/claims/csv', methods=['GET'])
+@require_auth
+@require_role('staff')
+def export_claims_csv():
+    """
+    Export all claims to CSV format.
+    Sprint 4: Issue #45 - Data Export
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - status: Filter by claim status (optional)
+    
+    Returns:
+    - 200: CSV file download
+    - 403: Not authorized
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query with optional filter
+        where_clause = ""
+        params = []
+        
+        status = request.args.get('status')
+        if status:
+            where_clause = "WHERE c.status = ?"
+            params.append(status)
+        
+        query = f'''
+            SELECT 
+                c.claim_id, c.claimant_name, c.claimant_email, c.claimant_phone,
+                c.verification_text, c.status, c.staff_notes, c.created_at, c.updated_at,
+                i.item_id, i.description as item_description, i.category, 
+                i.location_found, i.pickup_at,
+                u.name as processed_by_staff_name
+            FROM claims c
+            INNER JOIN items i ON c.item_id = i.item_id
+            LEFT JOIN users u ON c.processed_by_staff_id = u.user_id
+            {where_clause}
+            ORDER BY c.created_at DESC
+        '''
+        
+        cursor.execute(query, params)
+        claims = cursor.fetchall()
+        conn.close()
+        
+        # Create CSV in memory
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Claim ID', 'Item ID', 'Item Description', 'Category', 'Location Found',
+            'Pickup Location', 'Claimant Name', 'Claimant Email', 'Claimant Phone',
+            'Verification Text', 'Status', 'Staff Notes', 'Processed By',
+            'Submitted At', 'Updated At'
+        ])
+        
+        # Write data rows
+        for claim in claims:
+            writer.writerow([
+                claim['claim_id'],
+                claim['item_id'],
+                claim['item_description'] or '',
+                claim['category'],
+                claim['location_found'],
+                claim['pickup_at'],
+                claim['claimant_name'],
+                claim['claimant_email'],
+                claim['claimant_phone'] or '',
+                claim['verification_text'],
+                claim['status'],
+                claim['staff_notes'] or '',
+                claim['processed_by_staff_name'] or '',
+                claim['created_at'],
+                claim['updated_at']
+            ])
+        
+        # Create response
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_data)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename=claims_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        
+        # Log activity
+        log_activity(
+            action_type='data_export',
+            details=f'Exported {len(claims)} claims to CSV'
+        )
+        
+        return response
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to export claims'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/export/activity-log/csv', methods=['GET'])
+@require_auth
+@require_role('staff')
+def export_activity_log_csv():
+    """
+    Export activity log to CSV format.
+    Sprint 4: Issue #45 - Data Export
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - action_type: Filter by action type (optional)
+    - start_date: Filter by start date (optional)
+    - end_date: Filter by end date (optional)
+    
+    Returns:
+    - 200: CSV file download
+    - 403: Not authorized
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query with optional filters
+        where_clauses = []
+        params = []
+        
+        action_type = request.args.get('action_type')
+        if action_type:
+            where_clauses.append('action_type = ?')
+            params.append(action_type)
+        
+        start_date = request.args.get('start_date')
+        if start_date:
+            where_clauses.append('DATE(created_at) >= ?')
+            params.append(start_date)
+        
+        end_date = request.args.get('end_date')
+        if end_date:
+            where_clauses.append('DATE(created_at) <= ?')
+            params.append(end_date)
+        
+        where_clause = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        
+        query = f'''
+            SELECT * FROM activity_log
+            {where_clause}
+            ORDER BY created_at DESC
+        '''
+        
+        cursor.execute(query, params)
+        logs = cursor.fetchall()
+        conn.close()
+        
+        # Create CSV in memory
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Log ID', 'User ID', 'User Name', 'User Email', 'User Role',
+            'Action Type', 'Entity Type', 'Entity ID', 'Details', 
+            'IP Address', 'Created At'
+        ])
+        
+        # Write data rows
+        for log in logs:
+            writer.writerow([
+                log['log_id'],
+                log['user_id'] or '',
+                log['user_name'] or '',
+                log['user_email'] or '',
+                log['user_role'] or '',
+                log['action_type'],
+                log['entity_type'] or '',
+                log['entity_id'] or '',
+                log['details'] or '',
+                log['ip_address'] or '',
+                log['created_at']
+            ])
+        
+        # Create response
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_data)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename=activity_log_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        
+        # Log activity
+        log_activity(
+            action_type='data_export',
+            details=f'Exported {len(logs)} activity log entries to CSV'
+        )
+        
+        return response
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to export activity log'}), 500
     except Exception as err:
         print(f"Error: {err}")
         import traceback

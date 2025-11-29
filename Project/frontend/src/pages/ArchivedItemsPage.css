@@ -20,6 +20,18 @@
   gap: 2rem;
 }
 
+.header-content {
+  flex: 1;
+}
+
+.header-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 .header-content h1 {
   color: #003366;
   font-size: 2.5rem;
@@ -27,6 +39,27 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.export-btn {
+  padding: 0.875rem 1.5rem;
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+  white-space: nowrap;
+  height: fit-content;
+}
+
+.export-btn:hover {
+  background: linear-gradient(135deg, #20c997 0%, #17a2b8 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
 }
 
 .page-subtitle {

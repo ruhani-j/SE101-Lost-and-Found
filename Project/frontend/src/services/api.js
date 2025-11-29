@@ -88,6 +88,37 @@ export const itemsAPI = {
     const response = await api.get('/api/items/archived')
     return response.data
   },
+
+  /**
+   * Export items to CSV
+   * Sprint 4: Issue #45 - Data Export
+   * Staff only
+   * @param {string} status - Filter by status (optional)
+   * @param {string} category - Filter by category (optional)
+   * @returns {Promise} CSV file blob
+   */
+  exportItemsCSV: async (status = null, category = null) => {
+    const params = new URLSearchParams()
+    if (status) params.append('status', status)
+    if (category) params.append('category', category)
+    
+    const response = await api.get(`/api/export/items/csv?${params.toString()}`, {
+      responseType: 'blob'
+    })
+    return response
+  },
+
+  /**
+   * Delete an item (soft delete)
+   * Sprint 4: Issue #44 - Delete Item
+   * Staff only
+   * @param {number} itemId - ID of item to delete
+   * @returns {Promise} Deletion confirmation
+   */
+  deleteItem: async (itemId) => {
+    const response = await api.delete(`/api/items/${itemId}`)
+    return response.data
+  },
 }
 
 /**
@@ -134,6 +165,23 @@ export const claimsAPI = {
   updateClaimStatus: async (claimId, updateData) => {
     const response = await api.patch(`/api/claims/${claimId}`, updateData)
     return response.data
+  },
+
+  /**
+   * Export claims to CSV
+   * Sprint 4: Issue #45 - Data Export
+   * Staff only
+   * @param {string} status - Filter by status (optional)
+   * @returns {Promise} CSV file blob
+   */
+  exportClaimsCSV: async (status = null) => {
+    const params = new URLSearchParams()
+    if (status) params.append('status', status)
+    
+    const response = await api.get(`/api/export/claims/csv?${params.toString()}`, {
+      responseType: 'blob'
+    })
+    return response
   },
 }
 

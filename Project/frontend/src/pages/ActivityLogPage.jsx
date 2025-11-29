@@ -155,11 +155,42 @@ function ActivityLogPage() {
     return actionType.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
   }
 
+  const handleExportCSV = async () => {
+    try {
+      const params = new URLSearchParams()
+      if (filters.action_type) params.append('action_type', filters.action_type)
+      if (filters.start_date) params.append('start_date', filters.start_date)
+      if (filters.end_date) params.append('end_date', filters.end_date)
+      
+      const response = await api.get(`/api/export/activity-log/csv?${params.toString()}`, {
+        responseType: 'blob'
+      })
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]))
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `activity_log_${new Date().toISOString().split('T')[0]}.csv`)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Error exporting CSV:', err)
+      alert('Failed to export CSV. Please try again.')
+    }
+  }
+
   return (
     <div className="activity-log-page">
       <div className="page-header">
-        <h1>📝 Activity Log</h1>
-        <p className="subtitle">Audit trail of all system actions</p>
+        <div className="header-content">
+          <h1>📝 Activity Log</h1>
+          <p className="subtitle">Audit trail of all system actions</p>
+        </div>
+        <button onClick={handleExportCSV} className="export-btn" title="Export to CSV">
+          📥 Export CSV
+        </button>
       </div>
 
       {/* Filters */}
