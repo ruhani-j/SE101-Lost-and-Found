@@ -1,0 +1,100 @@
+/**
+ * /styles/cursor.css
+ * Cuberto-inspired cursor visuals leveraging existing CSS variables.
+ * The palette ties directly into the global theme via var(--primary), var(--accent), etc.
+ */
+
+:root {
+  --cursor-dot-size: 10px;
+  --cursor-ring-size: 42px;
+  --cursor-ring-border: 2px;
+  --cursor-color: var(--primary, #c7a842);
+  --cursor-border-color: var(--accent, #705318);
+  --cursor-text-color: var(--foreground, #000000);
+  --cursor-z: 2147483647;
+}
+
+/* Disable default cursor globally, but allow text caret inside editable fields */
+html,
+body {
+  cursor: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  cursor: text;
+}
+
+/* Reduced motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    cursor: auto;
+  }
+
+  #cursor,
+  #cursor-ring {
+    display: none !important;
+  }
+}
+
+#cursor,
+#cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: var(--cursor-z);
+  mix-blend-mode: normal;
+  will-change: transform, width, height;
+}
+
+#cursor {
+  width: var(--cursor-dot-size);
+  height: var(--cursor-dot-size);
+  border-radius: 50%;
+  background: var(--cursor-color);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.15);
+}
+
+#cursor-ring {
+  width: var(--cursor-ring-size);
+  height: var(--cursor-ring-size);
+  border-radius: 50%;
+  border: var(--cursor-ring-border) solid var(--cursor-border-color);
+  background: transparent;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.08);
+  mix-blend-mode: screen;
+}
+
+/* Hover / magnetic state */
+#cursor[data-hover='true'],
+#cursor-ring[data-hover='true'] {
+  filter: drop-shadow(0 0 18px rgba(0, 0, 0, 0.25));
+}
+
+#cursor-ring[data-hover='true'] {
+  width: 82px;
+  height: 82px;
+  border-width: 3px;
+  border-color: var(--cursor-color);
+}
+
+/* Active / click feedback */
+#cursor[data-active='true'],
+#cursor-ring[data-active='true'] {
+  opacity: 0.9;
+}
+
+#cursor-ring[data-active='true'] {
+  border-color: var(--cursor-border-color);
+}
+
+/* Subtle helper class so we can toggle when JS is disabled */
+.cursor-disabled #cursor,
+.cursor-disabled #cursor-ring {
+  display: none !important;
+}
+
