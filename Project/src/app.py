@@ -620,6 +620,273 @@ This is an automated message. Please do not reply to this email.
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
 
+@app.route('/auth/profile', methods=['PATCH'])
+@require_auth
+def update_profile():
+    """
+    Update user profile information (name, email).
+    Sprint 4: Issue #43 - User Profile Management
+    
+    Request body:
+    {
+        "name": "New Name" (optional),
+        "email": "newemail@uwaterloo.ca" (optional)
+    }
+    
+    Returns:
+    - 200: Profile updated successfully
+    - 400: Validation error
+    - 409: Email already in use
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    user_id = session.get('user_id')
+    name = data.get('name', '').strip()
+    email = data.get('email', '').strip().lower()
+    
+    # At least one field must be provided
+    if not name and not email:
+        return jsonify({'error': 'Please provide at least one field to update'}), 400
+    
+    # Validate name if provided
+    if name and len(name) < 2:
+        return jsonify({'error': 'Name must be at least 2 characters'}), 400
+    
+    # Validate email if provided
+    if email:
+        if '@' not in email or not email.endswith('@uwaterloo.ca'):
+            return jsonify({'error': 'Email must be a valid @uwaterloo.ca address'}), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # If email is being changed, check if it's already in use
+        if email:
+            cursor.execute('SELECT user_id FROM users WHERE email = ? AND user_id != ?', (email, user_id))
+            existing_user = cursor.fetchone()
+            
+            if existing_user:
+                conn.close()
+                return jsonify({'error': 'This email is already in use by another account'}), 409
+        
+        # Build update query dynamically
+        update_fields = []
+        update_values = []
+        
+        if name:
+            update_fields.append('name = ?')
+            update_values.append(name)
+        
+        if email:
+            update_fields.append('email = ?')
+            update_values.append(email)
+        
+        update_values.append(user_id)
+        
+        # Update user
+        query = f"UPDATE users SET {', '.join(update_fields)} WHERE user_id = ?"
+        cursor.execute(query, update_values)
+        conn.commit()
+        
+        # Get updated user info
+        cursor.execute('SELECT user_id, name, email, role FROM users WHERE user_id = ?', (user_id,))
+        updated_user = cursor.fetchone()
+        conn.close()
+        
+        # Update session with new info
+        if name:
+            session['name'] = name
+        if email:
+            session['email'] = email
+        
+        return jsonify({
+            'message': 'Profile updated successfully',
+            'user': {
+                'user_id': updated_user['user_id'],
+                'name': updated_user['name'],
+                'email': updated_user['email'],
+                'role': updated_user['role']
+            }
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update profile'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/auth/change-password', methods=['POST'])
+@require_auth
+def change_password():
+    """
+    Change user password.
+    Sprint 4: Issue #43 - User Profile Management
+    
+    Request body:
+    {
+        "current_password": "oldpassword",
+        "new_password": "newpassword",
+        "confirm_password": "newpassword"
+    }
+    
+    Returns:
+    - 200: Password changed successfully
+    - 400: Validation error
+    - 401: Current password incorrect
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    current_password = data.get('current_password', '')
+    new_password = data.get('new_password', '')
+    confirm_password = data.get('confirm_password', '')
+    
+    # Validate all fields present
+    if not current_password:
+        return jsonify({'error': 'Current password is required'}), 400
+    if not new_password:
+        return jsonify({'error': 'New password is required'}), 400
+    if not confirm_password:
+        return jsonify({'error': 'Password confirmation is required'}), 400
+    
+    # Validate new password length
+    if len(new_password) < 6:
+        return jsonify({'error': 'New password must be at least 6 characters'}), 400
+    
+    # Validate passwords match
+    if new_password != confirm_password:
+        return jsonify({'error': 'New passwords do not match'}), 400
+    
+    # Validate new password is different
+    if current_password == new_password:
+        return jsonify({'error': 'New password must be different from current password'}), 400
+    
+    user_id = session.get('user_id')
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get user's current password hash
+        cursor.execute('SELECT password, name, email FROM users WHERE user_id = ?', (user_id,))
+        user = cursor.fetchone()
+        
+        if not user:
+            conn.close()
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Verify current password
+        if not bcrypt.checkpw(current_password.encode('utf-8'), user['password']):
+            conn.close()
+            return jsonify({'error': 'Current password is incorrect'}), 401
+        
+        # Hash new password
+        new_password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+        
+        # Update password
+        cursor.execute('UPDATE users SET password = ? WHERE user_id = ?', (new_password_hash, user_id))
+        conn.commit()
+        conn.close()
+        
+        # Send confirmation email (optional)
+        try:
+            subject = "Password Changed - UW Lost & Found"
+            html_body = f"""
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+        .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+        .header {{ background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }}
+        .content {{ background: #f9f9f9; padding: 30px; border: 1px solid #ddd; border-top: none; }}
+        .footer {{ text-align: center; padding: 20px; color: #888; font-size: 12px; }}
+        .success-box {{ background: #d4edda; padding: 15px; border-left: 4px solid #28a745; margin: 15px 0; border-radius: 4px; }}
+        .warning {{ background: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 15px 0; border-radius: 4px; }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Password Changed Successfully</h1>
+        </div>
+        <div class="content">
+            <p>Hi <strong>{user['name']}</strong>,</p>
+            
+            <p>Your password for the UW Lost & Found system has been changed successfully.</p>
+            
+            <div class="success-box">
+                <strong>Account Email:</strong> {user['email']}<br>
+                <strong>Changed:</strong> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+            </div>
+            
+            <div class="warning">
+                <strong>⚠️ Did you make this change?</strong><br>
+                If you did not change your password, please contact us immediately and reset your password.
+            </div>
+            
+            <p>For your security, you can now use your new password to log in to your account.</p>
+        </div>
+        <div class="footer">
+            <p>University of Waterloo Lost & Found System</p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>
+"""
+            text_body = f"""
+UW Lost & Found - Password Changed
+
+Hi {user['name']},
+
+Your password has been changed successfully.
+
+Account Email: {user['email']}
+Changed: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+
+If you did not make this change, please contact us immediately.
+
+---
+University of Waterloo Lost & Found System
+This is an automated message. Please do not reply to this email.
+"""
+            
+            email_utils.send_email(
+                to_email=user['email'],
+                subject=subject,
+                html_body=html_body,
+                text_body=text_body
+            )
+        except Exception as e:
+            print(f"Warning: Failed to send password change confirmation email: {e}")
+        
+        return jsonify({
+            'message': 'Password changed successfully'
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to change password'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
 # ============================================================================
 # Test/Health Endpoints
 # ============================================================================

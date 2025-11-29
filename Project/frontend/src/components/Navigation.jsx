@@ -133,6 +133,11 @@ function Navigation() {
                 </>
               )}
               <li>
+                <Link to="/profile" className={isActive('/profile')}>
+                  Profile
+                </Link>
+              </li>
+              <li>
                 <button onClick={handleLogout} className="logout-button">
                   Logout
                 </button>
@@ -212,6 +217,11 @@ function Navigation() {
                 </li>
               </>
             )}
+            <li>
+              <Link to="/profile" onClick={toggleMobileMenu} className={isActive('/profile')}>
+                Profile
+              </Link>
+            </li>
             <li>
               <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-button">
                 Logout
