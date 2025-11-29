@@ -133,6 +133,41 @@
   cursor: not-allowed;
 }
 
+.forgot-password-link {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.forgot-password-link a {
+  color: #003366;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: inline-block;
+  position: relative;
+}
+
+.forgot-password-link a::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 2px;
+  bottom: -2px;
+  left: 50%;
+  background: #003366;
+  transition: all 0.3s ease;
+  transform: translateX(-50%);
+}
+
+.forgot-password-link a:hover {
+  color: #004488;
+}
+
+.forgot-password-link a:hover::after {
+  width: 100%;
+}
+
 .error-message {
   background-color: #f8d7da;
   color: #721c24;

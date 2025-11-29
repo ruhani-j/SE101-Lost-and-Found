@@ -15,6 +15,7 @@ import Navigation from './components/Navigation'
 import LostItemsPage from './pages/LostItemsPage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HomePage from './pages/HomePage'
 import StaffDashboardPage from './pages/StaffDashboardPage'
 import StudentDashboardPage from './pages/StudentDashboardPage'
@@ -34,6 +35,7 @@ function App() {
           <Route path="/lost-items" element={<LostItemsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/staff/dashboard" element={<StaffDashboardPage />} />
           <Route path="/staff/claims" element={<StaffClaimsManagementPage />} />
           <Route path="/staff/archived" element={<ArchivedItemsPage />} />

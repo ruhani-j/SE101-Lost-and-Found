@@ -22,6 +22,7 @@ from datetime import datetime, timedelta
 import bcrypt
 import secrets
 from functools import wraps
+import email_utils
 
 app = Flask(__name__)
 
@@ -468,6 +469,156 @@ def get_current_user():
         'name': session.get('name'),
         'role': session.get('role')
     }), 200
+
+
+@app.route('/auth/forgot-password', methods=['POST'])
+def forgot_password():
+    """
+    Send password recovery email to user.
+    Sprint 4: Issue #42 - Email Notifications
+    
+    Request body:
+    {
+        "email": "user@uwaterloo.ca"
+    }
+    
+    Returns:
+    - 200: Email sent successfully (always returns success even if email doesn't exist for security)
+    - 400: Missing email or invalid format
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    email = data.get('email', '').strip().lower()
+    
+    if not email:
+        return jsonify({'error': 'Email is required'}), 400
+    
+    # Validate email format
+    if '@' not in email or not email.endswith('@uwaterloo.ca'):
+        return jsonify({'error': 'Please provide a valid @uwaterloo.ca email'}), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Find user by email
+        cursor.execute('SELECT user_id, name, email, password FROM users WHERE email = ?', (email,))
+        user = cursor.fetchone()
+        
+        conn.close()
+        
+        # Always return success for security (don't reveal if email exists)
+        # But only send email if user found
+        if user:
+            # Decrypt password (in production, this would send a reset link instead)
+            # For this project, we'll send the actual password as requested
+            stored_password_hash = user['password']
+            
+            # Since we can't decrypt bcrypt hashes, we'll inform user to contact admin
+            # In a real scenario, we'd use password reset tokens
+            # For this demo, we'll need to store a recoverable password or use reset tokens
+            
+            # For now, let's send an email telling them to contact support
+            # (In production, you'd implement proper password reset tokens)
+            try:
+                # Note: This sends a message to contact support since we can't retrieve bcrypt password
+                # A proper implementation would use password reset tokens
+                subject = "Password Recovery - UW Lost & Found"
+                html_body = f"""
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+        .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+        .header {{ background: linear-gradient(135deg, #6610f2 0%, #520dc2 100%); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }}
+        .content {{ background: #f9f9f9; padding: 30px; border: 1px solid #ddd; border-top: none; }}
+        .footer {{ text-align: center; padding: 20px; color: #888; font-size: 12px; }}
+        .info-box {{ background: #e7f3ff; padding: 15px; border-left: 4px solid #003366; margin: 15px 0; border-radius: 4px; }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Password Recovery Request</h1>
+        </div>
+        <div class="content">
+            <p>Hi <strong>{user['name']}</strong>,</p>
+            
+            <p>We received a request to recover your password for the UW Lost & Found system.</p>
+            
+            <div class="info-box">
+                <strong>Account Email:</strong> {user['email']}
+            </div>
+            
+            <p><strong>To reset your password:</strong></p>
+            <ol>
+                <li>Visit the Lost & Found office during business hours</li>
+                <li>Present your valid student ID</li>
+                <li>Request a password reset from staff</li>
+            </ol>
+            
+            <p>For security reasons, passwords cannot be recovered via email. Staff will help you create a new password.</p>
+            
+            <p><strong>If you did not request this:</strong> Please ignore this email. Your account is secure.</p>
+        </div>
+        <div class="footer">
+            <p>University of Waterloo Lost & Found System</p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>
+"""
+                text_body = f"""
+UW Lost & Found - Password Recovery Request
+
+Hi {user['name']},
+
+We received a request to recover your password.
+
+Account Email: {user['email']}
+
+To reset your password:
+1. Visit the Lost & Found office during business hours
+2. Present your valid student ID
+3. Request a password reset from staff
+
+For security reasons, passwords cannot be recovered via email.
+
+If you did not request this, please ignore this email.
+
+---
+University of Waterloo Lost & Found System
+This is an automated message. Please do not reply to this email.
+"""
+                
+                email_utils.send_email(
+                    to_email=user['email'],
+                    subject=subject,
+                    html_body=html_body,
+                    text_body=text_body
+                )
+            except Exception as e:
+                print(f"Warning: Failed to send password recovery email: {e}")
+        
+        # Always return success for security
+        return jsonify({
+            'message': 'If an account exists with this email, password recovery instructions have been sent.'
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'An error occurred. Please try again later.'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
 
 # ============================================================================
 # Test/Health Endpoints
@@ -1258,7 +1409,24 @@ def create_claim():
         
         claim_id = cursor.lastrowid
         conn.commit()
+        
+        # Get item description for email
+        cursor.execute('SELECT description, category FROM items WHERE item_id = ?', (item_id,))
+        item_data = cursor.fetchone()
+        item_description = item_data['description'] or f"{item_data['category']} item"
+        
         conn.close()
+        
+        # Send email notification (Sprint 4: Issue #42)
+        try:
+            email_utils.send_claim_submitted_email(
+                claimant_name=user['name'],
+                claimant_email=user['email'],
+                item_description=item_description,
+                claim_id=claim_id
+            )
+        except Exception as e:
+            print(f"Warning: Failed to send claim submitted email: {e}")
         
         return jsonify({
             'message': 'Claim submitted successfully',
@@ -1570,6 +1738,20 @@ def update_claim(claim_id):
                     'existing_claim_id': existing_approved['claim_id']
                 }), 409
         
+        # Get claimant and item info for email notification
+        cursor.execute('''
+            SELECT 
+                c.claimant_name,
+                c.claimant_email,
+                i.description,
+                i.category,
+                i.pickup_at
+            FROM claims c
+            INNER JOIN items i ON c.item_id = i.item_id
+            WHERE c.claim_id = ?
+        ''', (claim_id,))
+        email_data = cursor.fetchone()
+        
         # Update claim status
         cursor.execute('''
             UPDATE claims 
@@ -1590,6 +1772,40 @@ def update_claim(claim_id):
         
         conn.commit()
         conn.close()
+        
+        # Send email notification based on status (Sprint 4: Issue #42)
+        if email_data:
+            claimant_name = email_data['claimant_name']
+            claimant_email = email_data['claimant_email']
+            item_description = email_data['description'] or f"{email_data['category']} item"
+            pickup_location = email_data['pickup_at']
+            
+            try:
+                if new_status == 'approved':
+                    email_utils.send_claim_approved_email(
+                        claimant_name=claimant_name,
+                        claimant_email=claimant_email,
+                        item_description=item_description,
+                        claim_id=claim_id,
+                        pickup_location=pickup_location
+                    )
+                elif new_status == 'rejected':
+                    email_utils.send_claim_rejected_email(
+                        claimant_name=claimant_name,
+                        claimant_email=claimant_email,
+                        item_description=item_description,
+                        claim_id=claim_id,
+                        staff_notes=staff_notes
+                    )
+                elif new_status == 'picked_up':
+                    email_utils.send_claim_picked_up_email(
+                        claimant_name=claimant_name,
+                        claimant_email=claimant_email,
+                        item_description=item_description,
+                        claim_id=claim_id
+                    )
+            except Exception as e:
+                print(f"Warning: Failed to send email notification for claim {claim_id}: {e}")
         
         return jsonify({
             'message': f'Claim {new_status} successfully',
