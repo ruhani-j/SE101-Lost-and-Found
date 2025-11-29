@@ -1,254 +1,244 @@
 /**
- * Custom Techy Cursor System - JavaScript Controller
- * Sprint 4: Issue #46 - Enhanced UI
+ * Cuberto-Style Cursor Follower
+ * Sprint 4: Issue #46 - Professional Cursor System
  * 
- * Handles cursor state changes and trail effects
+ * A small black dot follows the cursor smoothly
+ * Expands into a circle with text on interactive elements
  */
 
-let cursorElement = null;
-let cursorX = 0;
-let cursorY = 0;
-let currentState = 'default';
-let isLoading = false;
-let trailTimeout = null;
+let followerElement = null;
+let textElement = null;
+let mouseX = 0;
+let mouseY = 0;
+let followerX = 0;
+let followerY = 0;
+let isHovering = false;
+let animationFrameId = null;
 
-// Initialize Custom Cursor
+// Initialize Cursor Follower
 export const initCustomCursor = () => {
   // Check if device supports hover (skip for touch devices)
   const hasHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (!hasHover) {
-    return; // Exit early for touch devices
+    return;
   }
 
-  // Remove existing cursor if any
-  if (cursorElement) {
-    cursorElement.remove();
+  // Clean up existing follower
+  if (followerElement) {
+    followerElement.remove();
   }
 
-  // Create cursor element
-  cursorElement = document.createElement('div');
-  cursorElement.className = 'custom-cursor';
-  cursorElement.style.opacity = '1';
-  cursorElement.style.visibility = 'visible';
-  document.body.appendChild(cursorElement);
+  // Create follower element
+  followerElement = document.createElement('div');
+  followerElement.className = 'cursor-follower';
+  
+  // Create text element inside follower
+  textElement = document.createElement('div');
+  textElement.className = 'cursor-follower-text';
+  textElement.textContent = '';
+  followerElement.appendChild(textElement);
+  
+  document.body.appendChild(followerElement);
 
-  // Track mouse movement with high priority
+  // Track mouse position
   document.addEventListener('mousemove', handleMouseMove, { passive: true });
-  document.addEventListener('mousedown', handleMouseDown, { passive: true });
-  document.addEventListener('mouseup', handleMouseUp, { passive: true });
+  document.addEventListener('mousedown', handleMouseDown);
+  document.addEventListener('mouseup', handleMouseUp);
 
   // Handle hover states
-  document.addEventListener('mouseover', handleMouseOver, { passive: true });
-  document.addEventListener('mouseout', handleMouseOut, { passive: true });
+  document.addEventListener('mouseover', handleMouseOver);
+  document.addEventListener('mouseout', handleMouseOut);
 
-  // Handle text selection
-  document.addEventListener('selectstart', handleTextSelect, { passive: true });
-
-  // Ensure cursor is always visible
-  document.addEventListener('mouseenter', () => {
-    if (cursorElement) {
-      cursorElement.style.opacity = '1';
-      cursorElement.style.visibility = 'visible';
-    }
-  }, { passive: true });
-
-  // Initial position at center
-  const centerX = window.innerWidth / 2;
-  const centerY = window.innerHeight / 2;
-  updateCursorPosition(centerX, centerY);
+  // Start animation loop
+  startAnimationLoop();
 };
 
-// Update cursor position INSTANTLY (no delay)
-const updateCursorPosition = (x, y) => {
-  if (!cursorElement) return;
-
-  cursorX = x;
-  cursorY = y;
-
-  // Direct update for instant tracking (no RAF delay)
-  cursorElement.style.transform = `translate(${x}px, ${y}px)`;
-};
-
-// Mouse move handler with reduced trail effect
+// Mouse move - Track position
 const handleMouseMove = (e) => {
-  updateCursorPosition(e.clientX, e.clientY);
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+};
 
-  // Create trail effect (heavily throttled for performance)
-  if (!trailTimeout) {
-    createTrailDot(e.clientX, e.clientY);
-    trailTimeout = setTimeout(() => {
-      trailTimeout = null;
-    }, 100); // Increased to 100ms for less trail spam
+// Smooth follow animation with easing
+const startAnimationLoop = () => {
+  const animate = () => {
+    // Smooth easing - follower catches up gradually
+    const dx = mouseX - followerX;
+    const dy = mouseY - followerY;
+    
+    // Easing factor - smaller = more lag (more natural)
+    const ease = 0.15;
+    
+    followerX += dx * ease;
+    followerY += dy * ease;
+
+    if (followerElement) {
+      followerElement.style.transform = `translate(${followerX}px, ${followerY}px)`;
+    }
+
+    animationFrameId = requestAnimationFrame(animate);
+  };
+
+  animate();
+};
+
+// Mouse down - Click animation
+const handleMouseDown = () => {
+  if (followerElement) {
+    followerElement.classList.add('clicking');
   }
 };
 
-// Create cursor trail dots
-const createTrailDot = (x, y) => {
-  const trail = document.createElement('div');
-  trail.className = 'custom-cursor-trail';
-  trail.style.left = `${x}px`;
-  trail.style.top = `${y}px`;
-  document.body.appendChild(trail);
-
-  // Remove after animation
-  setTimeout(() => {
-    trail.remove();
-  }, 800);
-};
-
-// Mouse down - Click state
-const handleMouseDown = () => {
-  if (cursorElement) {
-    cursorElement.classList.add('click');
+// Mouse up - Remove click animation
+const handleMouseUp = () => {
+  if (followerElement) {
     setTimeout(() => {
-      if (cursorElement) {
-        cursorElement.classList.remove('click');
-      }
+      followerElement.classList.remove('clicking');
     }, 300);
   }
 };
 
-// Mouse up - Reset state
-const handleMouseUp = () => {
-  if (cursorElement) {
-    cursorElement.classList.remove('click');
+// Mouse over - Detect interactive elements
+const handleMouseOver = (e) => {
+  if (!followerElement || !textElement) return;
+
+  const target = e.target;
+  
+  // Check if element is interactive
+  const tagName = target.tagName.toLowerCase();
+  const isLink = tagName === 'a' || target.closest('a');
+  const isButton = tagName === 'button' || target.closest('button');
+  const isInput = tagName === 'input' || tagName === 'textarea' || tagName === 'select';
+  const hasClickHandler = target.onclick || target.getAttribute('onclick');
+  const isClickable = target.classList.contains('clickable') || 
+                      target.closest('.clickable') ||
+                      window.getComputedStyle(target).cursor === 'pointer';
+
+  if (isLink) {
+    followerElement.classList.add('hover', 'hover-link');
+    textElement.textContent = 'View';
+    isHovering = true;
+  } else if (isButton) {
+    followerElement.classList.add('hover', 'hover-button');
+    const buttonText = target.textContent || target.getAttribute('aria-label');
+    if (buttonText && buttonText.toLowerCase().includes('submit')) {
+      textElement.textContent = 'Submit';
+    } else if (buttonText && buttonText.toLowerCase().includes('login')) {
+      textElement.textContent = 'Login';
+    } else if (buttonText && buttonText.toLowerCase().includes('sign')) {
+      textElement.textContent = 'Sign Up';
+    } else {
+      textElement.textContent = 'Click';
+    }
+    isHovering = true;
+  } else if (isInput) {
+    followerElement.classList.add('hover', 'hover-input');
+    textElement.textContent = 'Type';
+    isHovering = true;
+  } else if (hasClickHandler || isClickable) {
+    followerElement.classList.add('hover');
+    textElement.textContent = 'Click';
+    isHovering = true;
   }
 };
 
-// Mouse over - Hover state for interactive elements
-const handleMouseOver = (e) => {
-  if (!cursorElement) return;
+// Mouse out - Reset to dot
+const handleMouseOut = (e) => {
+  if (!followerElement || !textElement) return;
 
   const target = e.target;
-  const isInteractive = (
-    target.tagName === 'A' ||
-    target.tagName === 'BUTTON' ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT' ||
-    target.classList.contains('clickable') ||
-    target.closest('a') ||
-    target.closest('button') ||
-    target.style.cursor === 'pointer' ||
-    window.getComputedStyle(target).cursor === 'pointer'
-  );
+  const relatedTarget = e.relatedTarget;
+
+  // Check if we're actually leaving the interactive element
+  const tagName = target.tagName.toLowerCase();
+  const isInteractive = tagName === 'a' || tagName === 'button' || tagName === 'input' || 
+                        tagName === 'textarea' || tagName === 'select' ||
+                        target.classList.contains('clickable');
 
   if (isInteractive) {
-    cursorElement.classList.add('hover');
-    currentState = 'hover';
-  }
-};
-
-// Mouse out - Reset hover state
-const handleMouseOut = (e) => {
-  if (!cursorElement) return;
-
-  const target = e.target;
-  const isInteractive = (
-    target.tagName === 'A' ||
-    target.tagName === 'BUTTON' ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT' ||
-    target.classList.contains('clickable') ||
-    target.closest('a') ||
-    target.closest('button')
-  );
-
-  if (isInteractive && currentState === 'hover') {
-    cursorElement.classList.remove('hover');
-    currentState = 'default';
-  }
-};
-
-// Text selection state
-const handleTextSelect = () => {
-  if (!cursorElement) return;
-
-  cursorElement.classList.add('text');
-  setTimeout(() => {
-    if (cursorElement) {
-      cursorElement.classList.remove('text');
+    // Check if we're not entering a child element
+    if (!relatedTarget || !target.contains(relatedTarget)) {
+      followerElement.classList.remove('hover', 'hover-link', 'hover-button', 'hover-input');
+      textElement.textContent = '';
+      isHovering = false;
     }
-  }, 1000);
+  }
 };
 
-// Public API - Set loading state
+// Public API - Set loading state (optional)
 export const setCursorLoading = (loading) => {
-  if (!cursorElement) return;
+  if (!followerElement || !textElement) return;
 
-  isLoading = loading;
   if (loading) {
-    cursorElement.classList.add('loading');
+    followerElement.classList.add('hover');
+    textElement.textContent = 'Loading...';
   } else {
-    cursorElement.classList.remove('loading');
+    if (!isHovering) {
+      followerElement.classList.remove('hover');
+      textElement.textContent = '';
+    }
   }
 };
 
-// Public API - Temporarily disable cursor
+// Public API - Set custom text
+export const setCursorText = (text) => {
+  if (!textElement) return;
+  textElement.textContent = text;
+};
+
+// Public API - Hide cursor
 export const hideCursor = () => {
-  if (cursorElement) {
-    cursorElement.style.opacity = '0';
+  if (followerElement) {
+    followerElement.style.opacity = '0';
   }
 };
 
-// Public API - Re-enable cursor
+// Public API - Show cursor
 export const showCursor = () => {
-  if (cursorElement) {
-    cursorElement.style.opacity = '1';
+  if (followerElement) {
+    followerElement.style.opacity = '1';
   }
 };
 
 // Cleanup
 export const cleanupCustomCursor = () => {
+  if (animationFrameId) {
+    cancelAnimationFrame(animationFrameId);
+  }
+
   document.removeEventListener('mousemove', handleMouseMove);
   document.removeEventListener('mousedown', handleMouseDown);
   document.removeEventListener('mouseup', handleMouseUp);
   document.removeEventListener('mouseover', handleMouseOver);
   document.removeEventListener('mouseout', handleMouseOut);
-  document.removeEventListener('selectstart', handleTextSelect);
 
-  if (cursorElement) {
-    cursorElement.remove();
-    cursorElement = null;
+  if (followerElement) {
+    followerElement.remove();
+    followerElement = null;
   }
+
+  textElement = null;
 };
 
-// Auto-initialize on import (can be disabled if needed)
+// Auto-initialize
 if (typeof window !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initCustomCursor);
   } else {
-    // DOM already loaded
     initCustomCursor();
   }
 
-  // Re-initialize on route changes (React Router)
-  let lastPath = window.location.pathname;
-  setInterval(() => {
-    if (window.location.pathname !== lastPath) {
-      lastPath = window.location.pathname;
-      // Ensure cursor still exists after navigation
-      if (!document.body.contains(cursorElement)) {
-        initCustomCursor();
-      }
-    }
-  }, 500);
-
-  // Visibility change handling
+  // Handle visibility changes
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && cursorElement) {
-      cursorElement.style.opacity = '1';
-      cursorElement.style.visibility = 'visible';
+    if (!document.hidden && !followerElement) {
+      initCustomCursor();
     }
   });
 
-  // Window focus handling
+  // Handle page focus
   window.addEventListener('focus', () => {
-    if (cursorElement) {
-      cursorElement.style.opacity = '1';
-      cursorElement.style.visibility = 'visible';
+    if (!followerElement) {
+      initCustomCursor();
     }
   });
 }
-
