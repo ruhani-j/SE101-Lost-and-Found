@@ -125,6 +125,11 @@ function Navigation() {
                       Archived Items
                     </Link>
                   </li>
+                  <li>
+                    <Link to="/staff/analytics" className={isActive('/staff/analytics')}>
+                      Analytics
+                    </Link>
+                  </li>
                 </>
               )}
               <li>
@@ -198,6 +203,11 @@ function Navigation() {
                 <li>
                   <Link to="/staff/archived" onClick={toggleMobileMenu} className={isActive('/staff/archived')}>
                     Archived Items
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/staff/analytics" onClick={toggleMobileMenu} className={isActive('/staff/analytics')}>
+                    Analytics
                   </Link>
                 </li>
               </>

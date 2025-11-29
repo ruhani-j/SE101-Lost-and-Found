@@ -887,6 +887,261 @@ def get_archived_items():
 
 
 # ============================================================================
+# Analytics Endpoints - Sprint 4: Analytics Dashboard
+# ============================================================================
+
+@app.route('/api/analytics/dashboard', methods=['GET'])
+@require_auth
+@require_role('staff')
+def get_analytics_dashboard():
+    """
+    Get comprehensive analytics data for the staff dashboard.
+    Only accessible to authenticated staff.
+    
+    Returns statistics including:
+    - Total items, claims, users
+    - Approval rates
+    - Items added per week (last 8 weeks)
+    - Claims per category
+    - Recent activity summary
+    - Status breakdown
+    
+    Returns:
+    - 200: Analytics data
+    - 403: Not authorized (staff only)
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # === BASIC COUNTS ===
+        # Total items (excluding deleted)
+        cursor.execute("SELECT COUNT(*) as count FROM items WHERE status != 'deleted'")
+        total_items = cursor.fetchone()['count']
+        
+        # Total claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims")
+        total_claims = cursor.fetchone()['count']
+        
+        # Total users
+        cursor.execute("SELECT COUNT(*) as count FROM users")
+        total_users = cursor.fetchone()['count']
+        
+        # Total students
+        cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'student'")
+        total_students = cursor.fetchone()['count']
+        
+        # Total staff
+        cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'staff'")
+        total_staff = cursor.fetchone()['count']
+        
+        # === CLAIMS STATISTICS ===
+        # Pending claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'pending'")
+        pending_claims = cursor.fetchone()['count']
+        
+        # Approved claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'approved'")
+        approved_claims = cursor.fetchone()['count']
+        
+        # Rejected claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'rejected'")
+        rejected_claims = cursor.fetchone()['count']
+        
+        # Picked up claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'picked_up'")
+        picked_up_claims = cursor.fetchone()['count']
+        
+        # Approval rate (approved + picked_up / total)
+        approval_rate = 0
+        if total_claims > 0:
+            approval_rate = ((approved_claims + picked_up_claims) / total_claims) * 100
+        
+        # === ITEMS STATISTICS ===
+        # Unclaimed items
+        cursor.execute("SELECT COUNT(*) as count FROM items WHERE status = 'unclaimed'")
+        unclaimed_items = cursor.fetchone()['count']
+        
+        # Claimed items
+        cursor.execute("SELECT COUNT(*) as count FROM items WHERE status = 'claimed'")
+        claimed_items = cursor.fetchone()['count']
+        
+        # === ITEMS ADDED PER WEEK (Last 8 weeks) ===
+        cursor.execute('''
+            SELECT 
+                strftime('%Y-%W', created_at) as week,
+                COUNT(*) as count,
+                MIN(created_at) as week_start
+            FROM items
+            WHERE status != 'deleted'
+            AND created_at >= datetime('now', '-8 weeks')
+            GROUP BY strftime('%Y-%W', created_at)
+            ORDER BY week_start ASC
+        ''')
+        items_per_week = []
+        for row in cursor.fetchall():
+            items_per_week.append({
+                'week': row['week'],
+                'count': row['count'],
+                'week_start': row['week_start']
+            })
+        
+        # === CLAIMS PER CATEGORY ===
+        cursor.execute('''
+            SELECT 
+                i.category,
+                COUNT(DISTINCT c.claim_id) as claim_count
+            FROM items i
+            INNER JOIN claims c ON i.item_id = c.item_id
+            WHERE i.status != 'deleted'
+            GROUP BY i.category
+            ORDER BY claim_count DESC
+        ''')
+        claims_per_category = []
+        for row in cursor.fetchall():
+            claims_per_category.append({
+                'category': row['category'],
+                'count': row['claim_count']
+            })
+        
+        # === ITEMS PER CATEGORY ===
+        cursor.execute('''
+            SELECT 
+                category,
+                COUNT(*) as count
+            FROM items
+            WHERE status != 'deleted'
+            GROUP BY category
+            ORDER BY count DESC
+        ''')
+        items_per_category = []
+        for row in cursor.fetchall():
+            items_per_category.append({
+                'category': row['category'],
+                'count': row['count']
+            })
+        
+        # === ITEMS PER LOCATION ===
+        cursor.execute('''
+            SELECT 
+                location_found,
+                COUNT(*) as count
+            FROM items
+            WHERE status != 'deleted'
+            GROUP BY location_found
+            ORDER BY count DESC
+        ''')
+        items_per_location = []
+        for row in cursor.fetchall():
+            items_per_location.append({
+                'location': row['location_found'],
+                'count': row['count']
+            })
+        
+        # === RECENT ACTIVITY (Last 10 actions) ===
+        # Combine recent items and recent claims
+        cursor.execute('''
+            SELECT 
+                'item_added' as action_type,
+                item_id as entity_id,
+                description as entity_description,
+                category,
+                created_at as timestamp
+            FROM items
+            WHERE status != 'deleted'
+            ORDER BY created_at DESC
+            LIMIT 5
+        ''')
+        recent_items = cursor.fetchall()
+        
+        cursor.execute('''
+            SELECT 
+                'claim_submitted' as action_type,
+                c.claim_id as entity_id,
+                c.claimant_name as entity_description,
+                i.category,
+                c.created_at as timestamp
+            FROM claims c
+            INNER JOIN items i ON c.item_id = i.item_id
+            ORDER BY c.created_at DESC
+            LIMIT 5
+        ''')
+        recent_claims = cursor.fetchall()
+        
+        # Merge and sort by timestamp
+        recent_activity = []
+        for row in recent_items:
+            recent_activity.append(dict(row))
+        for row in recent_claims:
+            recent_activity.append(dict(row))
+        
+        recent_activity = sorted(recent_activity, key=lambda x: x['timestamp'], reverse=True)[:10]
+        
+        # === CLAIMS TIMELINE (Last 8 weeks) ===
+        cursor.execute('''
+            SELECT 
+                strftime('%Y-%W', created_at) as week,
+                COUNT(*) as count,
+                MIN(created_at) as week_start
+            FROM claims
+            WHERE created_at >= datetime('now', '-8 weeks')
+            GROUP BY strftime('%Y-%W', created_at)
+            ORDER BY week_start ASC
+        ''')
+        claims_per_week = []
+        for row in cursor.fetchall():
+            claims_per_week.append({
+                'week': row['week'],
+                'count': row['count'],
+                'week_start': row['week_start']
+            })
+        
+        conn.close()
+        
+        # Build response
+        analytics_data = {
+            'overview': {
+                'total_items': total_items,
+                'total_claims': total_claims,
+                'total_users': total_users,
+                'total_students': total_students,
+                'total_staff': total_staff,
+                'approval_rate': round(approval_rate, 1)
+            },
+            'claims_breakdown': {
+                'pending': pending_claims,
+                'approved': approved_claims,
+                'rejected': rejected_claims,
+                'picked_up': picked_up_claims
+            },
+            'items_breakdown': {
+                'unclaimed': unclaimed_items,
+                'claimed': claimed_items
+            },
+            'charts': {
+                'items_per_week': items_per_week,
+                'claims_per_week': claims_per_week,
+                'claims_per_category': claims_per_category,
+                'items_per_category': items_per_category,
+                'items_per_location': items_per_location
+            },
+            'recent_activity': recent_activity
+        }
+        
+        return jsonify(analytics_data), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve analytics data'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
 # Claims Endpoints - Sprint 3: Item Claiming System
 # ============================================================================
 

@@ -190,5 +190,21 @@ export const authAPI = {
   },
 }
 
+/**
+ * Analytics API
+ * Sprint 4: Analytics Dashboard
+ */
+export const analyticsAPI = {
+  /**
+   * Get comprehensive analytics dashboard data
+   * Staff only
+   * @returns {Promise} Analytics data including counts, charts, and recent activity
+   */
+  getDashboardAnalytics: async () => {
+    const response = await api.get('/api/analytics/dashboard')
+    return response.data
+  },
+}
+
 export default api
 

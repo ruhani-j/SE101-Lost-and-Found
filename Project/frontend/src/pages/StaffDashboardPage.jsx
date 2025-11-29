@@ -309,6 +309,20 @@ function StaffDashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* Analytics Dashboard Link */}
+        <div className="quick-link-card analytics-card">
+          <div className="card-content">
+            <div className="card-icon">📊</div>
+            <div className="card-text">
+              <h3>Analytics Dashboard</h3>
+              <p>View statistics, charts, and activity insights</p>
+            </div>
+            <Link to="/staff/analytics" className="card-button">
+              View Analytics →
+            </Link>
+          </div>
+        </div>
       </div>
       
       <div className="dashboard-sections">

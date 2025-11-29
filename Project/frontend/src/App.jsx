@@ -21,6 +21,7 @@ import StudentDashboardPage from './pages/StudentDashboardPage'
 import MyClaimsPage from './pages/MyClaimsPage'
 import StaffClaimsManagementPage from './pages/StaffClaimsManagementPage'
 import ArchivedItemsPage from './pages/ArchivedItemsPage'
+import AnalyticsDashboardPage from './pages/AnalyticsDashboardPage'
 import './App.css'
 
 function App() {
@@ -36,6 +37,7 @@ function App() {
           <Route path="/staff/dashboard" element={<StaffDashboardPage />} />
           <Route path="/staff/claims" element={<StaffClaimsManagementPage />} />
           <Route path="/staff/archived" element={<ArchivedItemsPage />} />
+          <Route path="/staff/analytics" element={<AnalyticsDashboardPage />} />
           <Route path="/student/dashboard" element={<StudentDashboardPage />} />
           <Route path="/my-claims" element={<MyClaimsPage />} />
         </Routes>
