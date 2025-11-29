@@ -27,100 +27,104 @@ if (!gsapInstance) {
 }
 
 function initCursor() {
-  const cursor = document.createElement('div')
-  cursor.id = 'cursor'
+  const dot = document.createElement('div')
+  dot.id = 'cursor-dot'
 
-  const ring = document.createElement('div')
-  ring.id = 'cursor-ring'
+  const bubble = document.createElement('div')
+  bubble.id = 'cursor-bubble'
 
-  document.body.appendChild(cursor)
-  document.body.appendChild(ring)
+  const bubbleText = document.createElement('span')
+  bubbleText.id = 'cursor-bubble-text'
+  bubble.appendChild(bubbleText)
 
-  const target = {
-    x: window.innerWidth / 2,
-    y: window.innerHeight / 2
-  }
+  document.body.appendChild(dot)
+  document.body.appendChild(bubble)
 
-  const state = {
-    x: target.x,
-    y: target.y,
-    easing: 0.2
-  }
+  const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+  const state = { x: pointer.x, y: pointer.y, easing: 0.22 }
 
-  let scrollX = window.scrollX
-  let scrollY = window.scrollY
-
-  const render = () => {
-    cursor.style.left = `${state.x}px`
-    cursor.style.top = `${state.y}px`
-    ring.style.left = `${state.x}px`
-    ring.style.top = `${state.y}px`
-  }
+  const lerp = (start, end, amt) => start + (end - start) * amt
 
   gsapInstance.ticker.add(() => {
-    state.x += (target.x - state.x) * state.easing
-    state.y += (target.y - state.y) * state.easing
-    render()
+    state.x = lerp(state.x, pointer.x, state.easing)
+    state.y = lerp(state.y, pointer.y, state.easing)
+    dot.style.transform = `translate(${state.x}px, ${state.y}px)`
+    bubble.style.transform = `translate(${state.x}px, ${state.y}px)`
   })
 
-  const handleScroll = () => {
-    const deltaX = window.scrollX - scrollX
-    const deltaY = window.scrollY - scrollY
-    if (deltaX === 0 && deltaY === 0) return
-    scrollX = window.scrollX
-    scrollY = window.scrollY
-    target.x += deltaX
-    target.y += deltaY
-    state.x += deltaX
-    state.y += deltaY
+  const syncToPointer = () => {
+    state.x = pointer.x
+    state.y = pointer.y
+    dot.style.transform = `translate(${state.x}px, ${state.y}px)`
+    bubble.style.transform = `translate(${state.x}px, ${state.y}px)`
   }
 
-  window.addEventListener('scroll', handleScroll, { passive: true })
-  document.addEventListener('scroll', handleScroll, { passive: true, capture: true })
+  window.addEventListener('scroll', () => {
+    syncToPointer()
+  }, { passive: true })
 
-  const setHoverState = (active) => {
-    cursor.dataset.hover = String(active)
-    ring.dataset.hover = String(active)
+  window.addEventListener('resize', () => {
+    pointer.x = Math.min(Math.max(pointer.x, 0), window.innerWidth)
+    pointer.y = Math.min(Math.max(pointer.y, 0), window.innerHeight)
+    syncToPointer()
+  })
+
+  const showBubble = (text) => {
+    bubble.dataset.hover = 'true'
+    bubble.dataset.hint = text || 'explore'
+    bubbleText.textContent = text || 'Explore'
+    gsapInstance.to(bubble, { scale: 1.4, duration: 0.35, ease: 'power3.out', opacity: 1 })
   }
 
-  const setActiveState = (active) => {
-    cursor.dataset.active = String(active)
-    ring.dataset.active = String(active)
-    gsapInstance.to([cursor, ring], {
-      scale: active ? 0.85 : 1,
-      duration: active ? 0.18 : 0.28,
-      ease: active ? 'power2.out' : 'power3.out'
+  const hideBubble = () => {
+    bubble.dataset.hover = 'false'
+    bubbleText.textContent = ''
+    gsapInstance.to(bubble, { scale: 1, duration: 0.35, ease: 'power3.out', opacity: 0.25 })
+  }
+
+  const setActive = (isDown) => {
+    gsapInstance.to([dot, bubble], {
+      scale: isDown ? 0.82 : 1,
+      duration: 0.2,
+      ease: isDown ? 'power2.out' : 'power3.out'
     })
+    dot.dataset.active = String(isDown)
+    bubble.dataset.active = String(isDown)
+  }
+
+  const getHintText = (el) => {
+    if (!el) return ''
+    return (
+      el.dataset.cursorText ||
+      el.dataset.cursor ||
+      el.getAttribute('aria-label') ||
+      el.innerText?.trim().split('\n')[0] ||
+      'Explore'
+    )
   }
 
   bindPointerEvents({
-    onMove: (pointer) => {
-      target.x = pointer.x
-      target.y = pointer.y
+    onMove: (pointerState) => {
+      pointer.x = pointerState.x
+      pointer.y = pointerState.y
     },
-    onDown: () => setActiveState(true),
-    onUp: () => setActiveState(false),
-    onEnterInteractive: (pointer) => {
-      setHoverState(true)
-      const el = pointer.interactiveEl
+    onDown: () => setActive(true),
+    onUp: () => setActive(false),
+    onEnterInteractive: (pointerState) => {
+      const el = pointerState.interactiveEl
+      showBubble(getHintText(el))
       if (el && el.dataset.magnetic !== 'false') {
         el.setAttribute('data-magnetic-active', 'true')
-        applyMagnetic(el, pointer)
+        applyMagnetic(el, pointerState)
       }
     },
-    onLeaveInteractive: (pointer) => {
-      setHoverState(false)
-      const el = pointer.interactiveEl
-      if (el && el.dataset.magnetic !== 'false') {
-        el.removeAttribute('data-magnetic-active')
-        releaseMagnetic(el)
+    onLeaveInteractive: (_, previousEl) => {
+      hideBubble()
+      if (previousEl && previousEl.dataset.magnetic !== 'false') {
+        previousEl.removeAttribute('data-magnetic-active')
+        releaseMagnetic(previousEl)
       }
     }
-  })
-
-  window.addEventListener('resize', () => {
-    target.x = Math.min(Math.max(target.x, 0), window.innerWidth)
-    target.y = Math.min(Math.max(target.y, 0), window.innerHeight)
   })
 }
 

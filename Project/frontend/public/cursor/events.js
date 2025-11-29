@@ -59,7 +59,7 @@ export const bindPointerEvents = ({
     } else if (!interactiveEl && pointerState.interactiveEl) {
       const previous = pointerState.interactiveEl;
       pointerState.interactiveEl = null;
-      onLeaveInteractive?.({ ...pointerState, interactiveEl: previous });
+      onLeaveInteractive?.(pointerState, previous);
     }
   };
 
