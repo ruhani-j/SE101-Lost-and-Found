@@ -121,6 +121,29 @@ def init_db():
         )
     ''')
     
+    # Activity Log table - audit trail for staff
+    # Sprint 4: Activity Log (Issue #44)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS activity_log (
+            log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            user_name TEXT,
+            user_email TEXT,
+            user_role TEXT,
+            action_type TEXT NOT NULL CHECK(action_type IN (
+                'item_added', 'item_updated', 'item_deleted',
+                'claim_created', 'claim_approved', 'claim_rejected', 'claim_picked_up',
+                'user_registered', 'user_login', 'profile_updated', 'password_changed'
+            )),
+            entity_type TEXT CHECK(entity_type IN ('item', 'claim', 'user', 'profile')),
+            entity_id INTEGER,
+            details TEXT,
+            ip_address TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id)
+        )
+    ''')
+    
     # Create indexes for improved query performance
     # Sprint 3: Item Searching & Filtering (Backend)
     
@@ -146,10 +169,17 @@ def init_db():
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)')
     
+    # Activity Log table indexes (Sprint 4: Issue #44)
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_user_id ON activity_log(user_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_action_type ON activity_log(action_type)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_created_at ON activity_log(created_at DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_entity ON activity_log(entity_type, entity_id)')
+    
     conn.commit()
     conn.close()
     print("Database initialized successfully")
     print("✅ Database indexes created for optimal query performance")
+    print("✅ Activity log table created for audit trail")
 
 # Initialize database on startup
 init_db()
@@ -159,6 +189,60 @@ def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def log_activity(action_type, entity_type=None, entity_id=None, details=None, user_id=None, user_info=None):
+    """
+    Log an activity to the audit trail.
+    Sprint 4: Issue #44 - Activity Log
+    
+    Args:
+        action_type: Type of action performed
+        entity_type: Type of entity affected (item, claim, user, profile)
+        entity_id: ID of the entity affected
+        details: Additional details about the action (JSON string)
+        user_id: ID of the user who performed the action
+        user_info: Dictionary with user information (name, email, role)
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get user info from session if not provided
+        if user_id is None and session.get('user_id'):
+            user_id = session.get('user_id')
+            user_info = {
+                'name': session.get('name'),
+                'email': session.get('email'),
+                'role': session.get('role')
+            }
+        
+        # Get IP address
+        ip_address = request.remote_addr if request else None
+        
+        cursor.execute('''
+            INSERT INTO activity_log (
+                user_id, user_name, user_email, user_role,
+                action_type, entity_type, entity_id, details, ip_address
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            user_id,
+            user_info.get('name') if user_info else None,
+            user_info.get('email') if user_info else None,
+            user_info.get('role') if user_info else None,
+            action_type,
+            entity_type,
+            entity_id,
+            details,
+            ip_address
+        ))
+        
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        print(f"Warning: Failed to log activity: {e}")
+        # Don't let logging failures break the application
+
 
 def hash_password(password):
     """Hash a password using bcrypt."""
@@ -1552,6 +1636,177 @@ def get_analytics_dashboard():
     except sqlite3.Error as err:
         print(f"Database Error: {err}")
         return jsonify({'error': 'Failed to retrieve analytics data'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/activity-log', methods=['GET'])
+@require_auth
+@require_role('staff')
+def get_activity_log():
+    """
+    Get activity log entries for audit trail.
+    Sprint 4: Issue #44 - Activity Log
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - user_id: Filter by specific user (optional)
+    - action_type: Filter by action type (optional)
+    - start_date: Filter by start date (optional, format: YYYY-MM-DD)
+    - end_date: Filter by end date (optional, format: YYYY-MM-DD)
+    - page: Page number (default: 1)
+    - page_size: Items per page (default: 50, max: 200)
+    
+    Returns:
+    - 200: Activity log entries with pagination
+    - 403: Not authorized (staff only)
+    - 500: Server error
+    """
+    try:
+        # Get query parameters
+        user_id = request.args.get('user_id', type=int)
+        action_type = request.args.get('action_type')
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+        page = max(1, request.args.get('page', 1, type=int))
+        page_size = min(200, max(1, request.args.get('page_size', 50, type=int)))
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build WHERE clause dynamically
+        where_clauses = []
+        params = []
+        
+        if user_id:
+            where_clauses.append('user_id = ?')
+            params.append(user_id)
+        
+        if action_type:
+            where_clauses.append('action_type = ?')
+            params.append(action_type)
+        
+        if start_date:
+            where_clauses.append('DATE(created_at) >= ?')
+            params.append(start_date)
+        
+        if end_date:
+            where_clauses.append('DATE(created_at) <= ?')
+            params.append(end_date)
+        
+        where_clause = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        
+        # Get total count
+        count_query = f'SELECT COUNT(*) as count FROM activity_log {where_clause}'
+        cursor.execute(count_query, params)
+        total_count = cursor.fetchone()['count']
+        
+        # Get paginated results
+        offset = (page - 1) * page_size
+        query = f'''
+            SELECT * FROM activity_log
+            {where_clause}
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?
+        '''
+        cursor.execute(query, params + [page_size, offset])
+        logs = cursor.fetchall()
+        
+        conn.close()
+        
+        # Format results
+        log_entries = []
+        for log in logs:
+            log_entries.append({
+                'log_id': log['log_id'],
+                'user_id': log['user_id'],
+                'user_name': log['user_name'],
+                'user_email': log['user_email'],
+                'user_role': log['user_role'],
+                'action_type': log['action_type'],
+                'entity_type': log['entity_type'],
+                'entity_id': log['entity_id'],
+                'details': log['details'],
+                'ip_address': log['ip_address'],
+                'created_at': log['created_at']
+            })
+        
+        total_pages = (total_count + page_size - 1) // page_size
+        
+        return jsonify({
+            'logs': log_entries,
+            'total_count': total_count,
+            'page': page,
+            'page_size': page_size,
+            'total_pages': total_pages
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve activity log'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/items/<int:item_id>', methods=['DELETE'])
+@require_auth
+@require_role('staff')
+def delete_item(item_id):
+    """
+    Delete an item (soft delete - marks as deleted).
+    Sprint 4: Issue #44 - Delete Item Feature
+    Staff-only endpoint with audit logging.
+    
+    Returns:
+    - 200: Item deleted successfully
+    - 403: Not authorized (staff only)
+    - 404: Item not found
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Check if item exists
+        cursor.execute('SELECT * FROM items WHERE item_id = ? AND status != ?', (item_id, 'deleted'))
+        item = cursor.fetchone()
+        
+        if not item:
+            conn.close()
+            return jsonify({'error': 'Item not found or already deleted'}), 404
+        
+        # Soft delete the item
+        cursor.execute('''
+            UPDATE items 
+            SET status = 'deleted'
+            WHERE item_id = ?
+        ''', (item_id,))
+        
+        conn.commit()
+        conn.close()
+        
+        # Log the deletion
+        log_activity(
+            action_type='item_deleted',
+            entity_type='item',
+            entity_id=item_id,
+            details=f"Deleted item: {item['category']} - {item['description'] or 'No description'}"
+        )
+        
+        return jsonify({
+            'message': 'Item deleted successfully',
+            'item_id': item_id
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to delete item'}), 500
     except Exception as err:
         print(f"Error: {err}")
         import traceback

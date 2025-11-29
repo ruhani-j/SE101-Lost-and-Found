@@ -130,6 +130,11 @@ function Navigation() {
                       Analytics
                     </Link>
                   </li>
+                  <li>
+                    <Link to="/staff/activity-log" className={isActive('/staff/activity-log')}>
+                      Activity Log
+                    </Link>
+                  </li>
                 </>
               )}
               <li>
@@ -213,6 +218,11 @@ function Navigation() {
                 <li>
                   <Link to="/staff/analytics" onClick={toggleMobileMenu} className={isActive('/staff/analytics')}>
                     Analytics
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/staff/activity-log" onClick={toggleMobileMenu} className={isActive('/staff/activity-log')}>
+                    Activity Log
                   </Link>
                 </li>
               </>
