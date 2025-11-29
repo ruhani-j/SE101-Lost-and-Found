@@ -82,44 +82,40 @@ export const initCustomCursor = () => {
   isInitialized = true;
 };
 
-// Mouse move - Track position and update IMMEDIATELY (no lag)
+// Mouse move - Track position (smooth following like Cuberto)
 const handleMouseMove = (e) => {
   mouseX = e.clientX;
   mouseY = e.clientY;
-  
-  // Update follower position instantly for perfect tracking
-  followerX = mouseX;
-  followerY = mouseY;
-  
-  // Immediately apply position (no waiting for animation frame)
-  if (followerElement && document.body.contains(followerElement)) {
-    followerElement.style.left = `${mouseX}px`;
-    followerElement.style.top = `${mouseY}px`;
-    followerElement.style.transform = 'translate(-50%, -50%)';
-  }
 };
 
-// Animation loop - Keep cursor visible and synced
+// Smooth animation loop - Cuberto style with easing
 const startAnimationLoop = () => {
   const animate = () => {
-    // Position is now updated instantly in handleMouseMove
-    // This loop just ensures visibility and DOM presence
+    // Calculate distance to target
+    const dx = mouseX - followerX;
+    const dy = mouseY - followerY;
     
+    // Smooth easing (like Cuberto) - higher = faster, lower = smoother
+    const ease = 0.15;
+    
+    // Update follower position with easing
+    followerX += dx * ease;
+    followerY += dy * ease;
+
+    // Update DOM element
     if (followerElement && document.body.contains(followerElement)) {
-      // Force visibility on every frame (safety check)
+      // Update position with smooth following
+      followerElement.style.left = `${followerX}px`;
+      followerElement.style.top = `${followerY}px`;
+      followerElement.style.transform = 'translate(-50%, -50%)';
+      
+      // Ensure visibility
       followerElement.style.position = 'fixed';
       followerElement.style.zIndex = '2147483647';
       followerElement.style.opacity = '1';
       followerElement.style.visibility = 'visible';
       followerElement.style.display = 'block';
       followerElement.style.pointerEvents = 'none';
-      
-      // Ensure position is set (backup in case mousemove didn't fire)
-      if (!followerElement.style.left || !followerElement.style.top) {
-        followerElement.style.left = `${followerX}px`;
-        followerElement.style.top = `${followerY}px`;
-        followerElement.style.transform = 'translate(-50%, -50%)';
-      }
     } else if (followerElement) {
       // Reattach if removed from DOM
       try {
@@ -298,24 +294,17 @@ if (typeof window !== 'undefined') {
     }
   }, 2000);
 
-  // Force cursor update on scroll - Keep dot with cursor during page scroll
+  // Prevent drift during scroll - sync follower position to cursor
   window.addEventListener('scroll', () => {
-    if (followerElement && document.body.contains(followerElement)) {
-      // Immediately update position during scroll
-      followerElement.style.left = `${mouseX}px`;
-      followerElement.style.top = `${mouseY}px`;
-      followerElement.style.transform = 'translate(-50%, -50%)';
-      followerElement.style.opacity = '1';
-      followerElement.style.visibility = 'visible';
-    }
+    // During scroll, force follower to catch up instantly (no easing lag)
+    followerX = mouseX;
+    followerY = mouseY;
   }, { passive: true });
 
-  // Also force update on mouse wheel (for smooth scrolling)
+  // Same for wheel events (smooth scrolling)
   window.addEventListener('wheel', () => {
-    if (followerElement && document.body.contains(followerElement)) {
-      followerElement.style.left = `${mouseX}px`;
-      followerElement.style.top = `${mouseY}px`;
-      followerElement.style.transform = 'translate(-50%, -50%)';
-    }
+    // Force instant catch-up during wheel scroll
+    followerX = mouseX;
+    followerY = mouseY;
   }, { passive: true });
 }
