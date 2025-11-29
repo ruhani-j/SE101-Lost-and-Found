@@ -28,7 +28,7 @@ function StaffDashboardPage() {
   const [user, setUser] = useState(null)
   const [items, setItems] = useState([])
   const [itemsLoading, setItemsLoading] = useState(false)
-  const [viewMode, setViewMode] = useState('table') // 'grid' or 'table'
+  const [viewMode, setViewMode] = useState('grid') // 'grid' or 'table' - default to grid
   const [editingItem, setEditingItem] = useState(null)
   const navigate = useNavigate()
 
@@ -53,6 +53,24 @@ function StaffDashboardPage() {
   const [imagePreview, setImagePreview] = useState(null)
 
   // Check authentication and staff role on mount
+  // Fetch items for display
+  const fetchItems = async () => {
+    try {
+      setItemsLoading(true)
+      // Use getItems with no filters to get all items
+      const data = await itemsAPI.getItems('')
+      // Ensure we always have an array
+      const fetchedItems = Array.isArray(data.items) ? data.items : []
+      console.log('[StaffDashboard] Fetched items:', fetchedItems.length)
+      setItems(fetchedItems)
+    } catch (err) {
+      console.error('[StaffDashboard] Error fetching items:', err)
+      setItems([]) // Clear items on error
+    } finally {
+      setItemsLoading(false)
+    }
+  }
+
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -64,7 +82,7 @@ function StaffDashboardPage() {
           setUser(userResponse)
           if (userResponse.role === 'staff') {
             setIsStaff(true)
-            fetchItems() // Load items for staff dashboard
+            await fetchItems() // Load items for staff dashboard
           } else {
             // Not staff - redirect to student dashboard
             navigate('/student/dashboard')
@@ -82,23 +100,6 @@ function StaffDashboardPage() {
 
     checkAuth()
   }, [navigate])
-
-  // Fetch items for display
-  const fetchItems = async () => {
-    try {
-      setItemsLoading(true)
-      // Use getItems with no filters to get all items
-      const data = await itemsAPI.getItems('')
-      // Ensure we always have an array
-      const fetchedItems = Array.isArray(data.items) ? data.items : []
-      setItems(fetchedItems)
-    } catch (err) {
-      console.error('Error fetching items:', err)
-      setItems([]) // Clear items on error
-    } finally {
-      setItemsLoading(false)
-    }
-  }
 
   // Handle form input changes
   const handleChange = (e) => {
@@ -707,28 +708,28 @@ function StaffDashboardPage() {
           </div>
         </div>
 
-        {itemsLoading ? (
+        {itemsLoading && items.length === 0 ? (
           <div className="loading-state">
             <div className="loading-spinner"></div>
             <p>Loading items...</p>
           </div>
-        ) : items.length === 0 ? (
+        ) : items.length === 0 && !itemsLoading ? (
           <div className="empty-state">
             <div className="empty-icon">📦</div>
             <p>No items in the system yet. Add your first item above!</p>
           </div>
         ) : viewMode === 'grid' ? (
-          <div className="items-grid">
+          <div className="items-grid" key="grid-view">
             {items.map((item) => (
               <ItemCard 
-                key={item.item_id} 
+                key={`item-${item.item_id}`} 
                 item={item} 
                 showClaimButton={false}
               />
             ))}
           </div>
         ) : (
-          <div className="items-table-container">
+          <div className="items-table-container" key="table-view">
             <table className="items-table">
               <thead>
                 <tr>
@@ -743,7 +744,7 @@ function StaffDashboardPage() {
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.item_id} className="item-row">
+                  <tr key={`item-table-${item.item_id}`} className="item-row">
                     <td>
                       {item.image_url ? (
                         <img 
