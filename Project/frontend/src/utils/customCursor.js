@@ -82,36 +82,44 @@ export const initCustomCursor = () => {
   isInitialized = true;
 };
 
-// Mouse move - Track position
+// Mouse move - Track position and update IMMEDIATELY (no lag)
 const handleMouseMove = (e) => {
   mouseX = e.clientX;
   mouseY = e.clientY;
+  
+  // Update follower position instantly for perfect tracking
+  followerX = mouseX;
+  followerY = mouseY;
+  
+  // Immediately apply position (no waiting for animation frame)
+  if (followerElement && document.body.contains(followerElement)) {
+    followerElement.style.left = `${mouseX}px`;
+    followerElement.style.top = `${mouseY}px`;
+    followerElement.style.transform = 'translate(-50%, -50%)';
+  }
 };
 
-// Smooth follow animation with easing - Optimized for consistency
+// Animation loop - Keep cursor visible and synced
 const startAnimationLoop = () => {
   const animate = () => {
-    // Smooth easing - follower catches up gradually
-    const dx = mouseX - followerX;
-    const dy = mouseY - followerY;
+    // Position is now updated instantly in handleMouseMove
+    // This loop just ensures visibility and DOM presence
     
-    // Fixed easing factor for consistent smooth follow
-    // Larger = faster, smaller = more lag
-    const ease = 0.2; // Increased from 0.15 for better responsiveness
-    
-    followerX += dx * ease;
-    followerY += dy * ease;
-
-    // Update position if element exists
     if (followerElement && document.body.contains(followerElement)) {
-      // Force position and visibility on every frame
+      // Force visibility on every frame (safety check)
       followerElement.style.position = 'fixed';
       followerElement.style.zIndex = '2147483647';
-      followerElement.style.transform = `translate(${followerX}px, ${followerY}px)`;
       followerElement.style.opacity = '1';
       followerElement.style.visibility = 'visible';
       followerElement.style.display = 'block';
       followerElement.style.pointerEvents = 'none';
+      
+      // Ensure position is set (backup in case mousemove didn't fire)
+      if (!followerElement.style.left || !followerElement.style.top) {
+        followerElement.style.left = `${followerX}px`;
+        followerElement.style.top = `${followerY}px`;
+        followerElement.style.transform = 'translate(-50%, -50%)';
+      }
     } else if (followerElement) {
       // Reattach if removed from DOM
       try {
@@ -290,15 +298,24 @@ if (typeof window !== 'undefined') {
     }
   }, 2000);
 
-  // Check on scroll - cursor might get lost during page transitions
-  let scrollTimeout;
+  // Force cursor update on scroll - Keep dot with cursor during page scroll
   window.addEventListener('scroll', () => {
-    clearTimeout(scrollTimeout);
-    scrollTimeout = setTimeout(() => {
-      if (followerElement && document.body.contains(followerElement)) {
-        followerElement.style.opacity = '1';
-        followerElement.style.visibility = 'visible';
-      }
-    }, 100);
+    if (followerElement && document.body.contains(followerElement)) {
+      // Immediately update position during scroll
+      followerElement.style.left = `${mouseX}px`;
+      followerElement.style.top = `${mouseY}px`;
+      followerElement.style.transform = 'translate(-50%, -50%)';
+      followerElement.style.opacity = '1';
+      followerElement.style.visibility = 'visible';
+    }
+  }, { passive: true });
+
+  // Also force update on mouse wheel (for smooth scrolling)
+  window.addEventListener('wheel', () => {
+    if (followerElement && document.body.contains(followerElement)) {
+      followerElement.style.left = `${mouseX}px`;
+      followerElement.style.top = `${mouseY}px`;
+      followerElement.style.transform = 'translate(-50%, -50%)';
+    }
   }, { passive: true });
 }

@@ -14,7 +14,7 @@
   cursor: auto !important;
 }
 
-/* Cursor Follower Dot - ALWAYS visible, bulletproof */
+/* Cursor Follower Dot - ALWAYS visible, instant tracking */
 .cursor-follower {
   position: fixed !important;
   top: 0 !important;
@@ -27,11 +27,15 @@
   border-radius: 50%;
   pointer-events: none !important;
   z-index: 2147483647 !important;
+  /* NO TRANSITION on transform - instant position updates */
   transform: translate(-50%, -50%);
+  /* Only transition size/color changes, NOT position */
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
+              background 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              border 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: left, top;
   opacity: 1 !important;
   visibility: visible !important;
   display: block !important;
