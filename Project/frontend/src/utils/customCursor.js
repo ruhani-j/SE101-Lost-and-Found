@@ -88,37 +88,37 @@ const handleMouseMove = (e) => {
   mouseY = e.clientY;
 };
 
-// Smooth follow animation with easing - Enhanced for consistency
+// Smooth follow animation with easing - Optimized for consistency
 const startAnimationLoop = () => {
   const animate = () => {
-    // Calculate time delta for frame-rate independent animation
-    const currentTime = Date.now();
-    const deltaTime = (currentTime - lastUpdateTime) / 16.67; // Normalize to 60fps
-    lastUpdateTime = currentTime;
-
     // Smooth easing - follower catches up gradually
     const dx = mouseX - followerX;
     const dy = mouseY - followerY;
     
-    // Easing factor - adjusted for frame-rate independence
-    const ease = Math.min(0.15 * deltaTime, 1); // Cap at 1 to prevent overshooting
+    // Fixed easing factor for consistent smooth follow
+    // Larger = faster, smaller = more lag
+    const ease = 0.2; // Increased from 0.15 for better responsiveness
     
     followerX += dx * ease;
     followerY += dy * ease;
 
     // Update position if element exists
     if (followerElement && document.body.contains(followerElement)) {
-      // Use CSS transform for best performance
+      // Force position and visibility on every frame
+      followerElement.style.position = 'fixed';
+      followerElement.style.zIndex = '2147483647';
       followerElement.style.transform = `translate(${followerX}px, ${followerY}px)`;
-      
-      // Ensure visibility
-      if (followerElement.style.opacity !== '1') {
-        followerElement.style.opacity = '1';
-        followerElement.style.visibility = 'visible';
-      }
+      followerElement.style.opacity = '1';
+      followerElement.style.visibility = 'visible';
+      followerElement.style.display = 'block';
+      followerElement.style.pointerEvents = 'none';
     } else if (followerElement) {
       // Reattach if removed from DOM
-      document.body.appendChild(followerElement);
+      try {
+        document.body.appendChild(followerElement);
+      } catch (e) {
+        console.warn('Failed to reattach cursor:', e);
+      }
     }
 
     // Continue animation loop
@@ -126,7 +126,6 @@ const startAnimationLoop = () => {
   };
 
   // Start the loop
-  lastUpdateTime = Date.now();
   animate();
 };
 

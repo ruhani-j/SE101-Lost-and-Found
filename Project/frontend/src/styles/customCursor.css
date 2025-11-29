@@ -14,26 +14,29 @@
   cursor: auto !important;
 }
 
-/* Cursor Follower Dot - Always visible, never hidden */
+/* Cursor Follower Dot - ALWAYS visible, bulletproof */
 .cursor-follower {
   position: fixed !important;
-  top: 0;
-  left: 0;
-  width: 8px;
-  height: 8px;
-  background: #000000;
+  top: 0 !important;
+  left: 0 !important;
+  width: 10px;
+  height: 10px;
+  background: #C7A842;
+  border: 2px solid rgba(232, 208, 102, 0.5);
+  box-shadow: 0 0 15px rgba(199, 168, 66, 0.6);
   border-radius: 50%;
   pointer-events: none !important;
-  z-index: 2147483647 !important; /* Maximum z-index value */
+  z-index: 2147483647 !important;
   transform: translate(-50%, -50%);
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              background 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+              background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
   opacity: 1 !important;
   visibility: visible !important;
   display: block !important;
+  isolation: isolate;
+  mix-blend-mode: normal;
 }
 
 /* Hover State - Expands to Circle with Text */
@@ -41,9 +44,13 @@
   width: 80px;
   height: 80px;
   background: #000000;
+  border: 3px solid #C7A842;
+  box-shadow: 0 0 25px rgba(199, 168, 66, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
 
 /* Text Inside Circle */

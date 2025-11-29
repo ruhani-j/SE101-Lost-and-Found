@@ -28,6 +28,7 @@ import ActivityLogPage from './pages/ActivityLogPage'
 import { ToastProvider } from './components/ui/Toast'
 import './App.css'
 import './styles/customCursor.css'
+import './styles/premiumForms.css'
 import './utils/customCursor'
 
 function App() {
