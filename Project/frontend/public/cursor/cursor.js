@@ -1,130 +1,270 @@
 /**
- * /cursor/cursor.js
- * Cuberto-style cursor system built with vanilla JS + GSAP.
- *
- * IMPORTANT: Load GSAP before this module, e.g.
- * <script defer src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+ * Professional Custom Cursor System
+ * Smooth, performant, and visually appealing
  */
 
-import { bindPointerEvents } from './events.js'
-import { applyMagnetic, releaseMagnetic } from './magnetic.js'
-
-const gsapInstance = window.gsap
-const supportsFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-const disableCursor = (reason) => {
-  console.warn(`[cursor] ${reason}`)
-  document.documentElement.classList.add('cursor-disabled')
-}
-
-if (!gsapInstance) {
-  disableCursor('GSAP missing. Include via CDN before /cursor/cursor.js.')
-} else if (!supportsFinePointer || prefersReducedMotion) {
-  disableCursor('Environment does not support custom cursor (touch or reduced motion).')
-} else {
-  initCursor()
-}
-
-function initCursor() {
-  const dot = document.createElement('div')
-  dot.id = 'cursor-dot'
-
-  const bubble = document.createElement('div')
-  bubble.id = 'cursor-bubble'
-
-  const bubbleText = document.createElement('span')
-  bubbleText.id = 'cursor-bubble-text'
-  bubble.appendChild(bubbleText)
-
-  document.body.appendChild(dot)
-  document.body.appendChild(bubble)
-
-  const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
-  const state = { x: pointer.x, y: pointer.y, easing: 0.22 }
-
-  const lerp = (start, end, amt) => start + (end - start) * amt
-
-  gsapInstance.ticker.add(() => {
-    state.x = lerp(state.x, pointer.x, state.easing)
-    state.y = lerp(state.y, pointer.y, state.easing)
-    dot.style.transform = `translate(${state.x}px, ${state.y}px)`
-    bubble.style.transform = `translate(${state.x}px, ${state.y}px)`
-  })
-
-  const syncToPointer = () => {
-    state.x = pointer.x
-    state.y = pointer.y
-    dot.style.transform = `translate(${state.x}px, ${state.y}px)`
-    bubble.style.transform = `translate(${state.x}px, ${state.y}px)`
+class CustomCursor {
+  constructor() {
+    this.cursor = null
+    this.ring = null
+    this.mouseX = window.innerWidth / 2
+    this.mouseY = window.innerHeight / 2
+    this.cursorX = this.mouseX
+    this.cursorY = this.mouseY
+    this.ringX = this.mouseX
+    this.ringY = this.mouseY
+    this.isHovering = false
+    this.isActive = false
+    this.trails = []
+    this.maxTrails = 8
+    this.trailInterval = null
+    
+    this.init()
   }
 
-  window.addEventListener('scroll', () => {
-    syncToPointer()
-  }, { passive: true })
+  init() {
+    // Check if custom cursor should be disabled
+    if (this.shouldDisable()) {
+      document.documentElement.classList.add('cursor-disabled')
+      return
+    }
 
-  window.addEventListener('resize', () => {
-    pointer.x = Math.min(Math.max(pointer.x, 0), window.innerWidth)
-    pointer.y = Math.min(Math.max(pointer.y, 0), window.innerHeight)
-    syncToPointer()
-  })
-
-  const showBubble = (text) => {
-    bubble.dataset.hover = 'true'
-    bubble.dataset.hint = text || 'explore'
-    bubbleText.textContent = text || 'Explore'
-    gsapInstance.to(bubble, { scale: 1.4, duration: 0.35, ease: 'power3.out', opacity: 1 })
+    // Create cursor elements
+    this.createCursor()
+    
+    // Bind events
+    this.bindEvents()
+    
+    // Start animation loop
+    this.animate()
+    
+    // Start trail effect
+    this.startTrailEffect()
+    
+    console.log('[Cursor] Custom cursor initialized')
   }
 
-  const hideBubble = () => {
-    bubble.dataset.hover = 'false'
-    bubbleText.textContent = ''
-    gsapInstance.to(bubble, { scale: 1, duration: 0.35, ease: 'power3.out', opacity: 0.25 })
+  shouldDisable() {
+    // Disable on touch devices
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0)
+    
+    // Disable if user prefers reduced motion
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    
+    return isTouchDevice || prefersReducedMotion
   }
 
-  const setActive = (isDown) => {
-    gsapInstance.to([dot, bubble], {
-      scale: isDown ? 0.82 : 1,
-      duration: 0.2,
-      ease: isDown ? 'power2.out' : 'power3.out'
+  createCursor() {
+    // Main cursor dot
+    this.cursor = document.createElement('div')
+    this.cursor.className = 'custom-cursor'
+    document.body.appendChild(this.cursor)
+
+    // Outer ring
+    this.ring = document.createElement('div')
+    this.ring.className = 'cursor-ring'
+    document.body.appendChild(this.ring)
+
+    // Set initial positions
+    this.cursor.style.left = `${this.mouseX}px`
+    this.cursor.style.top = `${this.mouseY}px`
+    this.ring.style.left = `${this.mouseX}px`
+    this.ring.style.top = `${this.mouseY}px`
+  }
+
+  bindEvents() {
+    // Mouse move
+    document.addEventListener('mousemove', (e) => {
+      this.mouseX = e.clientX
+      this.mouseY = e.clientY
+    }, { passive: true })
+
+    // Mouse down
+    document.addEventListener('mousedown', () => {
+      this.isActive = true
+      this.cursor.classList.add('active')
+      this.ring.classList.add('active')
     })
-    dot.dataset.active = String(isDown)
-    bubble.dataset.active = String(isDown)
+
+    // Mouse up
+    document.addEventListener('mouseup', () => {
+      this.isActive = false
+      this.cursor.classList.remove('active')
+      this.ring.classList.remove('active')
+    })
+
+    // Detect hoverable elements
+    document.addEventListener('mouseover', (e) => {
+      if (this.isInteractive(e.target)) {
+        this.isHovering = true
+        this.cursor.classList.add('hover')
+        this.ring.classList.add('hover')
+      }
+    }, { passive: true })
+
+    document.addEventListener('mouseout', (e) => {
+      if (this.isInteractive(e.target)) {
+        this.isHovering = false
+        this.cursor.classList.remove('hover')
+        this.ring.classList.remove('hover')
+      }
+    }, { passive: true })
+
+    // Hide cursor when leaving window
+    document.addEventListener('mouseleave', () => {
+      this.cursor.style.opacity = '0'
+      this.ring.style.opacity = '0'
+    })
+
+    document.addEventListener('mouseenter', () => {
+      this.cursor.style.opacity = '1'
+      this.ring.style.opacity = '0.6'
+    })
+
+    // Handle text selection
+    document.addEventListener('selectstart', () => {
+      this.cursor.classList.add('text-select')
+      this.ring.classList.add('text-select')
+    })
+
+    document.addEventListener('selectionchange', () => {
+      const selection = window.getSelection()
+      if (!selection || selection.toString().length === 0) {
+        this.cursor.classList.remove('text-select')
+        this.ring.classList.remove('text-select')
+      }
+    })
   }
 
-  const getHintText = (el) => {
-    if (!el) return ''
+  isInteractive(element) {
+    if (!element) return false
+    
+    const interactiveElements = [
+      'A', 'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 
+      'LABEL', 'SUMMARY', 'VIDEO', 'AUDIO'
+    ]
+    
     return (
-      el.dataset.cursorText ||
-      el.dataset.cursor ||
-      el.getAttribute('aria-label') ||
-      el.innerText?.trim().split('\n')[0] ||
-      'Explore'
+      interactiveElements.includes(element.tagName) ||
+      element.onclick !== null ||
+      element.classList.contains('clickable') ||
+      element.getAttribute('role') === 'button' ||
+      element.hasAttribute('data-cursor-hover') ||
+      window.getComputedStyle(element).cursor === 'pointer'
     )
   }
 
-  bindPointerEvents({
-    onMove: (pointerState) => {
-      pointer.x = pointerState.x
-      pointer.y = pointerState.y
-    },
-    onDown: () => setActive(true),
-    onUp: () => setActive(false),
-    onEnterInteractive: (pointerState) => {
-      const el = pointerState.interactiveEl
-      showBubble(getHintText(el))
-      if (el && el.dataset.magnetic !== 'false') {
-        el.setAttribute('data-magnetic-active', 'true')
-        applyMagnetic(el, pointerState)
+  animate() {
+    // Smooth easing for cursor (fast follow)
+    const cursorEase = 0.2
+    this.cursorX += (this.mouseX - this.cursorX) * cursorEase
+    this.cursorY += (this.mouseY - this.cursorY) * cursorEase
+
+    // Smooth easing for ring (slower follow for trailing effect)
+    const ringEase = 0.1
+    this.ringX += (this.mouseX - this.ringX) * ringEase
+    this.ringY += (this.mouseY - this.ringY) * ringEase
+
+    // Update positions
+    if (this.cursor) {
+      this.cursor.style.left = `${this.cursorX}px`
+      this.cursor.style.top = `${this.cursorY}px`
+    }
+
+    if (this.ring) {
+      this.ring.style.left = `${this.ringX}px`
+      this.ring.style.top = `${this.ringY}px`
+    }
+
+    // Continue animation loop
+    requestAnimationFrame(() => this.animate())
+  }
+
+  startTrailEffect() {
+    let trailCounter = 0
+    
+    this.trailInterval = setInterval(() => {
+      // Only create trails when moving and not hovering
+      const distance = Math.hypot(
+        this.mouseX - this.cursorX, 
+        this.mouseY - this.cursorY
+      )
+      
+      if (distance > 2 && !this.isHovering) {
+        this.createTrail()
       }
-    },
-    onLeaveInteractive: (_, previousEl) => {
-      hideBubble()
-      if (previousEl && previousEl.dataset.magnetic !== 'false') {
-        previousEl.removeAttribute('data-magnetic-active')
-        releaseMagnetic(previousEl)
+      
+      trailCounter++
+    }, 50) // Create trail every 50ms
+  }
+
+  createTrail() {
+    const trail = document.createElement('div')
+    trail.className = 'cursor-trail'
+    trail.style.left = `${this.cursorX}px`
+    trail.style.top = `${this.cursorY}px`
+    document.body.appendChild(trail)
+
+    // Fade in
+    setTimeout(() => {
+      trail.style.opacity = '0.6'
+      trail.style.transition = 'opacity 0.1s ease, transform 0.5s ease'
+    }, 10)
+
+    // Fade out and remove
+    setTimeout(() => {
+      trail.style.opacity = '0'
+      trail.style.transform = 'translate(-50%, -50%) scale(0.5)'
+    }, 100)
+
+    setTimeout(() => {
+      trail.remove()
+    }, 600)
+
+    // Limit number of trails
+    this.trails.push(trail)
+    if (this.trails.length > this.maxTrails) {
+      const oldTrail = this.trails.shift()
+      if (oldTrail && oldTrail.parentNode) {
+        oldTrail.remove()
       }
     }
-  })
+  }
+
+  destroy() {
+    if (this.cursor) this.cursor.remove()
+    if (this.ring) this.ring.remove()
+    if (this.trailInterval) clearInterval(this.trailInterval)
+    this.trails.forEach(trail => trail.remove())
+  }
 }
 
+// Initialize cursor when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    window.customCursor = new CustomCursor()
+  })
+} else {
+  window.customCursor = new CustomCursor()
+}
+
+// Reinitialize on route changes (for SPAs)
+let lastUrl = location.href
+new MutationObserver(() => {
+  const url = location.href
+  if (url !== lastUrl) {
+    lastUrl = url
+    // Small delay to ensure new elements are rendered
+    setTimeout(() => {
+      if (window.customCursor && window.customCursor.cursor) {
+        // Cursor still exists, just verify it's attached
+        if (!document.body.contains(window.customCursor.cursor)) {
+          window.customCursor.destroy()
+          window.customCursor = new CustomCursor()
+        }
+      }
+    }, 100)
+  }
+}).observe(document, { subtree: true, childList: true })
+
+export default CustomCursor
