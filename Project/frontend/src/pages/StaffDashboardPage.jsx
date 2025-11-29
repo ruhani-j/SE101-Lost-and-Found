@@ -14,7 +14,9 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
+import toast from 'react-hot-toast'
 import './StaffDashboardPage.css'
+import './StaffDashboardTableStyles.css'
 
 function StaffDashboardPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -26,6 +28,8 @@ function StaffDashboardPage() {
   const [user, setUser] = useState(null)
   const [items, setItems] = useState([])
   const [itemsLoading, setItemsLoading] = useState(false)
+  const [viewMode, setViewMode] = useState('table') // 'grid' or 'table'
+  const [editingItem, setEditingItem] = useState(null)
   const navigate = useNavigate()
 
   // Form state
@@ -221,7 +225,16 @@ function StaffDashboardPage() {
         status: formData.status
       }
 
-      await itemsAPI.createItem(itemData)
+      if (editingItem) {
+        // Update existing item
+        await itemsAPI.updateItem(editingItem.item_id, itemData)
+        toast.success('Item updated successfully!')
+        setEditingItem(null)
+      } else {
+        // Create new item
+        await itemsAPI.createItem(itemData)
+        toast.success('Item created successfully!')
+      }
       
       setSuccess(true)
       // Reset form
@@ -252,6 +265,43 @@ function StaffDashboardPage() {
       }
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // Handle edit item - populate form with item data
+  const handleEditItem = (item) => {
+    setEditingItem(item)
+    setFormData({
+      description: item.description || '',
+      category: item.category || '',
+      location_found: item.location_found || '',
+      pickup_at: item.pickup_at || 'SLC',
+      date_found: item.date_found ? new Date(item.date_found).toISOString().slice(0, 16) : '',
+      image_url: item.image_url || '',
+      found_by_desk: item.found_by_desk || '',
+      status: item.status || 'unclaimed'
+    })
+    // Scroll to form
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Handle delete item
+  const handleDeleteItem = async (itemId) => {
+    if (!window.confirm('⚠️ Are you sure you want to delete this item? This action cannot be undone.')) {
+      return
+    }
+    
+    if (!window.confirm('⚠️ FINAL CONFIRMATION: This will permanently delete the item. Continue?')) {
+      return
+    }
+
+    try {
+      await itemsAPI.deleteItem(itemId)
+      toast.success('Item deleted successfully')
+      fetchItems()
+    } catch (err) {
+      console.error('Error deleting item:', err)
+      toast.error('Failed to delete item')
     }
   }
 
@@ -341,10 +391,35 @@ function StaffDashboardPage() {
       
       <div className="dashboard-sections">
         <div className="add-item-section">
-          <h2>Add New Item</h2>
-          <p className="section-description">
-            Add new lost-and-found items to the database.
-          </p>
+          <div className="section-title-row">
+            <div>
+              <h2>{editingItem ? '✏️ Edit Item' : '➕ Add New Item'}</h2>
+              <p className="section-description">
+                {editingItem ? 'Update item information below.' : 'Add new lost-and-found items to the database.'}
+              </p>
+            </div>
+            {editingItem && (
+              <button 
+                className="cancel-edit-btn"
+                onClick={() => {
+                  setEditingItem(null)
+                  setFormData({
+                    description: '',
+                    category: '',
+                    location_found: '',
+                    pickup_at: 'SLC',
+                    date_found: '',
+                    image_url: '',
+                    found_by_desk: '',
+                    status: 'unclaimed'
+                  })
+                  setValidationErrors({})
+                }}
+              >
+                ✖ Cancel Edit
+              </button>
+            )}
+          </div>
 
       {success && (
         <div className="success-message">
@@ -578,7 +653,10 @@ function StaffDashboardPage() {
             disabled={submitting}
             className="submit-button"
           >
-            {submitting ? 'Creating...' : 'Create Item'}
+            {submitting 
+              ? (editingItem ? 'Updating...' : 'Creating...') 
+              : (editingItem ? '✅ Update Item' : '➕ Create Item')
+            }
           </button>
           <button
             type="button"
@@ -605,7 +683,26 @@ function StaffDashboardPage() {
       </div>
 
       <div className="items-section">
-        <h2>All Lost Items ({items.length})</h2>
+        <div className="section-header">
+          <h2>All Lost Items ({items.length})</h2>
+          <div className="view-toggle">
+            <button 
+              className={viewMode === 'grid' ? 'active' : ''} 
+              onClick={() => setViewMode('grid')}
+              title="Grid View"
+            >
+              <span>⊞</span> Grid
+            </button>
+            <button 
+              className={viewMode === 'table' ? 'active' : ''} 
+              onClick={() => setViewMode('table')}
+              title="Table View"
+            >
+              <span>☰</span> Table
+            </button>
+          </div>
+        </div>
+
         {itemsLoading ? (
           <div className="loading-state">
             <div className="loading-spinner"></div>
@@ -616,11 +713,75 @@ function StaffDashboardPage() {
             <div className="empty-icon">📦</div>
             <p>No items in the system yet. Add your first item above!</p>
           </div>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div className="items-grid">
             {items.map((item) => (
-              <ItemCard key={item.item_id} item={item} />
+              <ItemCard 
+                key={item.item_id} 
+                item={item} 
+                showClaimButton={false}
+              />
             ))}
+          </div>
+        ) : (
+          <div className="items-table-container">
+            <table className="items-table">
+              <thead>
+                <tr>
+                  <th>Image</th>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Location</th>
+                  <th>Date Found</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.item_id} className="item-row">
+                    <td>
+                      {item.image_url ? (
+                        <img 
+                          src={item.image_url} 
+                          alt={item.description} 
+                          className="table-item-image"
+                        />
+                      ) : (
+                        <div className="table-no-image">📦</div>
+                      )}
+                    </td>
+                    <td className="item-description">{item.description}</td>
+                    <td><span className="category-badge">{item.category}</span></td>
+                    <td>{item.location_found}</td>
+                    <td>{new Date(item.date_found).toLocaleDateString()}</td>
+                    <td>
+                      <span className={`status-badge ${item.status}`}>
+                        {item.status === 'unclaimed' ? 'Available' : 'Claimed'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="action-buttons">
+                        <button 
+                          className="btn-edit"
+                          onClick={() => handleEditItem(item)}
+                          title="Edit Item"
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button 
+                          className="btn-delete"
+                          onClick={() => handleDeleteItem(item.item_id)}
+                          title="Delete Item"
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

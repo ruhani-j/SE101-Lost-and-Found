@@ -80,6 +80,17 @@ export const itemsAPI = {
   },
 
   /**
+   * Update an existing item (staff only)
+   * @param {number} itemId - Item ID
+   * @param {Object} itemData - Updated item data
+   * @returns {Promise} Updated item
+   */
+  updateItem: async (itemId, itemData) => {
+    const response = await api.put(`/api/items/${itemId}`, itemData)
+    return response.data
+  },
+
+  /**
    * Get archived items (staff only)
    * Sprint 3: Pickup Tracking
    * @returns {Promise} Archived items with claim details

@@ -145,71 +145,42 @@ const handleMouseUp = () => {
   }
 };
 
-// Mouse over - Detect interactive elements
+// Mouse over - Detect interactive elements (SIMPLIFIED & RELIABLE)
 const handleMouseOver = (e) => {
   if (!followerElement || !textElement) return;
 
   const target = e.target;
-  
-  // Check if element is interactive
   const tagName = target.tagName.toLowerCase();
-  const isLink = tagName === 'a' || target.closest('a');
-  const isButton = tagName === 'button' || target.closest('button');
-  const isInput = tagName === 'input' || tagName === 'textarea' || tagName === 'select';
-  const hasClickHandler = target.onclick || target.getAttribute('onclick');
-  const isClickable = target.classList.contains('clickable') || 
-                      target.closest('.clickable') ||
-                      window.getComputedStyle(target).cursor === 'pointer';
+  
+  // Clear all hover states first (prevent glitches)
+  followerElement.classList.remove('hover', 'hover-link', 'hover-button', 'hover-input');
+  textElement.textContent = '';
+  isHovering = false;
 
-  if (isLink) {
+  // Check if element is interactive (simplified logic)
+  if (tagName === 'a') {
     followerElement.classList.add('hover', 'hover-link');
     textElement.textContent = 'View';
     isHovering = true;
-  } else if (isButton) {
+  } else if (tagName === 'button') {
     followerElement.classList.add('hover', 'hover-button');
-    const buttonText = target.textContent || target.getAttribute('aria-label');
-    if (buttonText && buttonText.toLowerCase().includes('submit')) {
-      textElement.textContent = 'Submit';
-    } else if (buttonText && buttonText.toLowerCase().includes('login')) {
-      textElement.textContent = 'Login';
-    } else if (buttonText && buttonText.toLowerCase().includes('sign')) {
-      textElement.textContent = 'Sign Up';
-    } else {
-      textElement.textContent = 'Click';
-    }
+    textElement.textContent = 'Click';
     isHovering = true;
-  } else if (isInput) {
+  } else if (tagName === 'input' || tagName === 'textarea') {
     followerElement.classList.add('hover', 'hover-input');
     textElement.textContent = 'Type';
-    isHovering = true;
-  } else if (hasClickHandler || isClickable) {
-    followerElement.classList.add('hover');
-    textElement.textContent = 'Click';
     isHovering = true;
   }
 };
 
-// Mouse out - Reset to dot
+// Mouse out - Reset to dot (SIMPLIFIED)
 const handleMouseOut = (e) => {
   if (!followerElement || !textElement) return;
 
-  const target = e.target;
-  const relatedTarget = e.relatedTarget;
-
-  // Check if we're actually leaving the interactive element
-  const tagName = target.tagName.toLowerCase();
-  const isInteractive = tagName === 'a' || tagName === 'button' || tagName === 'input' || 
-                        tagName === 'textarea' || tagName === 'select' ||
-                        target.classList.contains('clickable');
-
-  if (isInteractive) {
-    // Check if we're not entering a child element
-    if (!relatedTarget || !target.contains(relatedTarget)) {
-      followerElement.classList.remove('hover', 'hover-link', 'hover-button', 'hover-input');
-      textElement.textContent = '';
-      isHovering = false;
-    }
-  }
+  // Always reset when leaving an element
+  followerElement.classList.remove('hover', 'hover-link', 'hover-button', 'hover-input');
+  textElement.textContent = '';
+  isHovering = false;
 };
 
 // Public API - Set loading state (optional)

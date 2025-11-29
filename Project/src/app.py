@@ -1284,6 +1284,104 @@ def create_item():
         print(f"Error: {err}")
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
+@app.route('/api/items/<int:item_id>', methods=['PUT'])
+@require_role('staff')
+def update_item(item_id):
+    """
+    Update an existing lost-and-found item.
+    Only accessible to authenticated staff members.
+    
+    Sprint 4: Edit functionality for items
+    
+    Returns:
+    - 200: Item updated successfully
+    - 400: Invalid data
+    - 403: Not staff
+    - 404: Item not found
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    # Validate pickup_at if provided
+    if 'pickup_at' in data:
+        valid_pickup_locations = ['SLC', 'PAC', 'CIF']
+        if data.get('pickup_at') not in valid_pickup_locations:
+            return jsonify({
+                'error': f'Invalid pickup_at. Must be one of: {", ".join(valid_pickup_locations)}'
+            }), 400
+    
+    # Validate status if provided
+    if 'status' in data and data['status'] not in ['unclaimed', 'claimed', 'deleted']:
+        return jsonify({
+            'error': "Invalid status. Must be one of: 'unclaimed', 'claimed', 'deleted'"
+        }), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Check if item exists
+        cursor.execute('SELECT item_id FROM items WHERE item_id = ?', (item_id,))
+        item = cursor.fetchone()
+        
+        if not item:
+            conn.close()
+            return jsonify({'error': 'Item not found'}), 404
+        
+        # Build update query dynamically based on provided fields
+        update_fields = []
+        update_values = []
+        
+        allowed_fields = ['description', 'category', 'location_found', 'pickup_at', 
+                         'date_found', 'status', 'image_url', 'found_by_desk']
+        
+        for field in allowed_fields:
+            if field in data:
+                update_fields.append(f'{field} = ?')
+                update_values.append(data[field])
+        
+        if not update_fields:
+            conn.close()
+            return jsonify({'error': 'No fields to update'}), 400
+        
+        # Add item_id to values for WHERE clause
+        update_values.append(item_id)
+        
+        # Execute update
+        update_query = f"UPDATE items SET {', '.join(update_fields)} WHERE item_id = ?"
+        cursor.execute(update_query, update_values)
+        conn.commit()
+        
+        # Get updated item
+        cursor.execute('SELECT * FROM items WHERE item_id = ?', (item_id,))
+        updated_item = dict(cursor.fetchone())
+        
+        conn.close()
+        
+        # Log activity
+        log_activity(
+            user_id=session.get('user_id'),
+            action_type='item_updated',
+            entity_type='item',
+            entity_id=item_id,
+            details=f"Updated item: {updated_item.get('description', 'N/A')}"
+        )
+        
+        return jsonify({
+            'message': 'Item updated successfully',
+            'item': updated_item
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
 # ============================================================================
 # Archived Items Endpoint - Sprint 3: Pickup Tracking
 # ============================================================================
