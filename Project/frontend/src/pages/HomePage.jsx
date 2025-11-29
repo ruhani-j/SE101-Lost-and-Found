@@ -25,21 +25,35 @@ const HomePage = () => {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    let isMounted = true;
+
     const checkAuth = async () => {
       try {
         const response = await authAPI.verifySession()
-        if (response.valid) {
+        if (isMounted && response.valid) {
           setIsAuthenticated(true)
           const userResponse = await authAPI.getCurrentUser()
           setUserRole(userResponse.role)
         }
       } catch (err) {
-        setIsAuthenticated(false)
+        // 401 errors are expected when not logged in - handle silently
+        if (err.response?.status !== 401) {
+          console.error('Auth check error:', err);
+        }
+        if (isMounted) {
+          setIsAuthenticated(false)
+        }
       } finally {
-        setIsLoading(false)
+        if (isMounted) {
+          setIsLoading(false)
+        }
       }
     }
     checkAuth()
+
+    return () => {
+      isMounted = false;
+    };
   }, [])
 
   // Initialize scroll reveal animations

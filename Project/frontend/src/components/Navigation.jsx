@@ -24,25 +24,45 @@ const Navigation = () => {
   const [isStaff, setIsStaff] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
 
-  // Check authentication status
+  // Check authentication status - with debouncing to prevent spam
   useEffect(() => {
+    let isMounted = true;
+    let timeoutId;
+
     const checkStaffStatus = async () => {
       try {
         const response = await authAPI.verifySession()
-        if (response.valid) {
-          setIsAuthenticated(true)
-          const userResponse = await authAPI.getCurrentUser()
-          setIsStaff(userResponse.role === 'staff')
-        } else {
+        if (isMounted) {
+          if (response.valid) {
+            setIsAuthenticated(true)
+            const userResponse = await authAPI.getCurrentUser()
+            setIsStaff(userResponse.role === 'staff')
+          } else {
+            setIsAuthenticated(false)
+            setIsStaff(false)
+          }
+        }
+      } catch (err) {
+        // 401 errors are expected when not logged in - handle silently
+        if (isMounted && err.response?.status !== 401) {
+          console.error('Auth check error:', err);
+        }
+        if (isMounted) {
           setIsAuthenticated(false)
           setIsStaff(false)
         }
-      } catch (err) {
-        setIsAuthenticated(false)
-        setIsStaff(false)
       }
     }
-    checkStaffStatus()
+
+    // Debounce: Only check after 300ms of no route changes
+    timeoutId = setTimeout(() => {
+      checkStaffStatus()
+    }, 300);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timeoutId);
+    };
   }, [location.pathname])
 
   const isActive = (path) => {

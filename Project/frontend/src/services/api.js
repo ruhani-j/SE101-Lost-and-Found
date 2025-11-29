@@ -185,6 +185,13 @@ export const claimsAPI = {
   },
 }
 
+// Session cache to prevent repeated verify-session calls
+let sessionCache = {
+  data: null,
+  timestamp: 0,
+  ttl: 5000 // Cache for 5 seconds
+};
+
 /**
  * Authentication API
  */
@@ -196,6 +203,8 @@ export const authAPI = {
    * @returns {Promise} User information and session
    */
   login: async (email, password) => {
+    // Clear cache on login
+    sessionCache = { data: null, timestamp: 0, ttl: 5000 };
     const response = await api.post('/auth/login', { email, password })
     return response.data
   },
@@ -215,17 +224,36 @@ export const authAPI = {
    * @returns {Promise} Logout confirmation
    */
   logout: async () => {
+    // Clear session cache on logout
+    sessionCache = { data: null, timestamp: 0, ttl: 5000 };
     const response = await api.post('/auth/logout')
     return response.data
   },
 
   /**
-   * Verify current session
+   * Verify current session (with caching to prevent spam)
    * @returns {Promise} User information if authenticated
    */
   verifySession: async () => {
-    const response = await api.get('/auth/verify-session')
-    return response.data
+    // Check cache first
+    const now = Date.now();
+    if (sessionCache.data && (now - sessionCache.timestamp) < sessionCache.ttl) {
+      return sessionCache.data;
+    }
+
+    try {
+      const response = await api.get('/auth/verify-session')
+      // Cache successful response
+      sessionCache.data = response.data;
+      sessionCache.timestamp = now;
+      return response.data
+    } catch (error) {
+      // Cache failed response too (for 2 seconds) to prevent spam
+      sessionCache.data = { valid: false };
+      sessionCache.timestamp = now;
+      sessionCache.ttl = 2000; // Shorter TTL for failed checks
+      throw error;
+    }
   },
 
   /**
