@@ -17,6 +17,38 @@ let isScrolling = false;
 let animationFrameId = null;
 let isInitialized = false;
 let lastUpdateTime = Date.now();
+let lastScrollX = typeof window !== 'undefined' ? window.scrollX : 0;
+let lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+
+// Tuning knobs - adjust responsiveness
+const BASE_EASE = 0.45;   // Normal movement (higher = closer to mouse)
+const SCROLL_EASE = 1.0;  // During scroll (immediate snap)
+const SCROLL_RESET_DELAY = 150; // ms after scroll stops to return to smooth mode
+
+const clampToViewport = () => {
+  if (typeof window === 'undefined') return;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  mouseX = Math.max(0, Math.min(vw, mouseX));
+  mouseY = Math.max(0, Math.min(vh, mouseY));
+};
+
+// Helper to update DOM position immediately
+const updateFollowerDOM = () => {
+  if (!followerElement || !document.body.contains(followerElement)) {
+    return;
+  }
+
+  followerElement.style.left = `${followerX}px`;
+  followerElement.style.top = `${followerY}px`;
+  followerElement.style.transform = 'translate(-50%, -50%)';
+  followerElement.style.position = 'fixed';
+  followerElement.style.zIndex = '2147483647';
+  followerElement.style.opacity = '1';
+  followerElement.style.visibility = 'visible';
+  followerElement.style.display = 'block';
+  followerElement.style.pointerEvents = 'none';
+};
 
 // Initialize Cursor Follower
 export const initCustomCursor = () => {
@@ -74,6 +106,7 @@ export const initCustomCursor = () => {
 
   // Track mouse position
   document.addEventListener('mousemove', handleMouseMove, { passive: true });
+  document.addEventListener('pointermove', handlePointerMove, { passive: true });
   document.addEventListener('mousedown', handleMouseDown, { passive: true });
   document.addEventListener('mouseup', handleMouseUp, { passive: true });
 
@@ -99,16 +132,26 @@ export const initCustomCursor = () => {
 
 // Mouse move - Track position (smooth following like Cuberto)
 const handleMouseMove = (e) => {
+  updateMousePosition(e);
+};
+
+// Pointer move (covers browsers that prefer Pointer Events)
+const handlePointerMove = (e) => {
+  updateMousePosition(e);
+};
+
+const updateMousePosition = (e) => {
   mouseX = e.clientX;
   mouseY = e.clientY;
-  
-  // Debugging: Log first few mouse moves
-  if (!handleMouseMove.logged) {
-    console.log(`Mouse moved to: ${mouseX}, ${mouseY}`);
-    handleMouseMove.callCount = (handleMouseMove.callCount || 0) + 1;
-    if (handleMouseMove.callCount >= 3) {
-      handleMouseMove.logged = true;
-      console.log('Mouse tracking working correctly ✓');
+  clampToViewport();
+
+  // Debugging: Log first few pointer moves
+  if (!updateMousePosition.logged) {
+    console.log(`Pointer moved to: ${mouseX}, ${mouseY}`);
+    updateMousePosition.callCount = (updateMousePosition.callCount || 0) + 1;
+    if (updateMousePosition.callCount >= 3) {
+      updateMousePosition.logged = true;
+      console.log('Pointer tracking working correctly ✓');
     }
   }
 };
@@ -122,7 +165,7 @@ const startAnimationLoop = () => {
     
     // Smooth easing (like Cuberto)
     // Use faster easing during scroll for instant sync
-    const ease = isScrolling ? 1.0 : 0.15;
+    const ease = isScrolling ? SCROLL_EASE : BASE_EASE;
     
     // Update follower position with easing
     followerX += dx * ease;
@@ -130,27 +173,14 @@ const startAnimationLoop = () => {
 
     // Update DOM element
     if (followerElement && document.body.contains(followerElement)) {
-      // Update position with smooth following
-      followerElement.style.left = `${followerX}px`;
-      followerElement.style.top = `${followerY}px`;
-      followerElement.style.transform = 'translate(-50%, -50%)';
-      
-      // Ensure visibility and proper styling every frame
-      followerElement.style.position = 'fixed';
-      followerElement.style.zIndex = '2147483647';
-      followerElement.style.opacity = '1';
-      followerElement.style.visibility = 'visible';
-      followerElement.style.display = 'block';
-      followerElement.style.pointerEvents = 'none';
+      updateFollowerDOM();
     } else if (followerElement) {
       // Reattach if removed from DOM
       try {
         console.warn('Cursor lost from DOM - reattaching');
         document.body.appendChild(followerElement);
         // Reset position after reattaching
-        followerElement.style.left = `${followerX}px`;
-        followerElement.style.top = `${followerY}px`;
-        followerElement.style.transform = 'translate(-50%, -50%)';
+        updateFollowerDOM();
       } catch (e) {
         console.error('Failed to reattach cursor:', e);
       }
@@ -264,6 +294,7 @@ export const cleanupCustomCursor = () => {
 
   // Remove event listeners
   document.removeEventListener('mousemove', handleMouseMove);
+  document.removeEventListener('pointermove', handlePointerMove);
   document.removeEventListener('mousedown', handleMouseDown);
   document.removeEventListener('mouseup', handleMouseUp);
   document.removeEventListener('mouseover', handleMouseOver);
@@ -328,49 +359,39 @@ if (typeof window !== 'undefined') {
 
   // Prevent drift during scroll - force immediate DOM update
   let scrollTimeout;
-  
-  window.addEventListener('scroll', () => {
+  const handleScroll = () => {
     isScrolling = true;
+    
+    const deltaX = window.scrollX - lastScrollX;
+    const deltaY = window.scrollY - lastScrollY;
+    lastScrollX = window.scrollX;
+    lastScrollY = window.scrollY;
+    
+    // Shift virtual mouse position so cursor appears to move with scroll
+    if (deltaX !== 0 || deltaY !== 0) {
+      mouseX += deltaX;
+      mouseY += deltaY;
+      followerX += deltaX;
+      followerY += deltaY;
+      clampToViewport();
+    }
     
     // Force follower to current mouse position instantly
     followerX = mouseX;
     followerY = mouseY;
     
     // Immediately update DOM (don't wait for animation frame)
-    if (followerElement && document.body.contains(followerElement)) {
-      followerElement.style.left = `${followerX}px`;
-      followerElement.style.top = `${followerY}px`;
-      followerElement.style.transform = 'translate(-50%, -50%)';
-      followerElement.style.visibility = 'visible';
-      followerElement.style.opacity = '1';
-    }
+    updateFollowerDOM();
     
     // Reset scrolling flag after scroll stops
     clearTimeout(scrollTimeout);
     scrollTimeout = setTimeout(() => {
       isScrolling = false;
-    }, 150);
-  }, { passive: true });
-
-  // Same for wheel events (smooth scrolling)
-  window.addEventListener('wheel', () => {
-    isScrolling = true;
-    
-    followerX = mouseX;
-    followerY = mouseY;
-    
-    // Immediate DOM update during wheel scroll
-    if (followerElement && document.body.contains(followerElement)) {
-      followerElement.style.left = `${followerX}px`;
-      followerElement.style.top = `${followerY}px`;
-      followerElement.style.transform = 'translate(-50%, -50%)';
-      followerElement.style.visibility = 'visible';
-      followerElement.style.opacity = '1';
-    }
-    
-    clearTimeout(scrollTimeout);
-    scrollTimeout = setTimeout(() => {
-      isScrolling = false;
-    }, 150);
-  }, { passive: true });
+    }, SCROLL_RESET_DELAY);
+  };
+  
+  // Listen to scroll events at multiple levels to catch nested scroll areas
+  window.addEventListener('scroll', handleScroll, { passive: true });
+  document.addEventListener('scroll', handleScroll, { passive: true, capture: true });
+  window.addEventListener('wheel', handleScroll, { passive: true });
 }
