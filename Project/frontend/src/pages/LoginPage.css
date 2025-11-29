@@ -125,7 +125,7 @@
 }
 
 .submit-button:hover:not(:disabled) {
-  background-color: #004488;
+  background-color: #705318;
 }
 
 .submit-button:disabled {
@@ -161,7 +161,7 @@
 }
 
 .forgot-password-link a:hover {
-  color: #004488;
+  color: #705318;
 }
 
 .forgot-password-link a:hover::after {

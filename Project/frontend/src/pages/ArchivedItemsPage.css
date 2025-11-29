@@ -74,7 +74,7 @@
 }
 
 .stat-card {
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 100%);
   color: white;
   padding: 1.5rem;
   border-radius: 12px;
@@ -355,7 +355,7 @@
 .view-details-btn {
   width: 100%;
   padding: 0.75rem;
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 100%);
   color: white;
   border: none;
   border-radius: 8px;
@@ -365,7 +365,7 @@
 }
 
 .view-details-btn:hover {
-  background: linear-gradient(135deg, #004488 0%, #0055aa 100%);
+  background: linear-gradient(135deg, #705318 0%, #C7A842 100%);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
 }
@@ -437,7 +437,7 @@
 }
 
 .page-number.active {
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 100%);
   border-color: #000000;
   color: white;
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
@@ -602,7 +602,7 @@
 
 .close-modal-btn {
   padding: 0.75rem 2rem;
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 100%);
   color: white;
   border: none;
   border-radius: 10px;
@@ -612,7 +612,7 @@
 }
 
 .close-modal-btn:hover {
-  background: linear-gradient(135deg, #004488 0%, #0055aa 100%);
+  background: linear-gradient(135deg, #705318 0%, #C7A842 100%);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
 }
@@ -660,7 +660,7 @@
 
 .retry-button {
   padding: 0.75rem 2rem;
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 100%);
   color: white;
   border: none;
   border-radius: 10px;
@@ -670,7 +670,7 @@
 }
 
 .retry-button:hover {
-  background: linear-gradient(135deg, #004488 0%, #0055aa 100%);
+  background: linear-gradient(135deg, #705318 0%, #C7A842 100%);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
 }

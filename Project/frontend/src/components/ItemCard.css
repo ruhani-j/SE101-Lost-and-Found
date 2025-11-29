@@ -164,7 +164,7 @@
 }
 
 .btn-claim-item:hover {
-  background-color: #002244;
+  background-color: #1a1a1a;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
 }

@@ -81,7 +81,7 @@
 
 .status-picked-up {
   background-color: #cce5ff;
-  color: #004085;
+  color: #705318;
 }
 
 .status-unknown {
@@ -283,7 +283,7 @@
 }
 
 .btn-edit-notes:hover {
-  background-color: #002244;
+  background-color: #1a1a1a;
   transform: translateY(-1px);
 }
 

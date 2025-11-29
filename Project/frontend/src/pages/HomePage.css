@@ -407,12 +407,12 @@
 }
 
 .location-card {
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 50%, #1a1a1a 100%);
   color: white;
   padding: 3rem 2rem;
   border-radius: 20px;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 20px rgba(0, 51, 102, 0.3);
+  box-shadow: 0 4px 20px rgba(199, 168, 66, 0.3);
   animation: scaleInStagger 0.6s cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
 
@@ -458,7 +458,7 @@
    ==================== */
 
 .cta-section {
-  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 50%, #1a1a1a 100%);
   color: white;
   padding: 6rem 2rem;
   border-radius: 30px;
@@ -466,6 +466,7 @@
   text-align: center;
   position: relative;
   overflow: hidden;
+  box-shadow: 0 8px 40px rgba(199, 168, 66, 0.4);
 }
 
 .cta-section::before {
@@ -500,7 +501,9 @@
   display: flex;
   gap: 1.5rem;
   justify-content: center;
+  align-items: center;
   flex-wrap: wrap;
+  margin-top: 2rem;
 }
 
 /* ====================
