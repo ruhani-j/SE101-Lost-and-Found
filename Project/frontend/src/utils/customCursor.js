@@ -21,14 +21,18 @@ let lastUpdateTime = Date.now();
 export const initCustomCursor = () => {
   // Prevent double initialization
   if (isInitialized) {
+    console.log('Cursor already initialized');
     return;
   }
 
   // Check if device supports hover (skip for touch devices)
   const hasHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   if (!hasHover) {
+    console.log('Touch device detected - skipping custom cursor');
     return;
   }
+
+  console.log('Initializing custom cursor...');
 
   // Clean up existing follower
   cleanupCustomCursor();
@@ -36,13 +40,6 @@ export const initCustomCursor = () => {
   // Create follower element
   followerElement = document.createElement('div');
   followerElement.className = 'cursor-follower';
-  followerElement.style.cssText = `
-    position: fixed;
-    pointer-events: none;
-    z-index: 999999;
-    opacity: 1;
-    visibility: visible;
-  `;
   
   // Create text element inside follower
   textElement = document.createElement('div');
@@ -50,14 +47,29 @@ export const initCustomCursor = () => {
   textElement.textContent = '';
   followerElement.appendChild(textElement);
   
-  // Append to body and ensure it stays
-  document.body.appendChild(followerElement);
-  
-  // Initialize position at center of screen
+  // Initialize position at center of screen BEFORE appending
   mouseX = window.innerWidth / 2;
   mouseY = window.innerHeight / 2;
   followerX = mouseX;
   followerY = mouseY;
+
+  // Set initial position and style IMMEDIATELY
+  followerElement.style.cssText = `
+    position: fixed !important;
+    left: ${followerX}px !important;
+    top: ${followerY}px !important;
+    transform: translate(-50%, -50%) !important;
+    pointer-events: none !important;
+    z-index: 2147483647 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: block !important;
+  `;
+  
+  // Append to body AFTER setting position
+  document.body.appendChild(followerElement);
+  
+  console.log(`Cursor initialized at position: ${followerX}, ${followerY}`);
 
   // Track mouse position
   document.addEventListener('mousemove', handleMouseMove, { passive: true });
@@ -71,6 +83,7 @@ export const initCustomCursor = () => {
   // Ensure cursor stays in DOM
   const observer = new MutationObserver(() => {
     if (followerElement && !document.body.contains(followerElement)) {
+      console.warn('Cursor removed from DOM - re-appending');
       document.body.appendChild(followerElement);
     }
   });
@@ -80,12 +93,23 @@ export const initCustomCursor = () => {
   startAnimationLoop();
   
   isInitialized = true;
+  console.log('Custom cursor initialized successfully!');
 };
 
 // Mouse move - Track position (smooth following like Cuberto)
 const handleMouseMove = (e) => {
   mouseX = e.clientX;
   mouseY = e.clientY;
+  
+  // Debugging: Log first few mouse moves
+  if (!handleMouseMove.logged) {
+    console.log(`Mouse moved to: ${mouseX}, ${mouseY}`);
+    handleMouseMove.callCount = (handleMouseMove.callCount || 0) + 1;
+    if (handleMouseMove.callCount >= 3) {
+      handleMouseMove.logged = true;
+      console.log('Mouse tracking working correctly ✓');
+    }
+  }
 };
 
 // Smooth animation loop - Cuberto style with easing
@@ -109,7 +133,7 @@ const startAnimationLoop = () => {
       followerElement.style.top = `${followerY}px`;
       followerElement.style.transform = 'translate(-50%, -50%)';
       
-      // Ensure visibility
+      // Ensure visibility and proper styling every frame
       followerElement.style.position = 'fixed';
       followerElement.style.zIndex = '2147483647';
       followerElement.style.opacity = '1';
@@ -119,9 +143,14 @@ const startAnimationLoop = () => {
     } else if (followerElement) {
       // Reattach if removed from DOM
       try {
+        console.warn('Cursor lost from DOM - reattaching');
         document.body.appendChild(followerElement);
+        // Reset position after reattaching
+        followerElement.style.left = `${followerX}px`;
+        followerElement.style.top = `${followerY}px`;
+        followerElement.style.transform = 'translate(-50%, -50%)';
       } catch (e) {
-        console.warn('Failed to reattach cursor:', e);
+        console.error('Failed to reattach cursor:', e);
       }
     }
 
@@ -129,7 +158,8 @@ const startAnimationLoop = () => {
     animationFrameId = requestAnimationFrame(animate);
   };
 
-  // Start the loop
+  // Start the loop immediately
+  console.log('Starting cursor animation loop');
   animate();
 };
 

@@ -17,8 +17,7 @@
 /* Cursor Follower Dot - Smooth like Cuberto */
 .cursor-follower {
   position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
+  /* DO NOT set top/left here - JS controls position */
   width: 10px;
   height: 10px;
   background: #C7A842;
