@@ -76,8 +76,14 @@ const Navigation = () => {
             alt="University of Waterloo" 
             className="nav-brand-logo"
             onError={(e) => {
-              console.error('Logo failed to load from:', e.target.src);
-              e.target.style.display = 'none';
+              console.error('Logo failed to load, trying fallback');
+              // Try fallback to UW official logo
+              e.target.src = 'https://uwaterloo.ca/brand/sites/default/files/uploads/images/uw-logo-main.svg';
+              e.target.onerror = () => {
+                // If fallback also fails, show placeholder
+                console.error('Fallback logo also failed');
+                e.target.style.display = 'none';
+              };
             }}
           />
           <span className="nav-brand-text">Lost & Found</span>
