@@ -32,9 +32,11 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(135deg, 
-    #003366 0%, 
-    #004488 50%, 
-    #003366 100%
+    #000000 0%, 
+    #1a1a1a 25%,
+    #705318 50%, 
+    #1a1a1a 75%,
+    #000000 100%
   );
   animation: gradientShift 15s ease infinite;
 }
@@ -52,8 +54,8 @@
   position: absolute;
   inset: 0;
   background-image: 
-    linear-gradient(rgba(253, 181, 21, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(253, 181, 21, 0.03) 1px, transparent 1px);
+    linear-gradient(rgba(199, 168, 66, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(199, 168, 66, 0.05) 1px, transparent 1px);
   background-size: 50px 50px;
   animation: patternMove 30s linear infinite;
 }
@@ -273,9 +275,9 @@
   text-align: center;
   font-size: 3rem;
   margin-bottom: 1rem;
-  color: #003366;
+  color: #000000;
   font-weight: 800;
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #705318 0%, #C7A842 50%, #E8D066 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -362,7 +364,7 @@
 }
 
 .feature-card h3 {
-  color: #003366;
+  color: #000000;
   margin-bottom: 1rem;
   font-size: 1.75rem;
   font-weight: 700;
@@ -405,7 +407,7 @@
 }
 
 .location-card {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
   padding: 3rem 2rem;
   border-radius: 20px;
@@ -456,7 +458,7 @@
    ==================== */
 
 .cta-section {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
   padding: 6rem 2rem;
   border-radius: 30px;

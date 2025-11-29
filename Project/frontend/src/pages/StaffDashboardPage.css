@@ -15,7 +15,7 @@
 }
 
 .dashboard-header h1 {
-  color: #003366;
+  color: #000000;
   font-size: 2.5rem;
   margin-bottom: 0.5rem;
 }
@@ -28,7 +28,7 @@
 
 /* Claims Management Banner */
 .claims-management-banner {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   border-radius: 12px;
   padding: 2rem;
   margin-bottom: 2rem;
@@ -73,7 +73,7 @@
 .banner-button {
   padding: 0.875rem 2rem;
   background: white;
-  color: #003366;
+  color: #000000;
   text-decoration: none;
   border-radius: 8px;
   font-weight: 700;
@@ -212,7 +212,7 @@
 }
 
 .add-item-section h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.5rem;
   margin-bottom: 0.5rem;
 }
@@ -230,7 +230,7 @@
 }
 
 .items-section h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -258,7 +258,7 @@
   width: 50px;
   height: 50px;
   border: 4px solid #f3f3f3;
-  border-top: 4px solid #003366;
+  border-top: 4px solid #000000;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 1rem;
@@ -318,7 +318,7 @@
 }
 
 .form-section h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -358,7 +358,7 @@
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #000000;
 }
 
 .form-group input.error,
@@ -409,7 +409,7 @@
 }
 
 .submit-button {
-  background-color: #003366;
+  background-color: #000000;
   color: white;
   flex: 1;
 }
@@ -447,7 +447,7 @@
   width: 40px;
   height: 40px;
   border: 4px solid #f3f3f3;
-  border-top: 4px solid #003366;
+  border-top: 4px solid #000000;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 1rem;
@@ -535,7 +535,7 @@
 }
 
 .claims-card {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #705318 50%, #000000 100%);
 }
 
 .claims-card::before {
@@ -628,7 +628,7 @@
 }
 
 .claims-card .card-button {
-  color: #003366;
+  color: #705318;
 }
 
 .archived-card .card-button {

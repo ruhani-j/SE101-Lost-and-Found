@@ -50,7 +50,7 @@
 
 .search-input:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #000000;
   box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
 }
 
@@ -91,15 +91,15 @@
 
 .toggle-filters-btn:hover {
   background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
-  border-color: #003366;
-  color: #003366;
+  border-color: #000000;
+  color: #000000;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 51, 102, 0.15);
 }
 
 .toggle-filters-btn.active {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
-  border-color: #003366;
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  border-color: #000000;
   color: white;
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
 }
@@ -184,7 +184,7 @@
 
 .filter-select:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #000000;
   box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
 }
 

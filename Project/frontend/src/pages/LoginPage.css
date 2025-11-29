@@ -20,7 +20,7 @@
 }
 
 .login-container h1 {
-  color: #003366;
+  color: #000000;
   font-size: 2rem;
   margin-bottom: 0.5rem;
   text-align: center;
@@ -61,7 +61,7 @@
 
 .form-group input:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #C7A842;
 }
 
 .form-group input:disabled {
@@ -95,7 +95,7 @@
 }
 
 .password-toggle:hover:not(:disabled) {
-  color: #003366;
+  color: #705318;
 }
 
 .password-toggle:disabled {
@@ -114,7 +114,7 @@
 .submit-button {
   width: 100%;
   padding: 0.75rem;
-  background-color: #003366;
+  background: linear-gradient(135deg, #705318 0%, #C7A842 100%);
   color: white;
   border: none;
   border-radius: 6px;
@@ -139,7 +139,7 @@
 }
 
 .forgot-password-link a {
-  color: #003366;
+  color: #705318;
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 500;
@@ -155,7 +155,7 @@
   height: 2px;
   bottom: -2px;
   left: 50%;
-  background: #003366;
+  background: linear-gradient(90deg, #E8D066 0%, #C7A842 100%);
   transition: all 0.3s ease;
   transform: translateX(-50%);
 }
@@ -180,9 +180,9 @@
 .login-info {
   margin-bottom: 1.5rem;
   padding: 1rem;
-  background-color: #e7f3ff;
+  background-color: #fef9e7;
   border-radius: 6px;
-  border-left: 4px solid #003366;
+  border-left: 4px solid #C7A842;
 }
 
 .info-text {
@@ -204,7 +204,7 @@
 }
 
 .signup-link a {
-  color: #003366;
+  color: #705318;
   text-decoration: none;
   font-weight: 600;
 }

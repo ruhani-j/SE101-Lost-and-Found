@@ -20,12 +20,12 @@
   --uwaterloo-white: #FFFFFF;
   
   /* Secondary Colors */
-  --primary-blue: #003366;
-  --primary-blue-light: #004488;
+  --primary-black: #000000;
+  --primary-dark-gray: #1a1a1a;
   --success-green: #28a745;
   --warning-yellow: #C7A842;
   --danger-red: #DC3545;
-  --info-blue: #17a2b8;
+  --info-gold: #C7A842;
   
   /* Background & Text */
   --bg-primary: #f5f7fa;

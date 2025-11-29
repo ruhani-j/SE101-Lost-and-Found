@@ -27,7 +27,7 @@
 }
 
 .results-info strong {
-  color: #003366;
+  color: #000000;
   font-weight: 700;
 }
 
@@ -45,7 +45,7 @@
   background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
   border: 2px solid #e2e8f0;
   border-radius: 10px;
-  color: #003366;
+  color: #000000;
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
@@ -55,7 +55,7 @@
 
 .page-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border-color: #003366;
+  border-color: #000000;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 51, 102, 0.15);
 }
@@ -98,15 +98,15 @@
 
 .page-number:hover {
   background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border-color: #003366;
-  color: #003366;
+  border-color: #000000;
+  color: #000000;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 51, 102, 0.15);
 }
 
 .page-number.active {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
-  border-color: #003366;
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  border-color: #000000;
   color: white;
   cursor: default;
   box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);

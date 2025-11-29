@@ -21,7 +21,7 @@
 }
 
 .header-content h1 {
-  color: #003366;
+  color: #000000;
   font-size: 2.5rem;
   margin-bottom: 0.5rem;
   display: flex;
@@ -37,7 +37,7 @@
 
 .refresh-button {
   padding: 0.875rem 1.5rem;
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
   border: none;
   border-radius: 10px;
@@ -99,7 +99,7 @@
 }
 
 .stat-card.primary {
-  border-left-color: #003366;
+  border-left-color: #000000;
 }
 
 .stat-card.success {
@@ -126,7 +126,7 @@
 .stat-number {
   font-size: 2.5rem;
   font-weight: 700;
-  color: #003366;
+  color: #000000;
   margin-bottom: 0.25rem;
 }
 
@@ -163,7 +163,7 @@
 }
 
 .section-header h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.75rem;
   margin: 0;
 }
@@ -188,12 +188,12 @@
 
 .chart-tab:hover {
   background: #e9ecef;
-  color: #003366;
+  color: #000000;
 }
 
 .chart-tab.active {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
-  border-color: #003366;
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
+  border-color: #000000;
   color: white;
   box-shadow: 0 2px 8px rgba(0, 51, 102, 0.3);
 }
@@ -207,7 +207,7 @@
 }
 
 .chart-wrapper h3 {
-  color: #003366;
+  color: #000000;
   font-size: 1.25rem;
   margin-bottom: 1.5rem;
   text-align: center;
@@ -221,7 +221,7 @@
 
 .recharts-default-tooltip {
   background: white !important;
-  border: 2px solid #003366 !important;
+  border: 2px solid #000000 !important;
   border-radius: 8px !important;
   padding: 0.75rem !important;
 }
@@ -247,7 +247,7 @@
 }
 
 .breakdown-card h3 {
-  color: #003366;
+  color: #000000;
   font-size: 1.35rem;
   margin-bottom: 1.5rem;
 }
@@ -295,7 +295,7 @@
 
 .breakdown-item.unclaimed {
   background: #e7f3ff;
-  border-left-color: #003366;
+  border-left-color: #000000;
 }
 
 .breakdown-item.claimed {
@@ -312,7 +312,7 @@
 .breakdown-value {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #003366;
+  color: #000000;
 }
 
 /* Activity Section */
@@ -325,7 +325,7 @@
 }
 
 .activity-section h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.75rem;
   margin-bottom: 1.5rem;
 }
@@ -344,7 +344,7 @@
   border-radius: 10px;
   background: #f8f9fa;
   transition: all 0.2s;
-  border-left: 3px solid #003366;
+  border-left: 3px solid #000000;
 }
 
 .activity-item:hover {
@@ -400,7 +400,7 @@
   width: 50px;
   height: 50px;
   border: 4px solid #f3f3f3;
-  border-top: 4px solid #003366;
+  border-top: 4px solid #000000;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 1rem;
@@ -424,7 +424,7 @@
 
 .retry-button {
   padding: 0.75rem 2rem;
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
   border: none;
   border-radius: 10px;
@@ -445,7 +445,7 @@
 }
 
 .empty-state h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.5rem;
   margin-bottom: 0.5rem;
 }

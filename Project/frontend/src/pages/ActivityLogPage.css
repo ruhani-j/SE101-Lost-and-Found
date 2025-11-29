@@ -25,7 +25,7 @@
 }
 
 .page-header h1 {
-  color: #003366;
+  color: #000000;
   font-size: 2.5rem;
   margin-bottom: 0.5rem;
 }
@@ -98,7 +98,7 @@
 .filter-group select:focus,
 .filter-group input:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #000000;
   box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
 }
 
@@ -142,7 +142,7 @@
 }
 
 .activity-table thead {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
 }
 
@@ -242,7 +242,7 @@
 }
 
 .role-badge.staff {
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
 }
 
@@ -276,7 +276,7 @@
 
 .page-btn {
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  background: linear-gradient(135deg, #000000 0%, #004488 100%);
   color: white;
   border: none;
   border-radius: 8px;
@@ -320,7 +320,7 @@
   width: 50px;
   height: 50px;
   border: 4px solid #f3f3f3;
-  border-top: 4px solid #003366;
+  border-top: 4px solid #000000;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 1rem;
@@ -348,7 +348,7 @@
 }
 
 .empty-state h2 {
-  color: #003366;
+  color: #000000;
   font-size: 1.5rem;
   margin-bottom: 0.5rem;
 }

@@ -62,7 +62,7 @@
 
 .modal-header h2 {
   margin: 0;
-  color: #003366;
+  color: #000000;
   font-size: 1.5rem;
 }
 
@@ -102,7 +102,7 @@
 .claim-item-info h3,
 .claim-user-info h3 {
   margin: 0 0 1rem 0;
-  color: #003366;
+  color: #000000;
   font-size: 1.1rem;
 }
 
@@ -164,7 +164,7 @@
 .form-group input:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #000000;
 }
 
 .form-group textarea {
@@ -238,7 +238,7 @@
 }
 
 .btn-primary {
-  background-color: #003366;
+  background-color: #000000;
   color: white;
 }
 

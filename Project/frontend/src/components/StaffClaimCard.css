@@ -45,7 +45,7 @@
 
 .claim-id {
   font-weight: 700;
-  color: #003366;
+  color: #000000;
   font-size: 1.125rem;
 }
 
@@ -114,7 +114,7 @@
 .expand-button {
   background: none;
   border: none;
-  color: #003366;
+  color: #000000;
   font-size: 1.25rem;
   cursor: pointer;
   padding: 0.5rem;
@@ -155,7 +155,7 @@
 }
 
 .info-section h4 {
-  color: #003366;
+  color: #000000;
   font-size: 1rem;
   margin: 0 0 1rem 0;
   display: flex;
@@ -190,7 +190,7 @@
 }
 
 .info-row .value.highlight {
-  color: #003366;
+  color: #000000;
   font-weight: 700;
   font-size: 1.1rem;
 }
@@ -200,7 +200,7 @@
   background-color: #f8f9fa;
   padding: 1rem;
   border-radius: 8px;
-  border-left: 4px solid #003366;
+  border-left: 4px solid #000000;
   color: #555;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -227,7 +227,7 @@
 
 .notes-textarea:focus {
   outline: none;
-  border-color: #003366;
+  border-color: #000000;
 }
 
 .notes-textarea:disabled {
@@ -272,7 +272,7 @@
 .btn-edit-notes {
   align-self: flex-end;
   padding: 0.5rem 1rem;
-  background-color: #003366;
+  background-color: #000000;
   color: white;
   border: none;
   border-radius: 6px;

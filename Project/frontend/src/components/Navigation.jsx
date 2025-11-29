@@ -75,6 +75,10 @@ const Navigation = () => {
             src="/assets/images/logos/logo.png" 
             alt="University of Waterloo" 
             className="nav-brand-logo"
+            onError={(e) => {
+              console.error('Logo failed to load from:', e.target.src);
+              e.target.style.display = 'none';
+            }}
           />
           <span className="nav-brand-text">Lost & Found</span>
         </Link>
