@@ -87,10 +87,14 @@ function StaffDashboardPage() {
   const fetchItems = async () => {
     try {
       setItemsLoading(true)
-      const data = await itemsAPI.getAllItems()
-      setItems(data.items || [])
+      // Use getItems with no filters to get all items
+      const data = await itemsAPI.getItems('')
+      // Ensure we always have an array
+      const fetchedItems = Array.isArray(data.items) ? data.items : []
+      setItems(fetchedItems)
     } catch (err) {
       console.error('Error fetching items:', err)
+      setItems([]) // Clear items on error
     } finally {
       setItemsLoading(false)
     }

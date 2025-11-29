@@ -97,7 +97,9 @@ function StudentDashboardPage() {
       const queryString = params.toString()
       const data = await itemsAPI.getItems(queryString)
       
-      setItems(data.items || [])
+      // Ensure we always have an array
+      const fetchedItems = Array.isArray(data.items) ? data.items : []
+      setItems(fetchedItems)
       setTotalCount(data.total_count || 0)
       setTotalPages(data.total_pages || 0)
       setPageSize(data.page_size || 12)
@@ -107,11 +109,12 @@ function StudentDashboardPage() {
         navigate('/login')
       } else {
         setError('Failed to load items. Please try again later.')
+        setItems([]) // Clear items on error
       }
     } finally {
       setLoading(false)
     }
-  }, [isAuthenticated, user, filters, currentPage, navigate])
+  }, [isAuthenticated, user, filters.search, filters.category, filters.location, filters.status, filters.sort, currentPage, navigate])
 
   // Reset to page 1 when filters change (but not on initial mount)
   useEffect(() => {

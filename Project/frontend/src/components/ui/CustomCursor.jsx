@@ -12,8 +12,8 @@ export function CustomCursor({
   const dotRef = useRef(null)
   const filterRef = useRef(null)
 
-  const [position, setPosition] = useState({ x: 0, y: 0 })
-  const [isVisible, setIsVisible] = useState(false)
+  const [position, setPosition] = useState({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+  const [isVisible, setIsVisible] = useState(true)
   const [isHovering, setIsHovering] = useState(false)
   const [fading, setFading] = useState(false)
 
@@ -45,7 +45,7 @@ export function CustomCursor({
       state.distanceY = state.previousPointerY - state.pointerY
       state.distance = Math.sqrt(state.distanceY ** 2 + state.distanceX ** 2)
 
-      setPosition({ x: event.pageX, y: event.pageY })
+      setPosition({ x: event.clientX, y: event.clientY })
 
       const target = event.target
       const isInteractive =
@@ -53,10 +53,10 @@ export function CustomCursor({
         target.tagName === "BUTTON" ||
         target.onclick !== null ||
         target.classList.contains("cursor-hover") ||
-        target.getAttribute('role') === 'button'
+        target.getAttribute('role') === 'button' ||
+        target.closest('button') !== null ||
+        target.closest('a') !== null
       setIsHovering(isInteractive)
-
-      if (!isVisible) setIsVisible(true)
     }
 
     const handleMouseLeave = () => {
@@ -135,8 +135,9 @@ export function CustomCursor({
     pointerEvents: "none",
     userSelect: "none",
     opacity: isVisible ? 1 : 0,
-    transition: "250ms, transform 100ms",
+    transition: "opacity 250ms ease, transform 100ms ease",
     transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
+    willChange: "transform",
   })
 
   const renderCircleAndDot = () => {
