@@ -501,3 +501,139 @@
   }
 }
 
+/* Quick Links Grid (Sprint 4: Archived Items) */
+.quick-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.quick-link-card {
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.quick-link-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  transition: height 0.3s;
+}
+
+.claims-card {
+  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+}
+
+.claims-card::before {
+  background: linear-gradient(90deg, #ffd700, #ffed4e);
+}
+
+.archived-card {
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+}
+
+.archived-card::before {
+  background: linear-gradient(90deg, #90ee90, #98fb98);
+}
+
+.quick-link-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.quick-link-card:hover::before {
+  height: 6px;
+}
+
+.card-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.card-icon {
+  font-size: 3rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.card-text {
+  flex: 1;
+  color: white;
+}
+
+.card-text h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.35rem;
+  color: white;
+  font-weight: 700;
+}
+
+.card-text p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+}
+
+.card-button {
+  padding: 0.875rem 2rem;
+  background: white;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.claims-card .card-button {
+  color: #003366;
+}
+
+.archived-card .card-button {
+  color: #28a745;
+}
+
+.card-button:hover {
+  background: #f0f8ff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 1024px) {
+  .quick-links-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .quick-link-card {
+    padding: 1.5rem;
+  }
+
+  .card-content {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .card-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+

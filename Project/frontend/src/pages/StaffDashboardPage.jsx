@@ -280,17 +280,34 @@ function StaffDashboardPage() {
         </p>
       </div>
 
-      {/* Claims Management Link */}
-      <div className="claims-management-banner">
-        <div className="banner-content">
-          <div className="banner-icon">📋</div>
-          <div className="banner-text">
-            <h3>Manage Student Claims</h3>
-            <p>Review and process claims submitted by students</p>
+      {/* Quick Links Section */}
+      <div className="quick-links-grid">
+        {/* Claims Management Link */}
+        <div className="quick-link-card claims-card">
+          <div className="card-content">
+            <div className="card-icon">📋</div>
+            <div className="card-text">
+              <h3>Manage Student Claims</h3>
+              <p>Review and process claims submitted by students</p>
+            </div>
+            <Link to="/staff/claims" className="card-button">
+              View Claims →
+            </Link>
           </div>
-          <Link to="/staff/claims" className="banner-button">
-            View Claims →
-          </Link>
+        </div>
+
+        {/* Archived Items Link */}
+        <div className="quick-link-card archived-card">
+          <div className="card-content">
+            <div className="card-icon">📦</div>
+            <div className="card-text">
+              <h3>Archived Items</h3>
+              <p>View picked-up items and pickup history</p>
+            </div>
+            <Link to="/staff/archived" className="card-button">
+              View Archive →
+            </Link>
+          </div>
         </div>
       </div>
       
