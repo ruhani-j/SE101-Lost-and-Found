@@ -256,7 +256,7 @@ function StaffDashboardPage() {
         const response = await itemsAPI.updateItem(editingItem.item_id, itemData)
         console.log('💾 [UPDATE] Response:', response)
         
-        toast.success(`✅ "${itemData.name}" updated successfully!`)
+        toast.success('Item updated successfully!')
         setEditingItem(null)
       } else {
         // Create new item
@@ -266,7 +266,7 @@ function StaffDashboardPage() {
         const response = await itemsAPI.createItem(itemData)
         console.log('✨ [CREATE] Response:', response)
         
-        toast.success(`✅ "${itemData.name}" created successfully!`)
+        toast.success('Item created successfully!')
       }
       
       setSuccess(true)
