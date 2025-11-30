@@ -234,7 +234,7 @@
 }
 
 .add-item-section h2 {
-  color: #000000;
+  color: #000000 !important;
   font-size: 1.75rem;
   margin-bottom: 0.75rem;
   font-weight: 800;
@@ -264,7 +264,7 @@
 }
 
 .items-section h2 {
-  color: #000000;
+  color: #000000 !important;
   font-size: 2rem;
   margin-bottom: 1.5rem;
   font-weight: 900;
@@ -577,7 +577,7 @@
 }
 
 .form-section h2 {
-  color: #000000;
+  color: #000000 !important;
   font-size: 1.5rem;
   margin-bottom: 1.5rem;
 }

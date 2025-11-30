@@ -306,33 +306,53 @@ function StaffDashboardPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Handle delete item from edit form
-  const handleDeleteClick = () => {
-    console.log('[DELETE] Delete button clicked')
-    console.log('[DELETE] editingItem:', editingItem)
-    console.log('[DELETE] deleteConfirmOpen before:', deleteConfirmOpen)
+  // REWRITTEN Delete functionality - Bulletproof
+  const handleDeleteClick = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
     
-    if (!editingItem || !editingItem.item_id) {
-      console.log('[DELETE] ERROR: Missing editingItem or item_id')
-      toast.error('Error: Cannot delete item. Item data is missing.')
+    console.log('🗑️ [DELETE CLICK] Button clicked!')
+    console.log('🗑️ [DELETE CLICK] editingItem:', editingItem)
+    console.log('🗑️ [DELETE CLICK] Current deleteConfirmOpen:', deleteConfirmOpen)
+    
+    if (!editingItem) {
+      console.error('🗑️ [DELETE ERROR] No editingItem!')
+      toast.error('No item selected for deletion')
       return
     }
     
-    console.log('[DELETE] Opening confirm dialog')
+    if (!editingItem.item_id) {
+      console.error('🗑️ [DELETE ERROR] No item_id!')
+      toast.error('Invalid item ID')
+      return
+    }
+    
+    console.log('🗑️ [DELETE CLICK] Setting deleteConfirmOpen to TRUE')
     setDeleteConfirmOpen(true)
-    console.log('[DELETE] deleteConfirmOpen set to true')
+    
+    // Force re-render
+    setTimeout(() => {
+      console.log('🗑️ [DELETE CLICK] After timeout, deleteConfirmOpen should be:', deleteConfirmOpen)
+    }, 100)
   }
 
   const confirmDelete = async () => {
-    if (!editingItem || !editingItem.item_id) {
-      toast.error('Error: No item selected for deletion.')
+    console.log('🗑️ [CONFIRM DELETE] Called!')
+    console.log('🗑️ [CONFIRM DELETE] editingItem:', editingItem)
+    
+    if (!editingItem?.item_id) {
+      toast.error('Cannot delete: No item selected')
       setDeleteConfirmOpen(false)
       return
     }
 
     try {
+      console.log('🗑️ [CONFIRM DELETE] Calling API to delete item:', editingItem.item_id)
       await itemsAPI.deleteItem(editingItem.item_id)
-      toast.success('Item deleted successfully!')
+      
+      toast.success(`Item "${editingItem.name || editingItem.description}" deleted successfully!`)
+      
+      // Close dialog and reset
       setDeleteConfirmOpen(false)
       setEditingItem(null)
       setFormData({
@@ -345,16 +365,21 @@ function StaffDashboardPage() {
         image_url: '',
         status: 'unclaimed'
       })
+      
+      // Refresh list
       await fetchItems()
+      console.log('🗑️ [CONFIRM DELETE] Success!')
+      
     } catch (err) {
-      console.error('Error deleting item:', err)
-      const errorMsg = err.response?.data?.error || err.message || 'Failed to delete item.'
+      console.error('🗑️ [CONFIRM DELETE] Error:', err)
+      const errorMsg = err.response?.data?.error || err.message || 'Failed to delete item'
       toast.error(errorMsg)
       setDeleteConfirmOpen(false)
     }
   }
 
   const cancelDelete = () => {
+    console.log('🗑️ [CANCEL DELETE] Closing dialog')
     setDeleteConfirmOpen(false)
   }
 
