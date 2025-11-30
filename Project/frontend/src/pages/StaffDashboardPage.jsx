@@ -14,6 +14,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
 import ConfirmDialog from '../components/ConfirmDialog'
+import WelcomeBanner from '../components/WelcomeBanner'
 import toast from 'react-hot-toast'
 import './StaffDashboardPage.css'
 import './StaffDashboardTableStyles.css'
@@ -52,6 +53,11 @@ function StaffDashboardPage() {
   const [imageOption, setImageOption] = useState('url') // 'url' or 'upload'
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
+
+  // Location Found states
+  const [locationOption, setLocationOption] = useState('SLC') // 'SLC', 'PAC', 'CIF', or 'other'
+  const [customLocations, setCustomLocations] = useState([]) // User-defined locations
+  const [showLocationInput, setShowLocationInput] = useState(false)
 
   // Check authentication and staff role on mount
   // Fetch items for display
@@ -361,10 +367,13 @@ function StaffDashboardPage() {
 
   return (
     <div className="staff-dashboard-page">
+      {/* Welcome Banner */}
+      <WelcomeBanner user={user} role="staff" />
+      
       <div className="dashboard-header">
         <h1>Staff Dashboard</h1>
         <p className="welcome-message">
-          Welcome, {user?.name || 'Staff'}! Manage lost-and-found items below.
+          Manage lost-and-found items, process claims, and track analytics.
         </p>
       </div>
 
@@ -629,19 +638,148 @@ function StaffDashboardPage() {
             )}
           </div>
 
-          <div className="form-group">
+          <div className="form-group location-found-group">
             <label htmlFor="found_by_desk">
-              Found By Desk <span className="required">*</span>
+              Location Found <span className="required">*</span>
             </label>
-            <input
-              type="text"
-              id="found_by_desk"
-              name="found_by_desk"
-              value={formData.found_by_desk}
-              onChange={handleChange}
-              placeholder="e.g., SLC, PAC, CIF"
-              className={validationErrors.found_by_desk ? 'error' : ''}
-            />
+            <p className="field-hint">Select where the item was found</p>
+            
+            <div className="location-options">
+              <button
+                type="button"
+                className={`location-btn ${formData.found_by_desk === 'SLC' ? 'active' : ''}`}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, found_by_desk: 'SLC' }))
+                  setShowLocationInput(false)
+                  if (validationErrors.found_by_desk) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.found_by_desk
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="location-icon">🏢</span>
+                <span className="location-name">SLC</span>
+              </button>
+              
+              <button
+                type="button"
+                className={`location-btn ${formData.found_by_desk === 'PAC' ? 'active' : ''}`}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, found_by_desk: 'PAC' }))
+                  setShowLocationInput(false)
+                  if (validationErrors.found_by_desk) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.found_by_desk
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="location-icon">🏃</span>
+                <span className="location-name">PAC</span>
+              </button>
+              
+              <button
+                type="button"
+                className={`location-btn ${formData.found_by_desk === 'CIF' ? 'active' : ''}`}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, found_by_desk: 'CIF' }))
+                  setShowLocationInput(false)
+                  if (validationErrors.found_by_desk) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.found_by_desk
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="location-icon">🎯</span>
+                <span className="location-name">CIF</span>
+              </button>
+              
+              <button
+                type="button"
+                className={`location-btn ${showLocationInput || (formData.found_by_desk && !['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) ? 'active' : ''}`}
+                onClick={() => {
+                  setShowLocationInput(true)
+                }}
+              >
+                <span className="location-icon">➕</span>
+                <span className="location-name">Other</span>
+              </button>
+            </div>
+            
+            {(showLocationInput || (formData.found_by_desk && !['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk))) && (
+              <div className="custom-location-input">
+                <input
+                  type="text"
+                  id="found_by_desk"
+                  name="found_by_desk"
+                  value={formData.found_by_desk}
+                  onChange={(e) => {
+                    handleChange(e)
+                    // Add to custom locations if it's a new one
+                    const value = e.target.value.trim()
+                    if (value && !['SLC', 'PAC', 'CIF'].includes(value) && !customLocations.includes(value)) {
+                      setCustomLocations(prev => [...prev, value])
+                    }
+                  }}
+                  placeholder="Enter custom location..."
+                  className={validationErrors.found_by_desk ? 'error' : ''}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="close-location-input"
+                  onClick={() => {
+                    setShowLocationInput(false)
+                    setFormData(prev => ({ ...prev, found_by_desk: 'SLC' }))
+                  }}
+                  title="Cancel custom location"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+            
+            {customLocations.length > 0 && !showLocationInput && (
+              <div className="custom-locations-list">
+                <p className="custom-locations-title">Recent Custom Locations:</p>
+                <div className="custom-locations">
+                  {customLocations.map((loc, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className={`custom-location-chip ${formData.found_by_desk === loc ? 'active' : ''}`}
+                      onClick={() => {
+                        setFormData(prev => ({ ...prev, found_by_desk: loc }))
+                        setShowLocationInput(false)
+                      }}
+                    >
+                      {loc}
+                      <span 
+                        className="remove-location"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setCustomLocations(prev => prev.filter((_, i) => i !== index))
+                          if (formData.found_by_desk === loc) {
+                            setFormData(prev => ({ ...prev, found_by_desk: 'SLC' }))
+                          }
+                        }}
+                      >
+                        ✕
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            
             {validationErrors.found_by_desk && (
               <span className="field-error">{validationErrors.found_by_desk}</span>
             )}

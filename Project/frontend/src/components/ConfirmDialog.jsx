@@ -95,7 +95,8 @@ function ConfirmDialog({
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 999999,
-        padding: '20px'
+        padding: '40px 20px',
+        overflowY: 'auto'
       }}
     >
       <div 
@@ -103,29 +104,33 @@ function ConfirmDialog({
         onClick={handleDialogClick}
         style={{
           backgroundColor: '#ffffff',
-          borderRadius: '8px',
+          borderRadius: '12px',
           padding: '0',
-          maxWidth: '500px',
-          width: '100%',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+          maxWidth: '600px',
+          width: '90%',
+          boxShadow: '0 25px 80px rgba(0,0,0,0.4)',
           zIndex: 1000000,
-          position: 'relative'
+          position: 'relative',
+          animation: 'slideInCenter 0.3s ease-out',
+          margin: 'auto'
         }}
       >
         {/* Header */}
         <div style={{
-          padding: '20px 24px',
+          padding: '28px 32px',
           borderBottom: '1px solid #e5e7eb',
           backgroundColor: type === 'danger' ? '#fef2f2' : '#f9fafb',
           display: 'flex',
           alignItems: 'center',
-          gap: '12px'
+          gap: '16px',
+          borderTopLeftRadius: '12px',
+          borderTopRightRadius: '12px'
         }}>
-          <span style={{ fontSize: '24px' }}>🗑️</span>
+          <span style={{ fontSize: '32px' }}>🗑️</span>
           <h3 style={{ 
             margin: 0, 
-            fontSize: '18px', 
-            fontWeight: 600, 
+            fontSize: '22px', 
+            fontWeight: 700, 
             color: '#111827' 
           }}>
             {title}
@@ -134,39 +139,48 @@ function ConfirmDialog({
         
         {/* Content */}
         <div style={{
-          padding: '24px',
+          padding: '32px',
           color: '#374151',
-          fontSize: '16px',
-          lineHeight: '1.5'
+          fontSize: '17px',
+          lineHeight: '1.6'
         }}>
           <p style={{ margin: 0 }}>{message}</p>
         </div>
         
         {/* Actions */}
         <div style={{
-          padding: '16px 24px',
+          padding: '24px 32px',
           display: 'flex',
           justifyContent: 'flex-end',
-          gap: '12px',
+          gap: '16px',
           borderTop: '1px solid #e5e7eb',
-          backgroundColor: '#f9fafb'
+          backgroundColor: '#f9fafb',
+          borderBottomLeftRadius: '12px',
+          borderBottomRightRadius: '12px'
         }}>
           <button 
             type="button"
             onClick={handleCancel}
             style={{
-              padding: '10px 20px',
-              borderRadius: '6px',
-              border: '1px solid #d1d5db',
+              padding: '14px 28px',
+              borderRadius: '8px',
+              border: '2px solid #d1d5db',
               backgroundColor: '#ffffff',
               color: '#374151',
-              fontSize: '14px',
+              fontSize: '16px',
               fontWeight: 600,
               cursor: 'pointer',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s',
+              minWidth: '120px'
             }}
-            onMouseOver={(e) => e.target.style.backgroundColor = '#f3f4f6'}
-            onMouseOut={(e) => e.target.style.backgroundColor = '#ffffff'}
+            onMouseOver={(e) => {
+              e.target.style.backgroundColor = '#f3f4f6'
+              e.target.style.borderColor = '#9ca3af'
+            }}
+            onMouseOut={(e) => {
+              e.target.style.backgroundColor = '#ffffff'
+              e.target.style.borderColor = '#d1d5db'
+            }}
           >
             {cancelText}
           </button>
@@ -174,18 +188,26 @@ function ConfirmDialog({
             type="button"
             onClick={handleConfirm}
             style={{
-              padding: '10px 20px',
-              borderRadius: '6px',
+              padding: '14px 28px',
+              borderRadius: '8px',
               border: 'none',
               backgroundColor: '#dc2626',
               color: '#ffffff',
-              fontSize: '14px',
-              fontWeight: 600,
+              fontSize: '16px',
+              fontWeight: 700,
               cursor: 'pointer',
-              transition: 'all 0.2s'
+              transition: 'all 0.2s',
+              minWidth: '120px',
+              boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)'
             }}
-            onMouseOver={(e) => e.target.style.backgroundColor = '#b91c1c'}
-            onMouseOut={(e) => e.target.style.backgroundColor = '#dc2626'}
+            onMouseOver={(e) => {
+              e.target.style.backgroundColor = '#b91c1c'
+              e.target.style.transform = 'scale(1.02)'
+            }}
+            onMouseOut={(e) => {
+              e.target.style.backgroundColor = '#dc2626'
+              e.target.style.transform = 'scale(1)'
+            }}
           >
             {confirmText}
           </button>

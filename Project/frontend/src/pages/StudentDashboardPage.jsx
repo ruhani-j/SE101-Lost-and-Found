@@ -17,6 +17,7 @@ import ItemCard from '../components/ItemCard'
 import SearchFilters from '../components/SearchFilters'
 import Pagination from '../components/Pagination'
 import { ItemGridSkeleton } from '../components/ui/SkeletonLoader'
+import WelcomeBanner from '../components/WelcomeBanner'
 import './StudentDashboardPage.css'
 
 function StudentDashboardPage() {
@@ -151,10 +152,13 @@ function StudentDashboardPage() {
 
   return (
     <div className="student-dashboard-page">
+      {/* Welcome Banner */}
+      <WelcomeBanner user={user} role="student" />
+      
       <div className="dashboard-header">
         <h1>Student Dashboard</h1>
         <p className="welcome-message">
-          Welcome, {user.name}! Browse and search for lost items below.
+          Browse and search for lost items across campus.
         </p>
       </div>
 
