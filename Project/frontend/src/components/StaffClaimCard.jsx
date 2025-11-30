@@ -10,6 +10,7 @@
  */
 
 import React, { useState } from 'react'
+import { toast } from 'react-toastify'
 import { claimsAPI } from '../services/api'
 import ConfirmDialog from './ConfirmDialog'
 import './StaffClaimCard.css'
