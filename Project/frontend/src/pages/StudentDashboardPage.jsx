@@ -14,6 +14,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { itemsAPI, authAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
+import ItemDetailModal from '../components/ItemDetailModal'
+import ClaimModal from '../components/ClaimModal'
 import SearchFilters from '../components/SearchFilters'
 import Pagination from '../components/Pagination'
 import { ItemGridSkeleton } from '../components/ui/SkeletonLoader'
@@ -37,6 +39,9 @@ function StudentDashboardPage() {
     status: '',
     sort: 'recent'
   })
+  const [selectedItem, setSelectedItem] = useState(null)
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
+  const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
   const navigate = useNavigate()
 
   // Check authentication on mount
@@ -217,6 +222,10 @@ function StudentDashboardPage() {
                 item={item}
                 showClaimButton={true}
                 onClaimSuccess={fetchItems}
+                onViewDetails={(item) => {
+                  setSelectedItem(item)
+                  setIsDetailModalOpen(true)
+                }}
               />
             ))}
           </div>
@@ -232,6 +241,39 @@ function StudentDashboardPage() {
             />
           )}
         </>
+      )}
+
+      {/* Item Detail Modal */}
+      <ItemDetailModal
+        item={selectedItem}
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false)
+          setSelectedItem(null)
+        }}
+        onClaim={(item) => {
+          setIsDetailModalOpen(false)
+          setSelectedItem(item)
+          setIsClaimModalOpen(true)
+        }}
+        showClaimButton={true}
+      />
+
+      {/* Claim Modal */}
+      {selectedItem && (
+        <ClaimModal
+          item={selectedItem}
+          isOpen={isClaimModalOpen}
+          onClose={() => {
+            setIsClaimModalOpen(false)
+            setSelectedItem(null)
+          }}
+          onClaimSuccess={() => {
+            setIsClaimModalOpen(false)
+            setSelectedItem(null)
+            fetchItems()
+          }}
+        />
       )}
     </div>
   )
