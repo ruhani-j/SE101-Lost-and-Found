@@ -40,8 +40,23 @@
 
 .welcome-emoji {
   font-size: 48px;
-  animation: wave 2s ease-in-out infinite;
+  animation: wave 2s ease-in-out infinite, bounce 3s ease-in-out infinite;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1));
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-10px) rotate(15deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-10px) rotate(-15deg);
+  }
 }
 
 @keyframes wave {
