@@ -2,20 +2,14 @@
  * Confirm Dialog Component
  * Sprint 4: UI Improvements - Custom Confirmation Modals
  * 
- * Beautiful custom confirmation dialog to replace browser alerts
- * 
- * Author: Team 15
- * Sprint: 4
+ * Refactored to be simpler and more robust.
+ * Removed Portal to avoid mounting issues.
+ * Uses standard fixed positioning.
  */
 
 import React, { useEffect } from 'react'
-import ReactDOM from 'react-dom'
 import './ConfirmDialog.css'
 
-/**
- * ConfirmDialog renders via React Portal to avoid z-index / stacking issues.
- * This guarantees the modal sits on top of every other component.
- */
 function ConfirmDialog({ 
   isOpen, 
   onClose, 
@@ -38,95 +32,69 @@ function ConfirmDialog({
     }
   }, [isOpen])
 
-  // Log when dialog opens for debugging
-  useEffect(() => {
-    if (isOpen) {
-      console.log('[ConfirmDialog] Dialog opened', { title, type })
-    }
-  }, [isOpen, title, type])
-
   if (!isOpen) return null
 
   const handleConfirm = (e) => {
-    if (e) {
-      e.preventDefault()
-      e.stopPropagation()
-    }
+    e.stopPropagation()
     onConfirm()
   }
 
   const handleCancel = (e) => {
-    if (e) {
-      e.preventDefault()
-      e.stopPropagation()
-    }
+    e.stopPropagation()
     onClose()
   }
 
   const handleOverlayClick = (e) => {
+    // Close if clicking the overlay background
     if (e.target === e.currentTarget) {
+      e.stopPropagation()
       onClose()
     }
   }
 
   const getIcon = () => {
     switch(type) {
-      case 'danger':
-        return '🗑️'
-      case 'info':
-        return 'ℹ️'
+      case 'danger': return '🗑️'
+      case 'info': return 'ℹ️'
       case 'warning':
-      default:
-        return '⚠️'
+      default: return '⚠️'
     }
   }
 
-  // Use simple CSS classes instead of complex inline styles for reliability
-  const dialog = (
+  return (
     <div 
       className="confirm-dialog-overlay" 
       onClick={handleOverlayClick}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-message"
+      style={{ display: 'flex' }} // Force display
     >
-      <div 
-        className="confirm-dialog"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className={`confirm-dialog-header ${type}`}>
+      <div className="confirm-dialog-box">
+        <div className={`confirm-dialog-header header-${type}`}>
           <span className="confirm-dialog-icon">{getIcon()}</span>
-          <h2 className="confirm-dialog-title" id="confirm-dialog-title">{title}</h2>
+          <h3 className="confirm-dialog-title">{title}</h3>
         </div>
         
-        <div className="confirm-dialog-body">
-          <p className="confirm-dialog-message" id="confirm-dialog-message">{message}</p>
+        <div className="confirm-dialog-content">
+          <p>{message}</p>
         </div>
         
-        <div className="confirm-dialog-footer">
+        <div className="confirm-dialog-actions">
           <button 
-            className="confirm-dialog-button cancel"
+            className="confirm-btn-cancel"
             onClick={handleCancel}
-            type="button"
           >
             {cancelText}
           </button>
           <button 
-            className={`confirm-dialog-button confirm ${type}`}
+            className={`confirm-btn-action btn-${type}`}
             onClick={handleConfirm}
-            type="button"
           >
             {confirmText}
           </button>
         </div>
       </div>
     </div>
-  )
-
-  return ReactDOM.createPortal(
-    dialog,
-    document.getElementById('confirm-dialog-root') || document.body
   )
 }
 
