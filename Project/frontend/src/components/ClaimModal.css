@@ -25,7 +25,7 @@
   align-items: center !important;
   justify-content: center !important;
   z-index: 10001 !important;
-  padding: 2rem;
+  padding: 1.5rem;
   overflow-y: auto;
   animation: overlayFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -50,13 +50,16 @@
   border-radius: 24px;
   max-width: 700px;
   width: 100%;
-  max-height: 90vh;
+  max-height: 85vh;
   overflow-y: auto;
+  overflow-x: hidden;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
               0 0 0 1px rgba(0, 0, 0, 0.1);
   animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   margin: auto;
   scroll-behavior: smooth;
+  display: flex;
+  flex-direction: column;
 }
 
 @keyframes modalSlideIn {
@@ -132,6 +135,7 @@
   border-radius: 24px 24px 0 0;
   position: relative;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .claim-modal-header::before {
@@ -198,6 +202,9 @@
    ================================ */
 .claim-modal-body {
   padding: 2.5rem;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 /* ================================
@@ -462,6 +469,7 @@
   gap: 1rem;
   margin-top: 1rem;
   padding-top: 1.5rem;
+  padding-bottom: 0.5rem;
   border-top: 2px solid #f0f0f0;
 }
 
