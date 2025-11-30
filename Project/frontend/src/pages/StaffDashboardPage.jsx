@@ -303,8 +303,10 @@ function StaffDashboardPage() {
 
   // Handle delete item - open confirmation dialog
   const handleDeleteItem = (itemId) => {
+    console.log('[StaffDashboard] Delete clicked for item:', itemId)
     setItemToDelete(itemId)
     setDeleteConfirmOpen(true)
+    console.log('[StaffDashboard] Dialog should now be open')
   }
   
   // Confirm delete item

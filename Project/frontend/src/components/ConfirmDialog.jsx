@@ -21,6 +21,7 @@ function ConfirmDialog({
   cancelText = 'Cancel',
   type = 'warning' // 'warning', 'danger', 'info'
 }) {
+  console.log('[ConfirmDialog] Rendering with isOpen:', isOpen, 'title:', title)
   if (!isOpen) return null
 
   const handleConfirm = () => {
