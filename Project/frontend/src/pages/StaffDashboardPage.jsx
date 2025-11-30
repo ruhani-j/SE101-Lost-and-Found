@@ -10,10 +10,9 @@
  * Sprint: 3
  */
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
-import ConfirmDialog from '../components/ConfirmDialog'
 import WelcomeBanner from '../components/WelcomeBanner'
 import toast from 'react-hot-toast'
 import './StaffDashboardPage.css'
@@ -32,6 +31,8 @@ function StaffDashboardPage() {
   const [viewMode, setViewMode] = useState('grid') // 'grid' or 'table' - default to grid
   const [editingItem, setEditingItem] = useState(null)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   const navigate = useNavigate()
 
   // Form state
@@ -302,56 +303,48 @@ function StaffDashboardPage() {
       image_url: item.image_url || '',
       status: item.status || 'unclaimed'
     })
-    // Scroll to form
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setValidationErrors({})
+    setShowDeleteConfirm(false)
+    
+    // Scroll to top of add-item section smoothly
+    setTimeout(() => {
+      const addItemSection = document.querySelector('.add-item-section')
+      if (addItemSection) {
+        addItemSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
   }
 
-  // REWRITTEN Delete functionality - Bulletproof
-  const handleDeleteClick = useCallback((e) => {
-    if (e) {
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    
-    console.log('🗑️🗑️🗑️ [DELETE CLICK] Button clicked!')
-    console.log('🗑️ [DELETE CLICK] editingItem:', JSON.stringify(editingItem, null, 2))
-    console.log('🗑️ [DELETE CLICK] Current deleteConfirmOpen:', deleteConfirmOpen)
-    
-    if (!editingItem) {
-      console.error('🗑️ [DELETE ERROR] No editingItem!')
-      toast.error('No item selected for deletion')
-      return
-    }
-    
-    if (!editingItem.item_id) {
-      console.error('🗑️ [DELETE ERROR] No item_id in editingItem!')
-      toast.error('Invalid item ID')
-      return
-    }
-    
-    console.log('🗑️ [DELETE CLICK] ✅ All checks passed. Setting deleteConfirmOpen to TRUE')
-    setDeleteConfirmOpen(true)
-    console.log('🗑️ [DELETE CLICK] ✅ State update called')
-  }, [editingItem, deleteConfirmOpen])
+  // NEW Delete functionality - Inline confirmation
+  const handleInitiateDelete = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setShowDeleteConfirm(true)
+  }
 
-  const confirmDelete = async () => {
-    console.log('🗑️ [CONFIRM DELETE] Called!')
-    console.log('🗑️ [CONFIRM DELETE] editingItem:', editingItem)
+  const handleCancelDelete = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setShowDeleteConfirm(false)
+  }
+
+  const handleConfirmDelete = async (e) => {
+    e.preventDefault()
+    e.stopPropagation()
     
     if (!editingItem?.item_id) {
       toast.error('Cannot delete: No item selected')
-      setDeleteConfirmOpen(false)
       return
     }
 
+    setIsDeleting(true)
+    
     try {
-      console.log('🗑️ [CONFIRM DELETE] Calling API to delete item:', editingItem.item_id)
       await itemsAPI.deleteItem(editingItem.item_id)
-      
       toast.success(`Item "${editingItem.name || editingItem.description}" deleted successfully!`)
       
-      // Close dialog and reset
-      setDeleteConfirmOpen(false)
+      // Reset everything
+      setShowDeleteConfirm(false)
       setEditingItem(null)
       setFormData({
         name: '',
@@ -366,19 +359,14 @@ function StaffDashboardPage() {
       
       // Refresh list
       await fetchItems()
-      console.log('🗑️ [CONFIRM DELETE] Success!')
       
     } catch (err) {
-      console.error('🗑️ [CONFIRM DELETE] Error:', err)
+      console.error('Delete error:', err)
       const errorMsg = err.response?.data?.error || err.message || 'Failed to delete item'
       toast.error(errorMsg)
-      setDeleteConfirmOpen(false)
+    } finally {
+      setIsDeleting(false)
     }
-  }
-
-  const cancelDelete = () => {
-    console.log('🗑️ [CANCEL DELETE] Closing dialog')
-    setDeleteConfirmOpen(false)
   }
 
   // Don't render until auth check is complete
@@ -907,20 +895,6 @@ function StaffDashboardPage() {
               : (editingItem ? '✅ Update Item' : '➕ Create Item')
             }
           </button>
-          {editingItem && (
-            <button
-              type="button"
-              onClick={(e) => {
-                console.log('🔴🔴🔴 [BUTTON] Delete button PHYSICALLY CLICKED!')
-                handleDeleteClick(e)
-              }}
-              className="delete-button"
-              disabled={submitting}
-              style={{ cursor: 'pointer', pointerEvents: 'auto' }}
-            >
-              🗑️ Delete Item
-            </button>
-          )}
           <button
             type="button"
             onClick={() => {
@@ -942,6 +916,62 @@ function StaffDashboardPage() {
             Reset Form
           </button>
         </div>
+
+        {/* Danger Zone - Delete Item Section */}
+        {editingItem && (
+          <div className="danger-zone">
+            <div className="danger-zone-header">
+              <h3>⚠️ Danger Zone</h3>
+              <p>Permanent actions that cannot be undone</p>
+            </div>
+            
+            {!showDeleteConfirm ? (
+              <div className="danger-zone-content">
+                <div className="danger-action">
+                  <div className="danger-action-info">
+                    <h4>Delete this item</h4>
+                    <p>Once deleted, this item will be permanently removed from the system.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleInitiateDelete}
+                    className="danger-button"
+                    disabled={submitting}
+                  >
+                    🗑️ Delete Item
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="danger-zone-confirm">
+                <div className="confirm-message">
+                  <span className="confirm-icon">⚠️</span>
+                  <span className="confirm-text">
+                    Are you sure you want to delete <strong>"{editingItem.name || editingItem.description}"</strong>?
+                  </span>
+                </div>
+                <div className="confirm-buttons">
+                  <button
+                    type="button"
+                    onClick={handleConfirmDelete}
+                    className="confirm-yes-button"
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? '⏳ Deleting...' : '✓ Yes, Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelDelete}
+                    className="confirm-no-button"
+                    disabled={isDeleting}
+                  >
+                    ✕ No, Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </form>
       </div>
 
@@ -1106,22 +1136,6 @@ function StaffDashboardPage() {
       </div>
       </div>
 
-      {/* Delete Confirmation Dialog */}
-      {(() => {
-        console.log('🔵 [RENDER] About to render ConfirmDialog. deleteConfirmOpen:', deleteConfirmOpen)
-        console.log('🔵 [RENDER] editingItem:', editingItem)
-        return null
-      })()}
-      <ConfirmDialog
-        isOpen={deleteConfirmOpen}
-        onClose={cancelDelete}
-        onConfirm={confirmDelete}
-        title="Delete Item?"
-        message={`Are you sure you want to delete "${editingItem?.name || editingItem?.description || 'this item'}"? This action will permanently remove the item from the lost-and-found system and cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
-        type="danger"
-      />
     </div>
   )
 }
