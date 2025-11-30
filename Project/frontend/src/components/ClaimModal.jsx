@@ -25,11 +25,14 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
-  // Fetch user info when modal opens and lock body scroll
+  // Fetch user info when modal opens and lock body scroll + scroll to top
   useEffect(() => {
     if (isOpen) {
       // Lock body scroll
       document.body.style.overflow = 'hidden'
+      
+      // Scroll to top of page smoothly
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       
       fetchUserInfo()
       setFormData({ verificationText: '', phone: '' })
@@ -131,129 +134,214 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
 
   // Render modal using React Portal to ensure it's always at the root level
   const modalContent = (
-    <div className="modal-overlay" onClick={onClose} aria-modal="true" role="dialog">
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>Claim This Item</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close">
-            ×
-          </button>
+    <div className="claim-modal-overlay" onClick={onClose} aria-modal="true" role="dialog">
+      <div className="claim-modal-container" onClick={(e) => e.stopPropagation()}>
+        
+        {/* Close Button - Top Right */}
+        <button className="claim-modal-close" onClick={onClose} aria-label="Close">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        {/* Header with Icon */}
+        <div className="claim-modal-header">
+          <div className="claim-icon-wrapper">
+            <div className="claim-icon">🎯</div>
+          </div>
+          <h2 className="claim-modal-title">Claim This Item</h2>
+          <p className="claim-modal-subtitle">
+            Fill out the form below to claim "{item.name || item.description}"
+          </p>
         </div>
 
         {success ? (
-          <div className="modal-body">
-            <div className="success-message">
-              <div className="success-icon">✓</div>
-              <h3>Claim Submitted Successfully!</h3>
-              <p>Your claim has been submitted for review. Check "My Claims" to track its status.</p>
+          <div className="claim-modal-body">
+            <div className="claim-success-animation">
+              <div className="success-checkmark">
+                <div className="check-icon">
+                  <span className="icon-line line-tip"></span>
+                  <span className="icon-line line-long"></span>
+                  <div className="icon-circle"></div>
+                  <div className="icon-fix"></div>
+                </div>
+              </div>
+              <h3 className="success-title">Claim Submitted Successfully!</h3>
+              <p className="success-text">
+                Your claim has been submitted for review. Check "My Claims" to track its status.
+              </p>
             </div>
           </div>
         ) : (
-          <>
-            <div className="modal-body">
-              {/* Item Info */}
-              <div className="claim-item-info">
-                <h3>Item Details</h3>
-                <div className="info-grid">
-                  <div className="info-row">
-                    <span className="info-label">Category:</span>
-                    <span className="info-value">{item.category}</span>
-                  </div>
-                  {item.description && (
-                    <div className="info-row">
-                      <span className="info-label">Description:</span>
-                      <span className="info-value">{item.description}</span>
+          <div className="claim-modal-body">
+              {/* Item Info Card */}
+              <div className="claim-info-card item-details-card">
+                <div className="card-header">
+                  <div className="card-icon">📦</div>
+                  <h3>Item Details</h3>
+                </div>
+                <div className="card-content">
+                  {item.image_url && (
+                    <div className="item-preview-image">
+                      <img src={item.image_url} alt={item.name || item.description} />
                     </div>
                   )}
-                  <div className="info-row">
-                    <span className="info-label">Found at:</span>
-                    <span className="info-value">{item.location_found}</span>
-                  </div>
-                  <div className="info-row">
-                    <span className="info-label">Pickup at:</span>
-                    <span className="info-value">{item.pickup_at}</span>
+                  <div className="info-grid-modern">
+                    <div className="info-item">
+                      <span className="info-icon">🏷️</span>
+                      <div className="info-details">
+                        <span className="info-label">Category</span>
+                        <span className="info-value">{item.category}</span>
+                      </div>
+                    </div>
+                    {item.name && (
+                      <div className="info-item">
+                        <span className="info-icon">📝</span>
+                        <div className="info-details">
+                          <span className="info-label">Name</span>
+                          <span className="info-value">{item.name}</span>
+                        </div>
+                      </div>
+                    )}
+                    <div className="info-item">
+                      <span className="info-icon">📍</span>
+                      <div className="info-details">
+                        <span className="info-label">Found at</span>
+                        <span className="info-value">{item.location_found}</span>
+                      </div>
+                    </div>
+                    <div className="info-item">
+                      <span className="info-icon">🏢</span>
+                      <div className="info-details">
+                        <span className="info-label">Pickup at</span>
+                        <span className="info-value">{item.pickup_at}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* User Info (pre-filled) */}
+              {/* User Info Card */}
               {userInfo && (
-                <div className="claim-user-info">
-                  <h3>Your Information</h3>
-                  <div className="info-grid">
-                    <div className="info-row">
-                      <span className="info-label">Name:</span>
-                      <span className="info-value">{userInfo.name}</span>
-                    </div>
-                    <div className="info-row">
-                      <span className="info-label">Email:</span>
-                      <span className="info-value">{userInfo.email}</span>
+                <div className="claim-info-card user-info-card">
+                  <div className="card-header">
+                    <div className="card-icon">👤</div>
+                    <h3>Your Information</h3>
+                  </div>
+                  <div className="card-content">
+                    <div className="info-grid-modern">
+                      <div className="info-item">
+                        <span className="info-icon">👤</span>
+                        <div className="info-details">
+                          <span className="info-label">Name</span>
+                          <span className="info-value">{userInfo.name}</span>
+                        </div>
+                      </div>
+                      <div className="info-item">
+                        <span className="info-icon">✉️</span>
+                        <div className="info-details">
+                          <span className="info-label">Email</span>
+                          <span className="info-value">{userInfo.email}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Claim Form */}
-              <form onSubmit={handleSubmit} className="claim-form">
-                <div className="form-group">
-                  <label htmlFor="verificationText">
-                    Verification Details <span className="required">*</span>
-                  </label>
-                  <textarea
-                    id="verificationText"
-                    name="verificationText"
-                    value={formData.verificationText}
-                    onChange={handleChange}
-                    placeholder="Describe the item in detail to prove it's yours. Include specific details like brand, color, contents, unique features, etc."
-                    rows="4"
-                    required
-                  />
-                  <small className="form-hint">
-                    Provide specific details about the item to help staff verify your claim (min. 10 characters)
-                  </small>
+              {/* Claim Form Card */}
+              <div className="claim-info-card claim-form-card">
+                <div className="card-header">
+                  <div className="card-icon">✍️</div>
+                  <h3>Verification Required</h3>
                 </div>
+                <div className="card-content">
+                  <form onSubmit={handleSubmit} className="claim-form-modern">
+                    <div className="form-group-modern">
+                      <label htmlFor="verificationText" className="form-label-modern">
+                        <span className="label-icon">🔍</span>
+                        <span>Verification Details <span className="required-star">*</span></span>
+                      </label>
+                      <div className="input-wrapper">
+                        <textarea
+                          id="verificationText"
+                          name="verificationText"
+                          value={formData.verificationText}
+                          onChange={handleChange}
+                          className="form-textarea-modern"
+                          placeholder="Describe the item in detail to prove it's yours. Include specific details like brand, color, contents, unique features, serial numbers, etc."
+                          rows="5"
+                          required
+                        />
+                        <div className="char-counter">
+                          {formData.verificationText.length} / 10 min
+                        </div>
+                      </div>
+                      <small className="form-hint-modern">
+                        💡 Tip: Include specific details that only the owner would know
+                      </small>
+                    </div>
 
-                <div className="form-group">
-                  <label htmlFor="phone">Phone Number (optional)</label>
-                  <input
-                    type="tel"
-                    id="phone"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="519-555-0123"
-                  />
-                  <small className="form-hint">
-                    Staff may contact you at this number if needed
-                  </small>
+                    <div className="form-group-modern">
+                      <label htmlFor="phone" className="form-label-modern">
+                        <span className="label-icon">📱</span>
+                        <span>Phone Number <span className="optional-badge">Optional</span></span>
+                      </label>
+                      <div className="input-wrapper">
+                        <input
+                          type="tel"
+                          id="phone"
+                          name="phone"
+                          value={formData.phone}
+                          onChange={handleChange}
+                          className="form-input-modern"
+                          placeholder="519-555-0123"
+                        />
+                      </div>
+                      <small className="form-hint-modern">
+                        📞 Staff may contact you at this number if needed
+                      </small>
+                    </div>
+
+                    {error && (
+                      <div className="error-alert-modern">
+                        <span className="error-icon">⚠️</span>
+                        <span>{error}</span>
+                      </div>
+                    )}
+
+                    <div className="form-actions-modern">
+                      <button
+                        type="button"
+                        className="btn-cancel-modern"
+                        onClick={onClose}
+                        disabled={loading}
+                      >
+                        <span>Cancel</span>
+                      </button>
+                      <button
+                        type="submit"
+                        className="btn-submit-modern"
+                        disabled={loading}
+                      >
+                        {loading ? (
+                          <>
+                            <span className="loading-spinner"></span>
+                            <span>Submitting...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>🎯</span>
+                            <span>Submit Claim</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </form>
                 </div>
-
-                {error && (
-                  <div className="error-message">
-                    {error}
-                  </div>
-                )}
-
-                <div className="modal-actions">
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={onClose}
-                    disabled={loading}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn-primary"
-                    disabled={loading}
-                  >
-                    {loading ? 'Submitting...' : 'Submit Claim'}
-                  </button>
-                </div>
-              </form>
+              </div>
             </div>
-          </>
         )}
       </div>
     </div>
