@@ -84,14 +84,15 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     }
   }
 
-  const handleStatusUpdate = (newStatus) => (e) => {
+  const handleStatusUpdate = (newStatus, e) => {
+    console.log('🟡 [CLAIM] Button clicked! Status:', newStatus)
+    
     // Prevent any event bubbling
     if (e) {
       e.preventDefault()
       e.stopPropagation()
     }
     
-    console.log('🟡 [CLAIM] Handle status update clicked:', newStatus)
     console.log('🟡 [CLAIM] Is processing:', isProcessing)
     console.log('🟡 [CLAIM] Confirm open:', confirmOpen)
     
@@ -322,7 +323,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
             <div className="action-buttons">
               {canApprove && (
                 <button
-                  onClick={handleStatusUpdate('approved')}
+                  onClick={(e) => handleStatusUpdate('approved', e)}
                   className="btn-action btn-approve"
                   disabled={isProcessing || confirmOpen}
                   type="button"
@@ -332,7 +333,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
               )}
               {canReject && (
                 <button
-                  onClick={handleStatusUpdate('rejected')}
+                  onClick={(e) => handleStatusUpdate('rejected', e)}
                   className="btn-action btn-reject"
                   disabled={isProcessing || confirmOpen}
                   type="button"
@@ -342,7 +343,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
               )}
               {canMarkPickedUp && (
                 <button
-                  onClick={handleStatusUpdate('picked_up')}
+                  onClick={(e) => handleStatusUpdate('picked_up', e)}
                   className="btn-action btn-picked-up"
                   disabled={isProcessing || confirmOpen}
                   type="button"
