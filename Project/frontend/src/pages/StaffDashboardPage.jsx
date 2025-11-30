@@ -13,6 +13,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
+import ConfirmDialog from '../components/ConfirmDialog'
 import toast from 'react-hot-toast'
 import './StaffDashboardPage.css'
 import './StaffDashboardTableStyles.css'
@@ -29,6 +30,7 @@ function StaffDashboardPage() {
   const [itemsLoading, setItemsLoading] = useState(false)
   const [viewMode, setViewMode] = useState('grid') // 'grid' or 'table' - default to grid
   const [editingItem, setEditingItem] = useState(null)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const navigate = useNavigate()
 
   // Form state
@@ -297,21 +299,48 @@ function StaffDashboardPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Handle delete item - open confirmation dialog
-  const handleDeleteItem = (item) => {
-    if (!item) {
+  // Handle delete item from edit form
+  const handleDeleteClick = () => {
+    if (!editingItem || !editingItem.item_id) {
       toast.error('Error: Cannot delete item. Item data is missing.')
       return
     }
+    setDeleteConfirmOpen(true)
+  }
 
-    if (!item.item_id) {
-      toast.error('Error: Cannot delete item. Item ID is missing.')
+  const confirmDelete = async () => {
+    if (!editingItem || !editingItem.item_id) {
+      toast.error('Error: No item selected for deletion.')
+      setDeleteConfirmOpen(false)
       return
     }
 
-    navigate(`/staff/items/${item.item_id}/delete`, {
-      state: { item }
-    })
+    try {
+      await itemsAPI.deleteItem(editingItem.item_id)
+      toast.success('Item deleted successfully!')
+      setDeleteConfirmOpen(false)
+      setEditingItem(null)
+      setFormData({
+        description: '',
+        category: '',
+        location_found: '',
+        pickup_at: 'SLC',
+        date_found: '',
+        image_url: '',
+        found_by_desk: '',
+        status: 'unclaimed'
+      })
+      await fetchItems()
+    } catch (err) {
+      console.error('Error deleting item:', err)
+      const errorMsg = err.response?.data?.error || err.message || 'Failed to delete item.'
+      toast.error(errorMsg)
+      setDeleteConfirmOpen(false)
+    }
+  }
+
+  const cancelDelete = () => {
+    setDeleteConfirmOpen(false)
   }
 
   // Don't render until auth check is complete
@@ -667,6 +696,16 @@ function StaffDashboardPage() {
               : (editingItem ? '✅ Update Item' : '➕ Create Item')
             }
           </button>
+          {editingItem && (
+            <button
+              type="button"
+              onClick={handleDeleteClick}
+              className="delete-button"
+              disabled={submitting}
+            >
+              🗑️ Delete Item
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -786,13 +825,6 @@ function StaffDashboardPage() {
                       >
                         ✏️ Edit
                       </button>
-                      <button 
-                        className="btn-delete-card"
-                        onClick={() => handleDeleteItem(item)}
-                        title="Delete Item"
-                      >
-                        🗑️ Delete
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -848,13 +880,6 @@ function StaffDashboardPage() {
                         >
                           ✏️ Edit
                         </button>
-                        <button 
-                          className="btn-delete"
-                          onClick={() => handleDeleteItem(item)}
-                          title="Delete Item"
-                        >
-                          🗑️ Delete
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -866,6 +891,19 @@ function StaffDashboardPage() {
       </div>
       </div>
 
+      {/* Delete Confirmation Dialog */}
+      {deleteConfirmOpen && (
+        <ConfirmDialog
+          isOpen={deleteConfirmOpen}
+          onClose={cancelDelete}
+          onConfirm={confirmDelete}
+          title="Delete Item?"
+          message={`Are you sure you want to delete "${editingItem?.description || 'this item'}"? This action will permanently remove the item from the lost-and-found system and cannot be undone.`}
+          confirmText="Delete"
+          cancelText="Cancel"
+          type="danger"
+        />
+      )}
     </div>
   )
 }
