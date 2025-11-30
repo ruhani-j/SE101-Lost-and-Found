@@ -42,7 +42,6 @@ function StaffDashboardPage() {
     pickup_at: 'SLC',
     date_found: '',
     image_url: '',
-    found_by_desk: '',
     status: 'unclaimed'
   })
 
@@ -190,8 +189,8 @@ function StaffDashboardPage() {
       errors.date_found = 'Date found is required'
     }
     
-    if (!formData.found_by_desk.trim()) {
-      errors.found_by_desk = 'Found by desk is required'
+    if (!formData.location_found.trim()) {
+      errors.location_found = 'Location found is required'
     }
 
     // Validate date format
@@ -241,7 +240,7 @@ function StaffDashboardPage() {
         pickup_at: formData.pickup_at,
         date_found: dateFound,
         image_url: imageUrl,
-        found_by_desk: formData.found_by_desk,
+        found_by_desk: formData.location_found, // Backend still uses found_by_desk field name
         status: formData.status
       }
 
@@ -265,7 +264,6 @@ function StaffDashboardPage() {
         pickup_at: 'SLC',
         date_found: '',
         image_url: '',
-        found_by_desk: '',
         status: 'unclaimed'
       })
       
@@ -294,11 +292,10 @@ function StaffDashboardPage() {
     setFormData({
       description: item.description || '',
       category: item.category || '',
-      location_found: item.location_found || '',
+      location_found: item.location_found || item.found_by_desk || '',
       pickup_at: item.pickup_at || 'SLC',
       date_found: item.date_found ? new Date(item.date_found).toISOString().slice(0, 16) : '',
       image_url: item.image_url || '',
-      found_by_desk: item.found_by_desk || '',
       status: item.status || 'unclaimed'
     })
     // Scroll to form
@@ -333,7 +330,6 @@ function StaffDashboardPage() {
         pickup_at: 'SLC',
         date_found: '',
         image_url: '',
-        found_by_desk: '',
         status: 'unclaimed'
       })
       await fetchItems()
@@ -457,7 +453,6 @@ function StaffDashboardPage() {
                     pickup_at: 'SLC',
                     date_found: '',
                     image_url: '',
-                    found_by_desk: '',
                     status: 'unclaimed'
                   })
                   setValidationErrors({})
@@ -600,19 +595,163 @@ function StaffDashboardPage() {
         <div className="form-section">
           <h2>Location Information</h2>
           
-          <div className="form-group">
+          <div className="form-group location-found-group">
             <label htmlFor="location_found">
               Location Found <span className="required">*</span>
             </label>
-            <input
-              type="text"
-              id="location_found"
-              name="location_found"
-              value={formData.location_found}
-              onChange={handleChange}
-              placeholder="e.g., Library, SLC, PAC, CIF"
-              className={validationErrors.location_found ? 'error' : ''}
-            />
+            <p className="field-hint">Select where the item was found</p>
+            
+            <div className="location-options">
+              <button
+                type="button"
+                className={`location-btn ${formData.location_found === 'SLC' ? 'active' : ''}`}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, location_found: 'SLC' }))
+                  setShowLocationInput(false)
+                  if (validationErrors.location_found) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.location_found
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="location-icon">🏢</span>
+                <span className="location-name">SLC</span>
+              </button>
+              
+              <button
+                type="button"
+                className={`location-btn ${formData.location_found === 'PAC' ? 'active' : ''}`}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, location_found: 'PAC' }))
+                  setShowLocationInput(false)
+                  if (validationErrors.location_found) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.location_found
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="location-icon">🏃</span>
+                <span className="location-name">PAC</span>
+              </button>
+              
+              <button
+                type="button"
+                className={`location-btn ${formData.location_found === 'CIF' ? 'active' : ''}`}
+                onClick={() => {
+                  setFormData(prev => ({ ...prev, location_found: 'CIF' }))
+                  setShowLocationInput(false)
+                  if (validationErrors.location_found) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.location_found
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="location-icon">🎯</span>
+                <span className="location-name">CIF</span>
+              </button>
+              
+              <button
+                type="button"
+                className={`location-btn ${showLocationInput || (formData.location_found && !['SLC', 'PAC', 'CIF'].includes(formData.location_found)) ? 'active' : ''}`}
+                onClick={() => {
+                  setShowLocationInput(true)
+                  // Clear the location_found if it was SLC/PAC/CIF
+                  if (['SLC', 'PAC', 'CIF'].includes(formData.location_found)) {
+                    setFormData(prev => ({ ...prev, location_found: '' }))
+                  }
+                }}
+              >
+                <span className="location-icon">➕</span>
+                <span className="location-name">Other</span>
+              </button>
+            </div>
+            
+            {(showLocationInput || (formData.location_found && !['SLC', 'PAC', 'CIF'].includes(formData.location_found))) && (
+              <div className="custom-location-input">
+                <input
+                  type="text"
+                  id="location_found"
+                  name="location_found"
+                  value={(!['SLC', 'PAC', 'CIF'].includes(formData.location_found)) ? formData.location_found : ''}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    setFormData(prev => ({ ...prev, location_found: value }))
+                    // Clear validation error
+                    if (validationErrors.location_found) {
+                      setValidationErrors(prev => {
+                        const newErrors = { ...prev }
+                        delete newErrors.location_found
+                        return newErrors
+                      })
+                    }
+                  }}
+                  onBlur={(e) => {
+                    // Add to custom locations when user finishes typing
+                    const value = e.target.value.trim()
+                    if (value && !['SLC', 'PAC', 'CIF'].includes(value) && !customLocations.includes(value)) {
+                      setCustomLocations(prev => [...prev, value])
+                    }
+                  }}
+                  placeholder="e.g., MC, DC, E7, DP..."
+                  className={validationErrors.location_found ? 'error' : ''}
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  className="close-location-input"
+                  onClick={() => {
+                    setShowLocationInput(false)
+                    setFormData(prev => ({ ...prev, location_found: 'SLC' }))
+                  }}
+                  title="Cancel custom location"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+            
+            {customLocations.length > 0 && (
+              <div className="custom-locations-list">
+                <p className="custom-locations-title">Recent Custom Locations:</p>
+                <div className="custom-locations">
+                  {customLocations.map((loc, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className={`custom-location-chip ${formData.location_found === loc ? 'active' : ''}`}
+                      onClick={() => {
+                        setFormData(prev => ({ ...prev, location_found: loc }))
+                        setShowLocationInput(false)
+                      }}
+                    >
+                      {loc}
+                      <span 
+                        className="remove-location"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setCustomLocations(prev => prev.filter((_, i) => i !== index))
+                          if (formData.location_found === loc) {
+                            setFormData(prev => ({ ...prev, location_found: 'SLC' }))
+                          }
+                        }}
+                      >
+                        ✕
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            
             {validationErrors.location_found && (
               <span className="field-error">{validationErrors.location_found}</span>
             )}
@@ -635,168 +774,6 @@ function StaffDashboardPage() {
             </select>
             {validationErrors.pickup_at && (
               <span className="field-error">{validationErrors.pickup_at}</span>
-            )}
-          </div>
-
-          <div className="form-group location-found-group">
-            <label htmlFor="found_by_desk">
-              Location Found <span className="required">*</span>
-            </label>
-            <p className="field-hint">Select where the item was found</p>
-            
-            <div className="location-options">
-              <button
-                type="button"
-                className={`location-btn ${formData.found_by_desk === 'SLC' ? 'active' : ''}`}
-                onClick={() => {
-                  setFormData(prev => ({ ...prev, found_by_desk: 'SLC' }))
-                  setShowLocationInput(false)
-                  if (validationErrors.found_by_desk) {
-                    setValidationErrors(prev => {
-                      const newErrors = { ...prev }
-                      delete newErrors.found_by_desk
-                      return newErrors
-                    })
-                  }
-                }}
-              >
-                <span className="location-icon">🏢</span>
-                <span className="location-name">SLC</span>
-              </button>
-              
-              <button
-                type="button"
-                className={`location-btn ${formData.found_by_desk === 'PAC' ? 'active' : ''}`}
-                onClick={() => {
-                  setFormData(prev => ({ ...prev, found_by_desk: 'PAC' }))
-                  setShowLocationInput(false)
-                  if (validationErrors.found_by_desk) {
-                    setValidationErrors(prev => {
-                      const newErrors = { ...prev }
-                      delete newErrors.found_by_desk
-                      return newErrors
-                    })
-                  }
-                }}
-              >
-                <span className="location-icon">🏃</span>
-                <span className="location-name">PAC</span>
-              </button>
-              
-              <button
-                type="button"
-                className={`location-btn ${formData.found_by_desk === 'CIF' ? 'active' : ''}`}
-                onClick={() => {
-                  setFormData(prev => ({ ...prev, found_by_desk: 'CIF' }))
-                  setShowLocationInput(false)
-                  if (validationErrors.found_by_desk) {
-                    setValidationErrors(prev => {
-                      const newErrors = { ...prev }
-                      delete newErrors.found_by_desk
-                      return newErrors
-                    })
-                  }
-                }}
-              >
-                <span className="location-icon">🎯</span>
-                <span className="location-name">CIF</span>
-              </button>
-              
-              <button
-                type="button"
-                className={`location-btn ${showLocationInput || (formData.found_by_desk && !['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) ? 'active' : ''}`}
-                onClick={() => {
-                  setShowLocationInput(true)
-                  // Clear the found_by_desk if it was SLC/PAC/CIF
-                  if (['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) {
-                    setFormData(prev => ({ ...prev, found_by_desk: '' }))
-                  }
-                }}
-              >
-                <span className="location-icon">➕</span>
-                <span className="location-name">Other</span>
-              </button>
-            </div>
-            
-            {(showLocationInput || (formData.found_by_desk && !['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk))) && (
-              <div className="custom-location-input">
-                <input
-                  type="text"
-                  id="found_by_desk"
-                  name="found_by_desk"
-                  value={(!['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) ? formData.found_by_desk : ''}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    setFormData(prev => ({ ...prev, found_by_desk: value }))
-                    // Clear validation error
-                    if (validationErrors.found_by_desk) {
-                      setValidationErrors(prev => {
-                        const newErrors = { ...prev }
-                        delete newErrors.found_by_desk
-                        return newErrors
-                      })
-                    }
-                  }}
-                  onBlur={(e) => {
-                    // Add to custom locations when user finishes typing
-                    const value = e.target.value.trim()
-                    if (value && !['SLC', 'PAC', 'CIF'].includes(value) && !customLocations.includes(value)) {
-                      setCustomLocations(prev => [...prev, value])
-                    }
-                  }}
-                  placeholder="e.g., MC, DC, E7, DP..."
-                  className={validationErrors.found_by_desk ? 'error' : ''}
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  className="close-location-input"
-                  onClick={() => {
-                    setShowLocationInput(false)
-                    setFormData(prev => ({ ...prev, found_by_desk: 'SLC' }))
-                  }}
-                  title="Cancel custom location"
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-            
-            {customLocations.length > 0 && (
-              <div className="custom-locations-list">
-                <p className="custom-locations-title">Recent Custom Locations:</p>
-                <div className="custom-locations">
-                  {customLocations.map((loc, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      className={`custom-location-chip ${formData.found_by_desk === loc ? 'active' : ''}`}
-                      onClick={() => {
-                        setFormData(prev => ({ ...prev, found_by_desk: loc }))
-                        setShowLocationInput(false)
-                      }}
-                    >
-                      {loc}
-                      <span 
-                        className="remove-location"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setCustomLocations(prev => prev.filter((_, i) => i !== index))
-                          if (formData.found_by_desk === loc) {
-                            setFormData(prev => ({ ...prev, found_by_desk: 'SLC' }))
-                          }
-                        }}
-                      >
-                        ✕
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {validationErrors.found_by_desk && (
-              <span className="field-error">{validationErrors.found_by_desk}</span>
             )}
           </div>
         </div>
@@ -869,7 +846,6 @@ function StaffDashboardPage() {
                 pickup_at: 'SLC',
                 date_found: '',
                 image_url: '',
-                found_by_desk: '',
                 status: 'unclaimed'
               })
               setValidationErrors({})
