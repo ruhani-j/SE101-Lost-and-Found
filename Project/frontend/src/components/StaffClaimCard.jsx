@@ -11,6 +11,7 @@
 
 import React, { useState } from 'react'
 import { claimsAPI } from '../services/api'
+import ConfirmDialog from './ConfirmDialog'
 import './StaffClaimCard.css'
 
 function StaffClaimCard({ claim, onClaimUpdated }) {
@@ -19,6 +20,8 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
   const [showNotesInput, setShowNotesInput] = useState(false)
   const [staffNotes, setStaffNotes] = useState(claim.staff_notes || '')
   const [error, setError] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [pendingStatus, setPendingStatus] = useState(null)
 
   const formatDate = (dateString) => {
     if (!dateString) return 'Date unknown'
@@ -81,26 +84,21 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     }
   }
 
-  const handleStatusUpdate = async (newStatus) => {
+  const handleStatusUpdate = (newStatus) => {
     if (isProcessing) return
+    setPendingStatus(newStatus)
+    setConfirmOpen(true)
+  }
 
-    // Confirm action
-    const confirmMessages = {
-      approved: 'Are you sure you want to APPROVE this claim?',
-      rejected: 'Are you sure you want to REJECT this claim?',
-      picked_up: 'Are you sure the item has been PICKED UP?'
-    }
-
-    if (!window.confirm(confirmMessages[newStatus])) {
-      return
-    }
+  const confirmStatusUpdate = async () => {
+    if (!pendingStatus) return
 
     setIsProcessing(true)
     setError('')
 
     try {
       await claimsAPI.updateClaimStatus(claim.claim_id, {
-        status: newStatus,
+        status: pendingStatus,
         staff_notes: staffNotes.trim() || undefined
       })
 
@@ -108,6 +106,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
       if (onClaimUpdated) {
         await onClaimUpdated()
       }
+      setPendingStatus(null)
     } catch (error) {
       console.error('Error updating claim:', error)
       if (error.response?.data?.error) {
@@ -115,9 +114,28 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
       } else {
         setError('Failed to update claim status')
       }
+      setPendingStatus(null)
     } finally {
       setIsProcessing(false)
     }
+  }
+
+  const getConfirmMessage = () => {
+    const messages = {
+      approved: 'Are you sure you want to approve this claim? The claimant will be notified that their claim has been approved.',
+      rejected: 'Are you sure you want to reject this claim? The claimant will be notified that their claim has been rejected.',
+      picked_up: 'Are you sure the item has been picked up? This will mark the item as claimed and close the claim.'
+    }
+    return messages[pendingStatus] || 'Are you sure you want to update this claim?'
+  }
+
+  const getConfirmTitle = () => {
+    const titles = {
+      approved: 'Approve Claim',
+      rejected: 'Reject Claim',
+      picked_up: 'Confirm Pickup'
+    }
+    return titles[pendingStatus] || 'Confirm Action'
   }
 
   const canApprove = claim.status === 'pending' || claim.status === 'rejected'
@@ -294,10 +312,24 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
           )}
         </div>
       )}
+
+      {/* Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        onClose={() => {
+          setConfirmOpen(false)
+          setPendingStatus(null)
+        }}
+        onConfirm={confirmStatusUpdate}
+        title={getConfirmTitle()}
+        message={getConfirmMessage()}
+        confirmText="Confirm"
+        cancelText="Cancel"
+        type={pendingStatus === 'rejected' ? 'danger' : 'warning'}
+      />
     </div>
   )
 }
 
 export default StaffClaimCard
-
 

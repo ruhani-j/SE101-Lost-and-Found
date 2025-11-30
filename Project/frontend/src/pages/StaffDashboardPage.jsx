@@ -14,6 +14,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
+import ConfirmDialog from '../components/ConfirmDialog'
 import toast from 'react-hot-toast'
 import './StaffDashboardPage.css'
 import './StaffDashboardTableStyles.css'
@@ -30,6 +31,8 @@ function StaffDashboardPage() {
   const [itemsLoading, setItemsLoading] = useState(false)
   const [viewMode, setViewMode] = useState('grid') // 'grid' or 'table' - default to grid
   const [editingItem, setEditingItem] = useState(null)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState(null)
   const navigate = useNavigate()
 
   // Form state
@@ -298,23 +301,25 @@ function StaffDashboardPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  // Handle delete item
-  const handleDeleteItem = async (itemId) => {
-    if (!window.confirm('⚠️ Are you sure you want to delete this item? This action cannot be undone.')) {
-      return
-    }
-    
-    if (!window.confirm('⚠️ FINAL CONFIRMATION: This will permanently delete the item. Continue?')) {
-      return
-    }
+  // Handle delete item - open confirmation dialog
+  const handleDeleteItem = (itemId) => {
+    setItemToDelete(itemId)
+    setDeleteConfirmOpen(true)
+  }
+  
+  // Confirm delete item
+  const confirmDeleteItem = async () => {
+    if (!itemToDelete) return
 
     try {
-      await itemsAPI.deleteItem(itemId)
+      await itemsAPI.deleteItem(itemToDelete)
       toast.success('Item deleted successfully')
       fetchItems()
+      setItemToDelete(null)
     } catch (err) {
       console.error('Error deleting item:', err)
       toast.error('Failed to delete item')
+      setItemToDelete(null)
     }
   }
 
@@ -869,6 +874,21 @@ function StaffDashboardPage() {
         )}
       </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onClose={() => {
+          setDeleteConfirmOpen(false)
+          setItemToDelete(null)
+        }}
+        onConfirm={confirmDeleteItem}
+        title="Delete Item"
+        message="Are you sure you want to delete this item? This action cannot be undone and will permanently remove the item from the system."
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+      />
     </div>
   )
 }
