@@ -76,28 +76,27 @@ function StudentDashboardPage() {
       setLoading(true)
       setError(null)
       
-      // Build query parameters
+      // Build query parameters matching backend API
       const params = new URLSearchParams()
-      if (filters.search) params.append('q', filters.search)
+      if (filters.search) params.append('search', filters.search)
       if (filters.category) params.append('category', filters.category)
       if (filters.location) params.append('location', filters.location)
       if (filters.status) params.append('status', filters.status)
       
-      // Handle sort (convert 'recent'/'oldest' to 'date_found' with 'desc'/'asc')
-      params.append('sort_by', 'date_found')
-      if (filters.sort === 'oldest') {
-        params.append('order', 'asc')
-      } else {
-        params.append('order', 'desc') // default to recent (desc)
-      }
+      // Handle sort - backend expects 'recent' or 'oldest'
+      const sortValue = filters.sort === 'oldest' ? 'oldest' : 'recent'
+      params.append('sort', sortValue)
       
       params.append('page', currentPage)
       params.append('page_size', 12) // Show 12 items per page (nice grid)
       
       const queryString = params.toString()
+      console.log('[StudentDashboard] Fetching with params:', queryString)
+      
       const data = await itemsAPI.getItems(queryString)
       
       console.log('[StudentDashboard] API Response:', data)
+      console.log('[StudentDashboard] Items count:', data.items?.length || 0)
       
       // Ensure we always have an array
       const fetchedItems = Array.isArray(data.items) ? data.items : []

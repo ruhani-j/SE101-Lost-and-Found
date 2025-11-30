@@ -14,7 +14,9 @@
   height: 100%;
   border: 1px solid rgba(0, 51, 102, 0.08);
   animation: cardFadeIn 0.3s ease-out forwards;
-  opacity: 0;
+  opacity: 1; /* Always visible - animation will handle the fade */
+  position: relative;
+  z-index: 1;
 }
 
 .item-card:nth-child(1) { animation-delay: 0.05s; }
