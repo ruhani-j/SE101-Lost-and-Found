@@ -1174,6 +1174,73 @@ def get_items():
         traceback.print_exc()
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
+@app.route('/api/items/<int:item_id>', methods=['GET'])
+@require_auth
+def get_item_by_id(item_id):
+    """
+    Retrieve a single item by ID.
+    Students cannot access deleted items, but staff can so they can verify
+    destructive actions (e.g., delete confirmations).
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cursor.execute('''
+            SELECT 
+                item_id,
+                description,
+                category,
+                location_found,
+                pickup_at,
+                date_found,
+                status,
+                image_url,
+                found_by_desk,
+                created_at,
+                updated_at,
+                claimed_at
+            FROM items
+            WHERE item_id = ?
+        ''', (item_id,))
+
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            return jsonify({'error': 'Item not found'}), 404
+
+        user_role = session.get('role')
+        if row['status'] == 'deleted' and user_role != 'staff':
+            return jsonify({'error': 'Item not found'}), 404
+
+        item = {
+            'item_id': row['item_id'],
+            'description': row['description'],
+            'category': row['category'],
+            'location_found': row['location_found'],
+            'pickup_at': row['pickup_at'],
+            'date_found': row['date_found'],
+            'status': row['status'],
+            'image_url': row['image_url'],
+            'found_by_desk': row['found_by_desk'],
+            'created_at': row['created_at'],
+            'updated_at': row['updated_at'],
+            'claimed_at': row['claimed_at']
+        }
+
+        return jsonify({'item': item}), 200
+
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
 @app.route('/api/items', methods=['POST'])
 @require_role('staff')
 def create_item():

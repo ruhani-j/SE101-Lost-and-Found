@@ -25,6 +25,7 @@ import StaffClaimsManagementPage from './pages/StaffClaimsManagementPage'
 import ArchivedItemsPage from './pages/ArchivedItemsPage'
 import AnalyticsDashboardPage from './pages/AnalyticsDashboardPage'
 import ActivityLogPage from './pages/ActivityLogPage'
+import StaffDeleteItemPage from './pages/StaffDeleteItemPage'
 import { ToastProvider } from './components/ui/Toast'
 import './App.css'
 import './styles/premiumForms.css'
@@ -43,6 +44,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/staff/dashboard" element={<StaffDashboardPage />} />
+          <Route path="/staff/items/:itemId/delete" element={<StaffDeleteItemPage />} />
           <Route path="/staff/claims" element={<StaffClaimsManagementPage />} />
           <Route path="/staff/archived" element={<ArchivedItemsPage />} />
           <Route path="/staff/analytics" element={<AnalyticsDashboardPage />} />

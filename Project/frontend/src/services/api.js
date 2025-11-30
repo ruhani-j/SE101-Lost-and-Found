@@ -70,6 +70,16 @@ export const itemsAPI = {
   },
 
   /**
+   * Get a single item by ID
+   * @param {number} itemId - Item identifier
+   * @returns {Promise} Item data
+   */
+  getItemById: async (itemId) => {
+    const response = await api.get(`/api/items/${itemId}`)
+    return response.data
+  },
+
+  /**
    * Create a new item (staff only)
    * @param {Object} itemData - Item data
    * @returns {Promise} Created item
