@@ -696,67 +696,118 @@ function StaffDashboardPage() {
       </div>
 
       <div className="items-section">
-        <div className="section-header">
-          <h2>All Lost Items ({items.length})</h2>
+        <div className="section-header items-section-header">
+          <h2 className="section-title">All Lost Items ({items.length})</h2>
           <div className="view-toggle">
             <button 
-              className={viewMode === 'grid' ? 'active' : ''} 
-              onClick={() => setViewMode('grid')}
+              className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              onClick={() => {
+                console.log('[VIEW TOGGLE] Switching to grid');
+                setViewMode('grid');
+              }}
               title="Grid View"
             >
-              <span>⊞</span> Grid
+              <span className="icon">⊞</span> Grid
             </button>
             <button 
-              className={viewMode === 'table' ? 'active' : ''} 
-              onClick={() => setViewMode('table')}
+              className={`view-btn ${viewMode === 'table' ? 'active' : ''}`}
+              onClick={() => {
+                console.log('[VIEW TOGGLE] Switching to table');
+                setViewMode('table');
+              }}
               title="Table View"
             >
-              <span>☰</span> Table
+              <span className="icon">☰</span> Table
             </button>
           </div>
         </div>
 
-        {(() => {
-          console.log('[StaffDashboard RENDER] items.length:', items.length);
-          console.log('[StaffDashboard RENDER] itemsLoading:', itemsLoading);
-          console.log('[StaffDashboard RENDER] viewMode:', viewMode);
-          console.log('[StaffDashboard RENDER] items:', items);
-          
-          if (itemsLoading && items.length === 0) {
-            return (
-              <div className="loading-state">
-                <div className="loading-spinner"></div>
-                <p>Loading items...</p>
-              </div>
-            );
-          }
-          
-          if (items.length === 0 && !itemsLoading) {
-            return (
-              <div className="empty-state">
-                <div className="empty-icon">📦</div>
-                <p>No items in the system yet. Add your first item above!</p>
-              </div>
-            );
-          }
-          
-          if (viewMode === 'grid') {
-            return (
-              <div className="items-grid" key="grid-view">
-                {items.map((item) => (
-                  <ItemCard 
-                    key={`item-${item.item_id}`} 
-                    item={item} 
-                    showClaimButton={false}
-                  />
-                ))}
-              </div>
-            );
-          }
-          
-          // Table view
-          return (
-          <div className="items-table-container" key="table-view">
+        {/* Loading State */}
+        {itemsLoading && items.length === 0 && (
+          <div className="loading-state">
+            <div className="loading-spinner"></div>
+            <p>Loading items...</p>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!itemsLoading && items.length === 0 && (
+          <div className="empty-state">
+            <div className="empty-icon">📦</div>
+            <h3>No Items Yet</h3>
+            <p>No items in the system yet. Add your first item above!</p>
+          </div>
+        )}
+
+        {/* Grid View */}
+        {!itemsLoading && items.length > 0 && viewMode === 'grid' && (
+          <div className="items-grid-container">
+            <div className="items-grid">
+              {items.map((item) => (
+                <div key={item.item_id} className="grid-item-card">
+                  <div className="card-image">
+                    {item.image_url ? (
+                      <img src={item.image_url} alt={item.description} />
+                    ) : (
+                      <div className="no-image">
+                        <span className="no-image-icon">📦</span>
+                        <p>No Image</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="card-content">
+                    <div className="card-header">
+                      <h3 className="item-description">{item.description || 'No description'}</h3>
+                      <span className={`status-badge ${item.status}`}>
+                        {item.status === 'unclaimed' ? '✓ Available' : '✗ Claimed'}
+                      </span>
+                    </div>
+                    <div className="card-details">
+                      <div className="detail-row">
+                        <span className="detail-label">Category:</span>
+                        <span className="category-badge">{item.category}</span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Location:</span>
+                        <span className="detail-value">{item.location_found}</span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Found:</span>
+                        <span className="detail-value">
+                          {new Date(item.date_found).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Pickup:</span>
+                        <span className="detail-value">{item.pickup_at || 'N/A'}</span>
+                      </div>
+                    </div>
+                    <div className="card-actions">
+                      <button 
+                        className="btn-edit-card"
+                        onClick={() => handleEditItem(item)}
+                        title="Edit Item"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button 
+                        className="btn-delete-card"
+                        onClick={() => handleDeleteItem(item.item_id)}
+                        title="Delete Item"
+                      >
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Table View */}
+        {!itemsLoading && items.length > 0 && viewMode === 'table' && (
+          <div className="items-table-container">
             <table className="items-table">
               <thead>
                 <tr>
@@ -815,8 +866,7 @@ function StaffDashboardPage() {
               </tbody>
             </table>
           </div>
-          );
-        })()}
+        )}
       </div>
       </div>
     </div>
