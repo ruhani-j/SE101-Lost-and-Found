@@ -440,121 +440,132 @@ function ArchivedItemsPage() {
       {/* Details Modal */}
       {isModalOpen && selectedItem && (
         <div className="modal-overlay" onClick={closeDetailsModal}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Archived Item Details</h2>
-              <button className="modal-close" onClick={closeDetailsModal}>×</button>
-            </div>
-
-            <div className="modal-body">
-              {selectedItem.image_url && (
-                <div className="modal-image">
-                  <img src={selectedItem.image_url} alt={selectedItem.description} />
-                </div>
-              )}
-
-              <div className="modal-summary">
-                {selectedItem.item_id && (
-                  <div className="summary-pill">
-                    <span className="summary-label">Item ID</span>
-                    <span className="summary-value">#{selectedItem.item_id}</span>
-                  </div>
-                )}
-                {selectedItem.claim?.claim_id && (
-                  <div className="summary-pill">
-                    <span className="summary-label">Claim ID</span>
-                    <span className="summary-value">#{selectedItem.claim.claim_id}</span>
-                  </div>
-                )}
-                {selectedItem.claim?.claimant_name && (
-                  <div className="summary-pill accent">
-                    <span className="summary-label">Claimant</span>
-                    <span className="summary-value">{selectedItem.claim.claimant_name}</span>
-                  </div>
-                )}
+          <div className="archived-modal-wrapper" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content">
+              <div className="modal-header">
+                <h2>Archived Item Details</h2>
+                <button className="modal-close" onClick={closeDetailsModal}>×</button>
               </div>
 
-              <div className="details-section">
-                <h3>Item Information</h3>
-                <div className="detail-grid">
-                  <div className="detail-item">
-                    <strong>Category:</strong>
-                    <span>{selectedItem.category}</span>
+              <div className="modal-body">
+                <div className="modal-columns">
+                  <div className="modal-media">
+                    {selectedItem.image_url ? (
+                      <img src={selectedItem.image_url} alt={selectedItem.description || 'Archived item'} />
+                    ) : (
+                      <div className="modal-media-placeholder">
+                        <span>📦</span>
+                        <p>No item photo</p>
+                      </div>
+                    )}
                   </div>
-                  <div className="detail-item">
-                    <strong>Description:</strong>
-                    <span>{selectedItem.description || 'N/A'}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Found at:</strong>
-                    <span>{selectedItem.location_found}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Pickup Location:</strong>
-                    <span>{selectedItem.pickup_at}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Date Found:</strong>
-                    <span>{formatDate(selectedItem.date_found)}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Found by Desk:</strong>
-                    <span>{selectedItem.found_by_desk}</span>
-                  </div>
-                </div>
-              </div>
 
-              <div className="details-section">
-                <h3>Claimant Information</h3>
-                <div className="detail-grid">
-                  <div className="detail-item">
-                    <strong>Name:</strong>
-                    <span>{selectedItem.claim.claimant_name}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Email:</strong>
-                    <span>{selectedItem.claim.claimant_email}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Phone:</strong>
-                    <span>{selectedItem.claim.claimant_phone || 'Not provided'}</span>
-                  </div>
-                  <div className="detail-item full-width">
-                    <strong>Verification Details:</strong>
-                    <p className="verification-text">{selectedItem.claim.verification_text}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="details-section">
-                <h3>Pickup Information</h3>
-                <div className="detail-grid">
-                  <div className="detail-item">
-                    <strong>Claim Submitted:</strong>
-                    <span>{formatDate(selectedItem.claim.created_at)}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Picked Up:</strong>
-                    <span>{formatDate(selectedItem.claim.updated_at)}</span>
-                  </div>
-                  <div className="detail-item">
-                    <strong>Processed By:</strong>
-                    <span>{selectedItem.claim.processed_by_staff_name || 'N/A'}</span>
-                  </div>
-                  {selectedItem.claim.staff_notes && (
-                    <div className="detail-item full-width">
-                      <strong>Staff Notes:</strong>
-                      <p className="staff-notes">{selectedItem.claim.staff_notes}</p>
+                  <div className="modal-details">
+                    <div className="modal-summary">
+                      {selectedItem.item_id && (
+                        <div className="summary-pill">
+                          <span className="summary-label">Item ID</span>
+                          <span className="summary-value">#{selectedItem.item_id}</span>
+                        </div>
+                      )}
+                      {selectedItem.claim?.claim_id && (
+                        <div className="summary-pill">
+                          <span className="summary-label">Claim ID</span>
+                          <span className="summary-value">#{selectedItem.claim.claim_id}</span>
+                        </div>
+                      )}
+                      {selectedItem.claim?.claimant_name && (
+                        <div className="summary-pill accent">
+                          <span className="summary-label">Claimant</span>
+                          <span className="summary-value">{selectedItem.claim.claimant_name}</span>
+                        </div>
+                      )}
                     </div>
-                  )}
+
+                    <div className="details-section">
+                      <h3>Item Information</h3>
+                      <div className="detail-grid">
+                        <div className="detail-item">
+                          <strong>Category:</strong>
+                          <span>{selectedItem.category}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Description:</strong>
+                          <span>{selectedItem.description || 'N/A'}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Found at:</strong>
+                          <span>{selectedItem.location_found}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Pickup Location:</strong>
+                          <span>{selectedItem.pickup_at}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Date Found:</strong>
+                          <span>{formatDate(selectedItem.date_found)}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Found by Desk:</strong>
+                          <span>{selectedItem.found_by_desk}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="details-section">
+                      <h3>Claimant Information</h3>
+                      <div className="detail-grid">
+                        <div className="detail-item">
+                          <strong>Name:</strong>
+                          <span>{selectedItem.claim.claimant_name}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Email:</strong>
+                          <span>{selectedItem.claim.claimant_email}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Phone:</strong>
+                          <span>{selectedItem.claim.claimant_phone || 'Not provided'}</span>
+                        </div>
+                        <div className="detail-item full-width">
+                          <strong>Verification Details:</strong>
+                          <p className="verification-text">{selectedItem.claim.verification_text}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="details-section">
+                      <h3>Pickup Information</h3>
+                      <div className="detail-grid">
+                        <div className="detail-item">
+                          <strong>Claim Submitted:</strong>
+                          <span>{formatDate(selectedItem.claim.created_at)}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Picked Up:</strong>
+                          <span>{formatDate(selectedItem.claim.updated_at)}</span>
+                        </div>
+                        <div className="detail-item">
+                          <strong>Processed By:</strong>
+                          <span>{selectedItem.claim.processed_by_staff_name || 'N/A'}</span>
+                        </div>
+                        {selectedItem.claim.staff_notes && (
+                          <div className="detail-item full-width">
+                            <strong>Staff Notes:</strong>
+                            <p className="staff-notes">{selectedItem.claim.staff_notes}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="modal-footer">
-              <button className="close-modal-btn" onClick={closeDetailsModal}>
-                Close
-              </button>
+              <div className="modal-footer">
+                <button className="close-modal-btn" onClick={closeDetailsModal}>
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

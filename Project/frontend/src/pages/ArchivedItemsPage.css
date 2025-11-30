@@ -486,6 +486,12 @@
   min-height: 100vh;
 }
 
+.archived-modal-wrapper {
+  width: 100%;
+  max-width: 950px;
+  margin: 0 auto;
+}
+
 .modal-content {
   background: white;
   border-radius: 16px;
@@ -498,6 +504,47 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   margin: 0 auto 5vh;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.modal-columns {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.modal-media {
+  flex: 0 0 320px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fff3d6 0%, #fde3a9 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 12px 30px rgba(31,41,55,0.15);
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.modal-media-placeholder {
+  text-align: center;
+  color: #8b6b1f;
+  font-weight: 600;
+}
+
+.modal-media-placeholder span {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.modal-details {
+  flex: 1;
 }
 
 @keyframes slideUp {
@@ -764,6 +811,15 @@
 @media (max-width: 1024px) {
   .archived-items-grid {
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .modal-columns {
+    flex-direction: column;
+  }
+
+  .modal-media {
+    width: 100%;
+    min-height: 220px;
   }
 }
 
