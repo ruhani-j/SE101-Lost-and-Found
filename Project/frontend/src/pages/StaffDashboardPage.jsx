@@ -303,7 +303,11 @@ function StaffDashboardPage() {
 
   // Handle delete item - open confirmation dialog
   const handleDeleteItem = (item) => {
-    console.log('[StaffDashboard] Delete button clicked for item:', item?.item_id)
+    if (!item) {
+      console.error('[StaffDashboard] Error: handleDeleteItem called with null/undefined item')
+      return
+    }
+    console.log('[StaffDashboard] Delete button clicked for item:', item.item_id)
     setItemToDelete(item)
     setDeleteConfirmOpen(true)
     console.log('[StaffDashboard] Delete dialog state set to open')

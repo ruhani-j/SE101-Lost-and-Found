@@ -26,6 +26,7 @@ function ConfirmDialog({
   cancelText = 'Cancel',
   type = 'warning' // 'warning', 'danger', 'info'
 }) {
+  // Lock body scroll when dialog is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
@@ -37,17 +38,28 @@ function ConfirmDialog({
     }
   }, [isOpen])
 
+  // Log when dialog opens for debugging
+  useEffect(() => {
+    if (isOpen) {
+      console.log('[ConfirmDialog] Dialog opened', { title, type })
+    }
+  }, [isOpen, title, type])
+
   if (!isOpen) return null
 
   const handleConfirm = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
     onConfirm()
   }
 
   const handleCancel = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
     onClose()
   }
 
@@ -69,6 +81,7 @@ function ConfirmDialog({
     }
   }
 
+  // Use simple CSS classes instead of complex inline styles for reliability
   const dialog = (
     <div 
       className="confirm-dialog-overlay" 
@@ -118,4 +131,3 @@ function ConfirmDialog({
 }
 
 export default ConfirmDialog
-
