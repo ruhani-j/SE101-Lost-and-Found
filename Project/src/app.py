@@ -91,16 +91,26 @@ def init_db():
         )
     ''')
     
-    # Add updated_at and claimed_at columns if they don't exist (for existing databases)
-    try:
-        cursor.execute("ALTER TABLE items ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
-    except sqlite3.OperationalError:
-        pass  # Column already exists
+    def ensure_column(table_name, column_name, column_definition, post_update_sql=None):
+        """
+        Ensure a column exists on a table. Adds it if missing.
+        column_definition should include both the column name and type, e.g. "updated_at TIMESTAMP".
+        """
+        cursor.execute(f"PRAGMA table_info({table_name})")
+        columns = {row[1] for row in cursor.fetchall()}
+        if column_name not in columns:
+            cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_definition}")
+            if post_update_sql:
+                cursor.execute(post_update_sql)
     
-    try:
-        cursor.execute("ALTER TABLE items ADD COLUMN claimed_at TIMESTAMP")
-    except sqlite3.OperationalError:
-        pass  # Column already exists
+    # Add updated_at and claimed_at columns if they don't exist (for existing databases)
+    ensure_column(
+        'items',
+        'updated_at',
+        'updated_at TIMESTAMP',
+        "UPDATE items SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL"
+    )
+    ensure_column('items', 'claimed_at', 'claimed_at TIMESTAMP')
     
     # Sessions table - tracks active sessions
     cursor.execute('''
@@ -1312,6 +1322,7 @@ def create_item():
         user_id = session.get('user_id')
         
         # Insert new item
+        current_timestamp = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
         cursor.execute('''
             INSERT INTO items (
                 description,
@@ -1322,8 +1333,9 @@ def create_item():
                 status,
                 image_url,
                 found_by_desk,
-                created_by_user_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                created_by_user_id,
+                updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             data.get('description'),
             data.get('category'),
@@ -1333,7 +1345,8 @@ def create_item():
             data.get('status', 'unclaimed'),
             data.get('image_url'),
             data.get('found_by_desk'),
-            user_id
+            user_id,
+            current_timestamp
         ))
         
         item_id = cursor.lastrowid
@@ -1353,7 +1366,8 @@ def create_item():
                 'status': data.get('status', 'unclaimed'),
                 'image_url': data.get('image_url'),
                 'found_by_desk': data.get('found_by_desk'),
-                'created_by_user_id': user_id
+                'created_by_user_id': user_id,
+                'updated_at': current_timestamp
             }
         }), 201
         
