@@ -263,7 +263,8 @@
   border-color: #FDB515;
 }
 
-.items-section h2 {
+.items-section h2,
+.items-section h2.section-title {
   color: #000000 !important;
   font-size: 2rem;
   margin-bottom: 1.5rem;
@@ -1387,5 +1388,14 @@
   .today-button {
     justify-content: center;
   }
+}
+
+/* FORCE ALL SECTION HEADERS TO BE BLACK - OVERRIDE ANY OTHER STYLES */
+.add-item-section > .section-title-row h2,
+.items-section > .section-header h2,
+.add-item-section h2,
+.items-section h2,
+h2.section-title {
+  color: #000000 !important;
 }
 

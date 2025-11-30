@@ -92,10 +92,11 @@ function ConfirmDialog({
         bottom: 0,
         backgroundColor: 'rgba(0, 0, 0, 0.75)',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'center',
         zIndex: 999999,
-        padding: '40px 20px',
+        padding: '0',
+        paddingTop: '15vh',
         overflowY: 'auto'
       }}
     >
@@ -104,15 +105,16 @@ function ConfirmDialog({
         onClick={handleDialogClick}
         style={{
           backgroundColor: '#ffffff',
-          borderRadius: '12px',
+          borderRadius: '16px',
           padding: '0',
-          maxWidth: '600px',
+          maxWidth: '550px',
           width: '90%',
+          maxHeight: '70vh',
           boxShadow: '0 25px 80px rgba(0,0,0,0.4)',
           zIndex: 1000000,
           position: 'relative',
           animation: 'slideInCenter 0.3s ease-out',
-          margin: 'auto'
+          marginBottom: '15vh'
         }}
       >
         {/* Header */}
