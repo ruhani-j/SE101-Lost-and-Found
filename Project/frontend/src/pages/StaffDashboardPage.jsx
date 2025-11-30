@@ -302,33 +302,57 @@ function StaffDashboardPage() {
   }
 
   // Handle delete item - open confirmation dialog
-  const handleDeleteItem = (item) => {
-    console.log('[StaffDashboard] Delete clicked for item:', item?.item_id || item)
-    // Store the full item object for better messaging
-    setItemToDelete(item?.item_id || item)
+  const handleDeleteItem = (itemId) => {
+    console.log('[StaffDashboard] Delete button clicked for item ID:', itemId)
+    setItemToDelete(itemId)
     setDeleteConfirmOpen(true)
-    console.log('[StaffDashboard] Dialog should now be open')
+    console.log('[StaffDashboard] Delete dialog state set to open')
   }
   
   // Confirm delete item
   const confirmDeleteItem = async () => {
-    if (!itemToDelete) return
+    console.log('[StaffDashboard] Delete confirmed for item:', itemToDelete)
+    
+    if (!itemToDelete) {
+      console.error('[StaffDashboard] No item to delete')
+      setDeleteConfirmOpen(false)
+      return
+    }
 
     try {
+      console.log('[StaffDashboard] Calling deleteItem API...')
       await itemsAPI.deleteItem(itemToDelete)
-      toast.success('Item deleted successfully')
-      // Close dialog first
+      console.log('[StaffDashboard] Delete successful')
+      
+      // Close dialog
       setDeleteConfirmOpen(false)
       setItemToDelete(null)
-      // Then refresh items
+      
+      // Show success message
+      toast.success('✅ Item deleted successfully!')
+      
+      // Refresh the items list
+      console.log('[StaffDashboard] Refreshing items list...')
       await fetchItems()
+      
     } catch (err) {
-      console.error('Error deleting item:', err)
-      toast.error(err.response?.data?.error || 'Failed to delete item')
-      // Close dialog even on error
+      console.error('[StaffDashboard] Error deleting item:', err)
+      
+      // Close dialog
       setDeleteConfirmOpen(false)
       setItemToDelete(null)
+      
+      // Show error message
+      const errorMsg = err.response?.data?.error || 'Failed to delete item. Please try again.'
+      toast.error('❌ ' + errorMsg)
     }
+  }
+  
+  // Cancel delete
+  const cancelDelete = () => {
+    console.log('[StaffDashboard] Delete cancelled')
+    setDeleteConfirmOpen(false)
+    setItemToDelete(null)
   }
 
   // Don't render until auth check is complete
@@ -884,19 +908,18 @@ function StaffDashboardPage() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={deleteConfirmOpen}
-        onClose={() => {
-          setDeleteConfirmOpen(false)
-          setItemToDelete(null)
-        }}
-        onConfirm={confirmDeleteItem}
-        title="⚠️ Delete Item"
-        message="Are you sure you want to permanently delete this item? This action cannot be undone and will remove the item from the system. Please confirm you want to proceed with the deletion."
-        confirmText="Yes, Delete Item"
-        cancelText="No, Keep Item"
-        type="danger"
-      />
+      {deleteConfirmOpen && (
+        <ConfirmDialog
+          isOpen={deleteConfirmOpen}
+          onClose={cancelDelete}
+          onConfirm={confirmDeleteItem}
+          title="Delete Item?"
+          message="Are you sure you want to permanently delete this item? This action cannot be undone."
+          confirmText="Delete"
+          cancelText="Cancel"
+          type="danger"
+        />
+      )}
     </div>
   )
 }

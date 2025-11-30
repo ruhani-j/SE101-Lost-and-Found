@@ -1,23 +1,25 @@
 /**
- * Confirm Dialog Styles
- * Sprint 4: UI Improvements
+ * Confirm Dialog Styles - Sprint 4
+ * Simplified and reliable design
  */
 
-/* Overlay */
+/* Overlay - High z-index to ensure visibility */
 .confirm-dialog-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(6px);
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10000;
-  animation: fadeIn 0.3s ease-out;
-  padding: 1rem;
+  z-index: 999999;
+  padding: 20px;
+  animation: fadeIn 0.2s ease-out;
 }
 
 @keyframes fadeIn {
@@ -29,22 +31,23 @@
   }
 }
 
-/* Dialog Box */
+/* Dialog Box - Clean and visible */
 .confirm-dialog {
+  position: relative;
   background: white;
-  border-radius: 20px;
-  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(255, 255, 255, 0.1);
-  width: 90%;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  width: 100%;
   max-width: 500px;
   overflow: hidden;
-  animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  transform-origin: center;
+  animation: slideUp 0.3s ease-out;
+  z-index: 1000000;
 }
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(40px) scale(0.9);
+    transform: translateY(20px) scale(0.95);
   }
   to {
     opacity: 1;
@@ -54,79 +57,37 @@
 
 /* Header */
 .confirm-dialog-header {
-  padding: 2.5rem 2rem 2rem 2rem;
+  padding: 24px 28px;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  border-bottom: 3px solid #f0f0f0;
-  position: relative;
-}
-
-.confirm-dialog-header::after {
-  content: '';
-  position: absolute;
-  bottom: -3px;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  opacity: 0.3;
-}
-
-.confirm-dialog-header.warning {
-  background: linear-gradient(135deg, #fff3cd 0%, #fff8e1 100%);
-  border-bottom-color: #ffc107;
-}
-
-.confirm-dialog-header.warning::after {
-  background: linear-gradient(90deg, #ffc107, #ffb300, #ffc107);
+  gap: 16px;
+  border-bottom: 3px solid #e0e0e0;
 }
 
 .confirm-dialog-header.danger {
-  background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
-  border-bottom-color: #f44336;
-  animation: pulseRed 2s ease-in-out infinite;
+  background: linear-gradient(135deg, #fee 0%, #fdd 100%);
+  border-bottom-color: #dc3545;
 }
 
-.confirm-dialog-header.danger::after {
-  background: linear-gradient(90deg, #f44336, #e53935, #f44336);
-}
-
-@keyframes pulseRed {
-  0%, 100% {
-    background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
-  }
-  50% {
-    background: linear-gradient(135deg, #ffcdd2 0%, #ef9a9a 100%);
-  }
+.confirm-dialog-header.warning {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-bottom-color: #f59e0b;
 }
 
 .confirm-dialog-header.info {
-  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
-  border-bottom-color: #2196f3;
-}
-
-.confirm-dialog-header.info::after {
-  background: linear-gradient(90deg, #2196f3, #1976d2, #2196f3);
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border-bottom-color: #3b82f6;
 }
 
 .confirm-dialog-icon {
-  font-size: 2.5rem;
+  font-size: 32px;
   line-height: 1;
-  animation: bounce 0.6s ease-in-out;
-}
-
-@keyframes bounce {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.2);
-  }
+  flex-shrink: 0;
 }
 
 .confirm-dialog-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 24px;
   font-weight: 700;
   color: #1a1a1a;
   flex: 1;
@@ -134,151 +95,107 @@
 
 /* Body */
 .confirm-dialog-body {
-  padding: 2.5rem 2rem;
-  background: #fafafa;
+  padding: 32px 28px;
+  background: white;
 }
 
 .confirm-dialog-message {
   margin: 0;
-  font-size: 1.1rem;
-  line-height: 1.7;
-  color: #2c2c2c;
-  text-align: left;
-  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #374151;
 }
 
 /* Footer */
 .confirm-dialog-footer {
-  padding: 2rem;
+  padding: 20px 28px;
   display: flex;
-  gap: 1rem;
+  gap: 12px;
   justify-content: flex-end;
-  background: white;
-  border-top: 1px solid #e0e0e0;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
 }
 
-/* Buttons */
+/* Buttons - Simple and reliable */
 .confirm-dialog-button {
-  padding: 1rem 2.5rem;
+  padding: 12px 28px;
   border: none;
-  border-radius: 12px;
-  font-size: 1.05rem;
-  font-weight: 700;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease;
   font-family: inherit;
-  letter-spacing: 0.5px;
-  position: relative;
-  overflow: hidden;
-  min-width: 140px;
+  min-width: 120px;
+  outline: none;
 }
 
-.confirm-dialog-button::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
-  transform: translate(-50%, -50%);
-  transition: width 0.6s, height 0.6s;
+.confirm-dialog-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.confirm-dialog-button:active::before {
-  width: 300px;
-  height: 300px;
+.confirm-dialog-button:active {
+  transform: translateY(0);
 }
 
 .confirm-dialog-button.cancel {
-  background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+  background: #6b7280;
   color: white;
-  border: 2px solid transparent;
 }
 
 .confirm-dialog-button.cancel:hover {
-  background: linear-gradient(135deg, #5a6268 0%, #495057 100%);
-  transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(108, 117, 125, 0.4);
-  border-color: #495057;
+  background: #4b5563;
 }
 
 .confirm-dialog-button.confirm {
   color: white;
-  border: 2px solid transparent;
-}
-
-.confirm-dialog-button.confirm.warning {
-  background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
-  box-shadow: 0 4px 15px rgba(255, 193, 7, 0.3);
-}
-
-.confirm-dialog-button.confirm.warning:hover {
-  background: linear-gradient(135deg, #ffb300 0%, #ffa000 100%);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(255, 193, 7, 0.5);
-  border-color: #ff8f00;
 }
 
 .confirm-dialog-button.confirm.danger {
-  background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-  box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
-  animation: shakeDanger 0.5s ease-in-out;
-}
-
-@keyframes shakeDanger {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
+  background: #dc3545;
 }
 
 .confirm-dialog-button.confirm.danger:hover {
-  background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
-  transform: translateY(-3px) scale(1.02);
-  box-shadow: 0 8px 30px rgba(220, 53, 69, 0.6);
-  border-color: #bd2130;
+  background: #bb2d3b;
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+}
+
+.confirm-dialog-button.confirm.warning {
+  background: #f59e0b;
+}
+
+.confirm-dialog-button.confirm.warning:hover {
+  background: #d97706;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
 }
 
 .confirm-dialog-button.confirm.info {
-  background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
-  box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+  background: #3b82f6;
 }
 
 .confirm-dialog-button.confirm.info:hover {
-  background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(33, 150, 243, 0.5);
-  border-color: #0d47a1;
-}
-
-.confirm-dialog-button:active {
-  transform: translateY(0) scale(0.98);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.confirm-dialog-button:focus {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+  background: #2563eb;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
 }
 
 /* Responsive */
 @media (max-width: 640px) {
   .confirm-dialog {
-    width: 95%;
-    margin: 1rem;
+    max-width: 100%;
+    margin: 16px;
   }
 
   .confirm-dialog-header {
-    padding: 1.5rem;
+    padding: 20px;
   }
 
   .confirm-dialog-body {
-    padding: 1.5rem;
+    padding: 24px 20px;
   }
 
   .confirm-dialog-footer {
-    padding: 1rem 1.5rem;
+    padding: 16px 20px;
     flex-direction: column-reverse;
   }
 
@@ -286,4 +203,3 @@
     width: 100%;
   }
 }
-
