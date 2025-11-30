@@ -13,6 +13,9 @@ import React from 'react'
 import './ItemDetailModal.css'
 
 function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = false }) {
+  const [showScrollIndicator, setShowScrollIndicator] = React.useState(false)
+  const overlayRef = React.useRef(null)
+
   // Auto-scroll to top when modal opens
   React.useEffect(() => {
     if (isOpen) {
@@ -23,6 +26,34 @@ function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = fal
     }
     return () => {
       document.body.style.overflow = ''
+    }
+  }, [isOpen])
+
+  // Check if content is scrollable and show indicator
+  React.useEffect(() => {
+    if (isOpen && overlayRef.current) {
+      const checkScroll = () => {
+        const overlay = overlayRef.current
+        if (overlay) {
+          const hasScroll = overlay.scrollHeight > overlay.clientHeight
+          const isAtBottom = overlay.scrollHeight - overlay.scrollTop <= overlay.clientHeight + 50
+          setShowScrollIndicator(hasScroll && !isAtBottom)
+        }
+      }
+      
+      checkScroll()
+      const overlay = overlayRef.current
+      if (overlay) {
+        overlay.addEventListener('scroll', checkScroll)
+        window.addEventListener('resize', checkScroll)
+      }
+      
+      return () => {
+        if (overlay) {
+          overlay.removeEventListener('scroll', checkScroll)
+        }
+        window.removeEventListener('resize', checkScroll)
+      }
     }
   }, [isOpen])
 
@@ -58,8 +89,16 @@ function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = fal
   }
 
   return (
-    <div className="item-detail-overlay" onClick={handleOverlayClick}>
+    <div className="item-detail-overlay" onClick={handleOverlayClick} ref={overlayRef}>
       <div className="item-detail-modal">
+        
+        {/* Scroll Indicator - Animated Arrow */}
+        {showScrollIndicator && (
+          <div className="scroll-indicator">
+            <div className="scroll-arrow">↓</div>
+            <span className="scroll-text">Scroll for more</span>
+          </div>
+        )}
         {/* Close Button */}
         <button className="modal-close-btn" onClick={onClose} aria-label="Close">
           ✕
