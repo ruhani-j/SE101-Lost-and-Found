@@ -250,16 +250,29 @@ function StaffDashboardPage() {
 
       if (editingItem) {
         // Update existing item
-        await itemsAPI.updateItem(editingItem.item_id, itemData)
-        toast.success('Item updated successfully!')
+        console.log('💾 [UPDATE] Updating item ID:', editingItem.item_id)
+        console.log('💾 [UPDATE] Sending data:', itemData)
+        
+        const response = await itemsAPI.updateItem(editingItem.item_id, itemData)
+        console.log('💾 [UPDATE] Response:', response)
+        
+        toast.success(`✅ "${itemData.name}" updated successfully!`)
         setEditingItem(null)
       } else {
         // Create new item
-        await itemsAPI.createItem(itemData)
-        toast.success('Item created successfully!')
+        console.log('✨ [CREATE] Creating new item')
+        console.log('✨ [CREATE] Sending data:', itemData)
+        
+        const response = await itemsAPI.createItem(itemData)
+        console.log('✨ [CREATE] Response:', response)
+        
+        toast.success(`✅ "${itemData.name}" created successfully!`)
       }
       
       setSuccess(true)
+      
+      console.log('🔄 [SUBMIT] Resetting form and refreshing items...')
+      
       // Reset form
       setFormData({
         name: '',
@@ -273,7 +286,8 @@ function StaffDashboardPage() {
       })
       
       // Refresh items list
-      fetchItems()
+      await fetchItems()
+      console.log('✅ [SUBMIT] Complete!')
       
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(false), 5000)
@@ -301,8 +315,13 @@ function StaffDashboardPage() {
   }
 
   const handleEditItem = (item) => {
+    console.log('📝 [EDIT] Starting edit for item:', item)
+    console.log('📝 [EDIT] Item ID:', item.item_id)
+    console.log('📝 [EDIT] Item Name:', item.name)
+    
     setEditingItem(item)
-    setFormData({
+    
+    const populatedFormData = {
       name: item.name || item.description || '',
       description: item.description || '',
       category: item.category || '',
@@ -311,7 +330,10 @@ function StaffDashboardPage() {
       date_found: item.date_found ? new Date(item.date_found).toISOString().slice(0, 16) : '',
       image_url: item.image_url || '',
       status: item.status || 'unclaimed'
-    })
+    }
+    
+    console.log('📝 [EDIT] Populated form data:', populatedFormData)
+    setFormData(populatedFormData)
     setValidationErrors({})
     setShowDeleteConfirm(false)
     

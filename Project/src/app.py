@@ -1428,28 +1428,36 @@ def update_item(item_id):
         }), 400
     
     try:
+        print(f"\n{'='*60}")
+        print(f"[UPDATE ITEM] Item ID: {item_id}")
+        print(f"[UPDATE ITEM] Received data: {data}")
+        print(f"{'='*60}\n")
+        
         conn = get_db_connection()
         cursor = conn.cursor()
         
         # Check if item exists
-        cursor.execute('SELECT item_id FROM items WHERE item_id = ?', (item_id,))
+        cursor.execute('SELECT item_id, name FROM items WHERE item_id = ?', (item_id,))
         item = cursor.fetchone()
         
         if not item:
             conn.close()
             return jsonify({'error': 'Item not found'}), 404
         
+        print(f"[UPDATE ITEM] Current item name: {item['name']}")
+        
         # Build update query dynamically based on provided fields
         update_fields = []
         update_values = []
         
-        allowed_fields = ['description', 'category', 'location_found', 'pickup_at', 
+        allowed_fields = ['name', 'description', 'category', 'location_found', 'pickup_at', 
                          'date_found', 'status', 'image_url', 'found_by_desk']
         
         for field in allowed_fields:
             if field in data:
                 update_fields.append(f'{field} = ?')
                 update_values.append(data[field])
+                print(f"[UPDATE ITEM] Will update {field} = {data[field]}")
         
         if not update_fields:
             conn.close()
@@ -1463,8 +1471,13 @@ def update_item(item_id):
         
         # Execute update
         update_query = f"UPDATE items SET {', '.join(update_fields)} WHERE item_id = ?"
+        print(f"[UPDATE ITEM] SQL Query: {update_query}")
+        print(f"[UPDATE ITEM] SQL Values: {update_values}")
+        
         cursor.execute(update_query, update_values)
         conn.commit()
+        
+        print(f"[UPDATE ITEM] ✅ Update committed successfully")
         
         # Get updated item
         cursor.execute('SELECT * FROM items WHERE item_id = ?', (item_id,))
