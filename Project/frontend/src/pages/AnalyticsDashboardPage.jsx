@@ -46,41 +46,6 @@ function AnalyticsDashboardPage() {
   const [selectedChart, setSelectedChart] = useState('items_per_week') // items_per_week, claims_per_week, items_category, claims_category, location
   const [lastUpdated, setLastUpdated] = useState(null)
 
-  useEffect(() => {
-    checkAuthAndFetchAnalytics()
-  }, [fetchAnalytics])
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      fetchAnalytics()
-    }, 60000)
-    return () => clearInterval(interval)
-  }, [fetchAnalytics])
-
-  const checkAuthAndFetchAnalytics = async () => {
-    try {
-      // Check authentication
-      const sessionData = await authAPI.verifySession()
-      if (!sessionData.valid) {
-        navigate('/login')
-        return
-      }
-
-      // Check if user is staff
-      const userData = await authAPI.getCurrentUser()
-      if (userData.role !== 'staff') {
-        navigate('/student/dashboard')
-        return
-      }
-
-      // Fetch analytics data
-      await fetchAnalytics()
-    } catch (error) {
-      console.error('Auth check failed:', error)
-      navigate('/login')
-    }
-  }
-
   const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true)
@@ -102,6 +67,41 @@ function AnalyticsDashboardPage() {
       setLoading(false)
     }
   }, [navigate])
+
+  const checkAuthAndFetchAnalytics = useCallback(async () => {
+    try {
+      // Check authentication
+      const sessionData = await authAPI.verifySession()
+      if (!sessionData.valid) {
+        navigate('/login')
+        return
+      }
+
+      // Check if user is staff
+      const userData = await authAPI.getCurrentUser()
+      if (userData.role !== 'staff') {
+        navigate('/student/dashboard')
+        return
+      }
+
+      // Fetch analytics data
+      await fetchAnalytics()
+    } catch (error) {
+      console.error('Auth check failed:', error)
+      navigate('/login')
+    }
+  }, [fetchAnalytics, navigate])
+
+  useEffect(() => {
+    checkAuthAndFetchAnalytics()
+  }, [checkAuthAndFetchAnalytics])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchAnalytics()
+    }, 60000)
+    return () => clearInterval(interval)
+  }, [fetchAnalytics])
 
   const formatWeekLabel = (weekString) => {
     if (!weekString) return ''

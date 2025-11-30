@@ -98,10 +98,10 @@ function ConfirmDialog({
         bottom: 0,
         backgroundColor: 'rgba(0, 0, 0, 0.78)',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         justifyContent: 'center',
         zIndex: 999999,
-        padding: '2vh 1rem',
+        padding: '10vh 1rem 6vh',
         overflowY: 'auto'
       }}
     >

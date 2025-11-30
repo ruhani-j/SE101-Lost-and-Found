@@ -476,13 +476,14 @@
   bottom: 0 !important;
   background-color: rgba(0, 0, 0, 0.6) !important;
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
   z-index: 9999 !important;
-  padding: 1rem;
+  padding: 8vh 1rem 4vh;
   overflow-y: auto;
   animation: fadeIn 0.2s ease-in;
   backdrop-filter: blur(6px);
+  min-height: 100vh;
 }
 
 .modal-content {
@@ -495,6 +496,7 @@
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   animation: slideUp 0.3s ease-out;
   border: 1px solid rgba(0, 0, 0, 0.08);
+  margin: 0 auto;
 }
 
 @keyframes slideUp {
