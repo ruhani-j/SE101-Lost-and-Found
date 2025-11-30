@@ -13,6 +13,19 @@ import React from 'react'
 import './ItemDetailModal.css'
 
 function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = false }) {
+  // Auto-scroll to top when modal opens
+  React.useEffect(() => {
+    if (isOpen) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      document.body.style.overflow = 'hidden' // Prevent background scroll
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isOpen])
+
   if (!isOpen || !item) return null
 
   const formatDate = (dateString) => {
