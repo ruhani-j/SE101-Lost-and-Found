@@ -302,9 +302,9 @@ function StaffDashboardPage() {
   }
 
   // Handle delete item - open confirmation dialog
-  const handleDeleteItem = (itemId) => {
-    console.log('[StaffDashboard] Delete button clicked for item ID:', itemId)
-    setItemToDelete(itemId)
+  const handleDeleteItem = (item) => {
+    console.log('[StaffDashboard] Delete button clicked for item:', item?.item_id)
+    setItemToDelete(item)
     setDeleteConfirmOpen(true)
     console.log('[StaffDashboard] Delete dialog state set to open')
   }
@@ -313,7 +313,7 @@ function StaffDashboardPage() {
   const confirmDeleteItem = async () => {
     console.log('[StaffDashboard] Delete confirmed for item:', itemToDelete)
     
-    if (!itemToDelete) {
+    if (!itemToDelete?.item_id) {
       console.error('[StaffDashboard] No item to delete')
       setDeleteConfirmOpen(false)
       return
@@ -321,7 +321,7 @@ function StaffDashboardPage() {
 
     try {
       console.log('[StaffDashboard] Calling deleteItem API...')
-      await itemsAPI.deleteItem(itemToDelete)
+      await itemsAPI.deleteItem(itemToDelete.item_id)
       console.log('[StaffDashboard] Delete successful')
       
       // Close dialog
@@ -829,7 +829,7 @@ function StaffDashboardPage() {
                       </button>
                       <button 
                         className="btn-delete-card"
-                        onClick={() => handleDeleteItem(item.item_id)}
+                        onClick={() => handleDeleteItem(item)}
                         title="Delete Item"
                       >
                         🗑️ Delete
@@ -891,7 +891,7 @@ function StaffDashboardPage() {
                         </button>
                         <button 
                           className="btn-delete"
-                          onClick={() => handleDeleteItem(item.item_id)}
+                          onClick={() => handleDeleteItem(item)}
                           title="Delete Item"
                         >
                           🗑️ Delete
@@ -908,18 +908,16 @@ function StaffDashboardPage() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      {deleteConfirmOpen && (
-        <ConfirmDialog
-          isOpen={deleteConfirmOpen}
-          onClose={cancelDelete}
-          onConfirm={confirmDeleteItem}
-          title="Delete Item?"
-          message="Are you sure you want to permanently delete this item? This action cannot be undone."
-          confirmText="Delete"
-          cancelText="Cancel"
-          type="danger"
-        />
-      )}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onClose={cancelDelete}
+        onConfirm={confirmDeleteItem}
+        title="Delete Item?"
+        message={`"${itemToDelete?.description || 'This item'}" will be permanently removed from the lost-and-found system. This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+      />
     </div>
   )
 }

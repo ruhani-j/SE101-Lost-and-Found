@@ -8,9 +8,14 @@
  * Sprint: 4
  */
 
-import React from 'react'
+import React, { useEffect } from 'react'
+import ReactDOM from 'react-dom'
 import './ConfirmDialog.css'
 
+/**
+ * ConfirmDialog renders via React Portal to avoid z-index / stacking issues.
+ * This guarantees the modal sits on top of every other component.
+ */
 function ConfirmDialog({ 
   isOpen, 
   onClose, 
@@ -21,25 +26,33 @@ function ConfirmDialog({
   cancelText = 'Cancel',
   type = 'warning' // 'warning', 'danger', 'info'
 }) {
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isOpen])
+
   if (!isOpen) return null
 
   const handleConfirm = (e) => {
     e.preventDefault()
     e.stopPropagation()
-    console.log('[ConfirmDialog] Confirm clicked')
     onConfirm()
   }
 
   const handleCancel = (e) => {
     e.preventDefault()
     e.stopPropagation()
-    console.log('[ConfirmDialog] Cancel clicked')
     onClose()
   }
 
   const handleOverlayClick = (e) => {
     if (e.target === e.currentTarget) {
-      console.log('[ConfirmDialog] Overlay clicked')
       onClose()
     }
   }
@@ -56,36 +69,26 @@ function ConfirmDialog({
     }
   }
 
-  console.log('[ConfirmDialog] Rendering - isOpen:', isOpen, 'type:', type)
-
-  return (
+  const dialog = (
     <div 
       className="confirm-dialog-overlay" 
       onClick={handleOverlayClick}
-      style={{ 
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 999999
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
     >
       <div 
-        className="confirm-dialog" 
+        className="confirm-dialog"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          position: 'relative',
-          zIndex: 1000000
-        }}
       >
         <div className={`confirm-dialog-header ${type}`}>
           <span className="confirm-dialog-icon">{getIcon()}</span>
-          <h2 className="confirm-dialog-title">{title}</h2>
+          <h2 className="confirm-dialog-title" id="confirm-dialog-title">{title}</h2>
         </div>
         
         <div className="confirm-dialog-body">
-          <p className="confirm-dialog-message">{message}</p>
+          <p className="confirm-dialog-message" id="confirm-dialog-message">{message}</p>
         </div>
         
         <div className="confirm-dialog-footer">
@@ -106,6 +109,11 @@ function ConfirmDialog({
         </div>
       </div>
     </div>
+  )
+
+  return ReactDOM.createPortal(
+    dialog,
+    document.getElementById('confirm-dialog-root') || document.body
   )
 }
 
