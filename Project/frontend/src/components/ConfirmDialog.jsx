@@ -3,7 +3,7 @@
  * Simple, bulletproof delete confirmation modal
  */
 
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './ConfirmDialog.css'
 
@@ -19,16 +19,23 @@ function ConfirmDialog({
 }) {
   console.log('[ConfirmDialog] Render - isOpen:', isOpen)
 
+  const [overlayInteractive, setOverlayInteractive] = useState(false)
+
   // Lock body scroll when dialog is open
   useEffect(() => {
     if (isOpen) {
       console.log('[ConfirmDialog] Locking body scroll')
       document.body.style.overflow = 'hidden'
+      setOverlayInteractive(false)
+      const timer = setTimeout(() => {
+        setOverlayInteractive(true)
+      }, 200)
+      return () => {
+        clearTimeout(timer)
+        document.body.style.overflow = ''
+      }
     } else {
       console.log('[ConfirmDialog] Unlocking body scroll')
-      document.body.style.overflow = ''
-    }
-    return () => {
       document.body.style.overflow = ''
     }
   }, [isOpen])
@@ -64,6 +71,10 @@ function ConfirmDialog({
 
   const handleOverlayClick = (e) => {
     console.log('[ConfirmDialog] Overlay clicked')
+    if (!overlayInteractive) {
+      console.log('[ConfirmDialog] Overlay click ignored (debounce)')
+      return
+    }
     if (e.target === e.currentTarget) {
       console.log('[ConfirmDialog] Overlay background clicked, closing')
       e.preventDefault()
