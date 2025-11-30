@@ -84,16 +84,34 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     }
   }
 
-  const handleStatusUpdate = (newStatus) => {
+  const handleStatusUpdate = (newStatus) => (e) => {
+    // Prevent any event bubbling
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    
     console.log('🟡 [CLAIM] Handle status update clicked:', newStatus)
     console.log('🟡 [CLAIM] Is processing:', isProcessing)
+    console.log('🟡 [CLAIM] Confirm open:', confirmOpen)
+    
     if (isProcessing) {
       console.warn('⚠️ [CLAIM] Already processing, ignoring click')
       return
     }
+    
+    if (confirmOpen) {
+      console.warn('⚠️ [CLAIM] Dialog already open, ignoring click')
+      return
+    }
+    
+    console.log('🔵 [CLAIM] Setting pending status to:', newStatus)
     setPendingStatus(newStatus)
+    
+    console.log('🔵 [CLAIM] Opening confirm dialog')
     setConfirmOpen(true)
-    console.log('🟡 [CLAIM] Confirm dialog opened')
+    
+    console.log('✅ [CLAIM] Confirm dialog opened')
   }
 
   const confirmStatusUpdate = async () => {
@@ -108,7 +126,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
 
     setIsProcessing(true)
     setError('')
-    setConfirmOpen(false) // Close the confirm dialog
+    setConfirmOpen(false) // Close the confirm dialog immediately
 
     try {
       console.log('🔵 [CLAIM UPDATE] Calling API...')
@@ -118,24 +136,32 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
       })
       console.log('✅ [CLAIM UPDATE] API Success:', result)
 
+      // Show success toast
+      toast.success(`Claim ${pendingStatus === 'picked_up' ? 'marked as picked up' : pendingStatus} successfully!`)
+
+      // Small delay to ensure toast is visible before refresh
+      await new Promise(resolve => setTimeout(resolve, 300))
+
       // Call parent callback to refresh claims
       if (onClaimUpdated) {
         console.log('🔵 [CLAIM UPDATE] Calling parent refresh...')
         await onClaimUpdated()
       }
+      
       setPendingStatus(null)
       console.log('✅ [CLAIM UPDATE] Complete!')
     } catch (error) {
       console.error('❌ [CLAIM UPDATE] Error:', error)
       console.error('❌ [CLAIM UPDATE] Error response:', error.response)
-      if (error.response?.data?.error) {
-        setError(error.response.data.error)
-      } else {
-        setError('Failed to update claim status')
-      }
+      const errorMsg = error.response?.data?.error || 'Failed to update claim status'
+      setError(errorMsg)
+      toast.error(errorMsg)
       setPendingStatus(null)
     } finally {
-      setIsProcessing(false)
+      // Ensure processing is always reset
+      setTimeout(() => {
+        setIsProcessing(false)
+      }, 100)
     }
   }
 
@@ -296,27 +322,30 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
             <div className="action-buttons">
               {canApprove && (
                 <button
-                  onClick={() => handleStatusUpdate('approved')}
+                  onClick={handleStatusUpdate('approved')}
                   className="btn-action btn-approve"
-                  disabled={isProcessing}
+                  disabled={isProcessing || confirmOpen}
+                  type="button"
                 >
                   {isProcessing ? 'Processing...' : '✓ Approve'}
                 </button>
               )}
               {canReject && (
                 <button
-                  onClick={() => handleStatusUpdate('rejected')}
+                  onClick={handleStatusUpdate('rejected')}
                   className="btn-action btn-reject"
-                  disabled={isProcessing}
+                  disabled={isProcessing || confirmOpen}
+                  type="button"
                 >
                   {isProcessing ? 'Processing...' : '✗ Reject'}
                 </button>
               )}
               {canMarkPickedUp && (
                 <button
-                  onClick={() => handleStatusUpdate('picked_up')}
+                  onClick={handleStatusUpdate('picked_up')}
                   className="btn-action btn-picked-up"
-                  disabled={isProcessing}
+                  disabled={isProcessing || confirmOpen}
+                  type="button"
                 >
                   {isProcessing ? 'Processing...' : '📦 Mark as Picked Up'}
                 </button>
