@@ -35,6 +35,12 @@ function StaffDashboardPage() {
   const [itemToDelete, setItemToDelete] = useState(null)
   const navigate = useNavigate()
 
+  // Debug: Log state changes
+  useEffect(() => {
+    console.log('[StaffDashboard] deleteConfirmOpen changed:', deleteConfirmOpen)
+    console.log('[StaffDashboard] itemToDelete changed:', itemToDelete)
+  }, [deleteConfirmOpen, itemToDelete])
+
   // Form state
   const [formData, setFormData] = useState({
     description: '',
@@ -303,32 +309,61 @@ function StaffDashboardPage() {
 
   // Handle delete item - open confirmation dialog
   const handleDeleteItem = (item) => {
+    console.log('[StaffDashboard] ===== DELETE BUTTON CLICKED =====')
+    console.log('[StaffDashboard] Item received:', item)
+    
     if (!item) {
-      console.error('[StaffDashboard] Error: handleDeleteItem called with null/undefined item')
+      console.error('[StaffDashboard] ERROR: handleDeleteItem called with null/undefined item')
+      toast.error('Error: Cannot delete item. Item data is missing.')
       return
     }
-    console.log('[StaffDashboard] Delete button clicked for item:', item.item_id)
+    
+    if (!item.item_id) {
+      console.error('[StaffDashboard] ERROR: Item missing item_id:', item)
+      toast.error('Error: Cannot delete item. Item ID is missing.')
+      return
+    }
+    
+    console.log('[StaffDashboard] Setting itemToDelete to:', item)
+    console.log('[StaffDashboard] Setting deleteConfirmOpen to: true')
+    
     setItemToDelete(item)
     setDeleteConfirmOpen(true)
-    console.log('[StaffDashboard] Delete dialog state set to open')
+    
+    console.log('[StaffDashboard] State updated. Dialog should now be visible.')
   }
   
   // Confirm delete item
   const confirmDeleteItem = async () => {
-    console.log('[StaffDashboard] Delete confirmed for item:', itemToDelete)
+    console.log('[StaffDashboard] ===== DELETE CONFIRMED =====')
+    console.log('[StaffDashboard] itemToDelete:', itemToDelete)
     
-    if (!itemToDelete?.item_id) {
-      console.error('[StaffDashboard] No item to delete')
+    if (!itemToDelete) {
+      console.error('[StaffDashboard] ERROR: itemToDelete is null/undefined')
+      toast.error('Error: No item selected for deletion.')
       setDeleteConfirmOpen(false)
+      setItemToDelete(null)
+      return
+    }
+    
+    if (!itemToDelete.item_id) {
+      console.error('[StaffDashboard] ERROR: itemToDelete missing item_id:', itemToDelete)
+      toast.error('Error: Item ID is missing. Cannot delete.')
+      setDeleteConfirmOpen(false)
+      setItemToDelete(null)
       return
     }
 
+    const itemId = itemToDelete.item_id
+    console.log('[StaffDashboard] Proceeding to delete item ID:', itemId)
+
     try {
-      console.log('[StaffDashboard] Calling deleteItem API...')
-      await itemsAPI.deleteItem(itemToDelete.item_id)
-      console.log('[StaffDashboard] Delete successful')
+      console.log('[StaffDashboard] Calling itemsAPI.deleteItem with ID:', itemId)
+      const result = await itemsAPI.deleteItem(itemId)
+      console.log('[StaffDashboard] Delete API response:', result)
+      console.log('[StaffDashboard] ✅ Delete successful!')
       
-      // Close dialog
+      // Close dialog first
       setDeleteConfirmOpen(false)
       setItemToDelete(null)
       
@@ -338,25 +373,30 @@ function StaffDashboardPage() {
       // Refresh the items list
       console.log('[StaffDashboard] Refreshing items list...')
       await fetchItems()
+      console.log('[StaffDashboard] Items list refreshed')
       
     } catch (err) {
-      console.error('[StaffDashboard] Error deleting item:', err)
+      console.error('[StaffDashboard] ❌ ERROR deleting item:', err)
+      console.error('[StaffDashboard] Error response:', err.response)
+      console.error('[StaffDashboard] Error message:', err.message)
       
       // Close dialog
       setDeleteConfirmOpen(false)
       setItemToDelete(null)
       
       // Show error message
-      const errorMsg = err.response?.data?.error || 'Failed to delete item. Please try again.'
+      const errorMsg = err.response?.data?.error || err.message || 'Failed to delete item. Please try again.'
+      console.error('[StaffDashboard] Showing error toast:', errorMsg)
       toast.error('❌ ' + errorMsg)
     }
   }
   
   // Cancel delete
   const cancelDelete = () => {
-    console.log('[StaffDashboard] Delete cancelled')
+    console.log('[StaffDashboard] ===== DELETE CANCELLED =====')
     setDeleteConfirmOpen(false)
     setItemToDelete(null)
+    console.log('[StaffDashboard] Dialog closed, state cleared')
   }
 
   // Don't render until auth check is complete
@@ -912,16 +952,18 @@ function StaffDashboardPage() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={deleteConfirmOpen}
-        onClose={cancelDelete}
-        onConfirm={confirmDeleteItem}
-        title="Delete Item?"
-        message={`"${itemToDelete?.description || 'This item'}" will be permanently removed from the lost-and-found system. This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
-        type="danger"
-      />
+      {deleteConfirmOpen && (
+        <ConfirmDialog
+          isOpen={deleteConfirmOpen}
+          onClose={cancelDelete}
+          onConfirm={confirmDeleteItem}
+          title="Delete Item?"
+          message={`"${itemToDelete?.description || 'This item'}" will be permanently removed from the lost-and-found system. This action cannot be undone.`}
+          confirmText="Delete"
+          cancelText="Cancel"
+          type="danger"
+        />
+      )}
     </div>
   )
 }

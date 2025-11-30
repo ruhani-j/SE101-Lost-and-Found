@@ -1,145 +1,25 @@
 /* 
- * ConfirmDialog.css 
- * Robust, high-contrast styles
+ * ConfirmDialog.css - Minimal styles
+ * Most styling is inline in the component for maximum reliability
  */
 
-/* The dark background overlay */
 .confirm-dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.7); /* 70% opacity black */
-  z-index: 2147483647; /* Max safe integer */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  box-sizing: border-box;
+  /* Base styles - inline styles in component handle most of this */
+  pointer-events: auto !important;
 }
 
-/* The modal box itself */
 .confirm-dialog-box {
-  background-color: #ffffff;
-  width: 100%;
-  max-width: 450px;
-  border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
-  z-index: 2147483647; /* Same level to sit on top of overlay */
-  animation: dialogFadeIn 0.2s ease-out;
+  /* Base styles - inline styles in component handle most of this */
+  pointer-events: auto !important;
 }
 
-@keyframes dialogFadeIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+/* Ensure buttons are always clickable */
+.confirm-dialog-box button {
+  pointer-events: auto !important;
+  user-select: none;
 }
 
-/* Header */
-.confirm-dialog-header {
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid #eee;
-}
-
-.header-danger { background-color: #fff5f5; }
-.header-warning { background-color: #fffaf0; }
-.header-info { background-color: #ebf8ff; }
-
-.confirm-dialog-icon {
-  font-size: 24px;
-}
-
-.confirm-dialog-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-}
-
-/* Content */
-.confirm-dialog-content {
-  padding: 24px 20px;
-  color: #555;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.confirm-dialog-content p {
-  margin: 0;
-}
-
-/* Actions / Footer */
-.confirm-dialog-actions {
-  padding: 16px 20px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  background-color: #f9fafb;
-  border-top: 1px solid #eee;
-}
-
-/* Buttons */
-.confirm-btn-cancel,
-.confirm-btn-action {
-  padding: 10px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: all 0.2s;
-}
-
-.confirm-btn-cancel {
-  background-color: #ffffff;
-  border-color: #d1d5db;
-  color: #374151;
-}
-
-.confirm-btn-cancel:hover {
-  background-color: #f3f4f6;
-}
-
-.confirm-btn-action {
-  color: white;
-}
-
-.btn-danger {
-  background-color: #dc2626;
-}
-.btn-danger:hover {
-  background-color: #b91c1c;
-}
-
-.btn-warning {
-  background-color: #d97706;
-}
-.btn-warning:hover {
-  background-color: #b45309;
-}
-
-.btn-info {
-  background-color: #2563eb;
-}
-.btn-info:hover {
-  background-color: #1d4ed8;
-}
-
-/* Mobile adjustments */
-@media (max-width: 480px) {
-  .confirm-dialog-actions {
-    flex-direction: column-reverse;
-  }
-  .confirm-btn-cancel,
-  .confirm-btn-action {
-    width: 100%;
-    text-align: center;
-  }
+/* Prevent any interference */
+.confirm-dialog-overlay * {
+  box-sizing: border-box;
 }
