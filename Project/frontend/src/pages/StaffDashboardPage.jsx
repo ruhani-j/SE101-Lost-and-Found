@@ -306,11 +306,13 @@ function StaffDashboardPage() {
     setValidationErrors({})
     setShowDeleteConfirm(false)
     
-    // Scroll to top of add-item section smoothly
+    // Scroll to top of add-item section smoothly with offset
     setTimeout(() => {
       const addItemSection = document.querySelector('.add-item-section')
       if (addItemSection) {
-        addItemSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const yOffset = -100 // 100px above the element
+        const y = addItemSection.getBoundingClientRect().top + window.pageYOffset + yOffset
+        window.scrollTo({ top: y, behavior: 'smooth' })
       }
     }, 100)
   }
