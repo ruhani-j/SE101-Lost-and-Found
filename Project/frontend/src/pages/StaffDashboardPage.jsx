@@ -57,15 +57,23 @@ function StaffDashboardPage() {
   const fetchItems = async () => {
     try {
       setItemsLoading(true)
+      console.log('[StaffDashboard] Fetching items...')
+      
       // Use getItems with no filters to get all items
       const data = await itemsAPI.getItems('')
+      console.log('[StaffDashboard] Raw API response:', data)
+      
       // Ensure we always have an array
       const fetchedItems = Array.isArray(data.items) ? data.items : []
-      console.log('[StaffDashboard] Fetched items:', fetchedItems.length)
+      console.log('[StaffDashboard] Fetched items count:', fetchedItems.length)
+      console.log('[StaffDashboard] Items:', fetchedItems)
+      
       setItems(fetchedItems)
     } catch (err) {
       console.error('[StaffDashboard] Error fetching items:', err)
+      console.error('[StaffDashboard] Error details:', err.response?.data || err.message)
       setItems([]) // Clear items on error
+      toast.error('Failed to load items. Please try again.')
     } finally {
       setItemsLoading(false)
     }

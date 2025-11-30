@@ -188,8 +188,8 @@ def test_get_items_student_success(authenticated_student, sample_items):
     assert response.status_code == 200
     data = json.loads(response.data)
     assert 'items' in data
-    assert 'count' in data
-    assert data['count'] == 3  # 3 items, 1 is claimed but not deleted
+    assert 'pagination' in data
+    assert data['pagination']['total_count'] == 3  # 3 items, 1 is claimed but not deleted
     assert len(data['items']) == 3
 
 def test_get_items_staff_success(authenticated_staff, sample_items):
@@ -225,7 +225,7 @@ def test_get_items_excludes_deleted(authenticated_student):
     assert response.status_code == 200
     data = json.loads(response.data)
     # Should only return the unclaimed item, not the deleted one
-    assert data['count'] == 1
+    assert data['pagination']['total_count'] == 1
     assert data['items'][0]['description'] == 'Active item'
 
 def test_get_items_empty_database(authenticated_student):
@@ -234,7 +234,7 @@ def test_get_items_empty_database(authenticated_student):
     assert response.status_code == 200
     data = json.loads(response.data)
     assert data['items'] == []
-    assert data['count'] == 0
+    assert data['pagination']['total_count'] == 0
 
 # ============================================================================
 # Item Data Structure Tests
@@ -278,5 +278,4 @@ def test_get_items_handles_database_error(authenticated_student):
     response = authenticated_student.get('/api/items')
     # Should succeed or return appropriate error
     assert response.status_code in [200, 500]
-
 

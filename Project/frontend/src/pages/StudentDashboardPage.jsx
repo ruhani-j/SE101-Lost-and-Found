@@ -97,12 +97,17 @@ function StudentDashboardPage() {
       const queryString = params.toString()
       const data = await itemsAPI.getItems(queryString)
       
+      console.log('[StudentDashboard] API Response:', data)
+      
       // Ensure we always have an array
       const fetchedItems = Array.isArray(data.items) ? data.items : []
       setItems(fetchedItems)
-      setTotalCount(data.total_count || 0)
-      setTotalPages(data.total_pages || 0)
-      setPageSize(data.page_size || 12)
+      
+      // Extract pagination data correctly
+      const pagination = data.pagination || {}
+      setTotalCount(pagination.total_count || 0)
+      setTotalPages(pagination.total_pages || 0)
+      setPageSize(pagination.page_size || 12)
     } catch (err) {
       console.error('Error fetching items:', err)
       if (err.response?.status === 401) {
