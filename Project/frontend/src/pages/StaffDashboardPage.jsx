@@ -10,7 +10,7 @@
  * Sprint: 3
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
 import ConfirmDialog from '../components/ConfirmDialog'
