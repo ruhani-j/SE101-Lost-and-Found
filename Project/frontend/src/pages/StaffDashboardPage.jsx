@@ -33,6 +33,7 @@ function StaffDashboardPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [expandedCards, setExpandedCards] = useState({}) // Track which cards show description
   const navigate = useNavigate()
 
   // Form state
@@ -291,6 +292,14 @@ function StaffDashboardPage() {
   }
 
   // Handle edit item - populate form with item data
+  // Toggle card description expansion
+  const toggleCardExpansion = (itemId) => {
+    setExpandedCards(prev => ({
+      ...prev,
+      [itemId]: !prev[itemId]
+    }))
+  }
+
   const handleEditItem = (item) => {
     setEditingItem(item)
     setFormData({
@@ -1027,9 +1036,10 @@ function StaffDashboardPage() {
             <div className="items-grid">
               {items.map((item) => (
                 <div key={item.item_id} className="grid-item-card">
+                  {/* Card Image */}
                   <div className="card-image">
                     {item.image_url ? (
-                      <img src={item.image_url} alt={item.description} />
+                      <img src={item.image_url} alt={item.name || item.description} />
                     ) : (
                       <div className="no-image">
                         <span className="no-image-icon">📦</span>
@@ -1037,40 +1047,75 @@ function StaffDashboardPage() {
                       </div>
                     )}
                   </div>
+                  
+                  {/* Card Content */}
                   <div className="card-content">
+                    {/* Item Name & Status */}
                     <div className="card-header">
-                      <h3 className="item-description" title={item.name || item.description || 'No description'}>
-                        {item.name || item.description || 'No description'}
+                      <h3 className="item-name" title={item.name || 'Unnamed Item'}>
+                        {item.name || 'Unnamed Item'}
                       </h3>
-                      <span className={`status-badge ${item.status}`}>
+                      <span className={`status-badge status-${item.status}`}>
                         {item.status === 'unclaimed' ? '✓ Available' : '✗ Claimed'}
                       </span>
                     </div>
-                    <div className="card-details">
-                      <div className="detail-row">
-                        <span className="detail-label">Category:</span>
-                        <span className="category-badge">{item.category}</span>
+
+                    {/* Quick Info Grid */}
+                    <div className="card-info-grid">
+                      <div className="info-item">
+                        <span className="info-icon">🏷️</span>
+                        <div className="info-content">
+                          <span className="info-label">Category</span>
+                          <span className="info-value">{item.category}</span>
+                        </div>
                       </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Location:</span>
-                        <span className="detail-value">{item.location_found}</span>
+                      <div className="info-item">
+                        <span className="info-icon">📍</span>
+                        <div className="info-content">
+                          <span className="info-label">Location</span>
+                          <span className="info-value">{item.location_found}</span>
+                        </div>
                       </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Found:</span>
-                        <span className="detail-value">
-                          {new Date(item.date_found).toLocaleDateString()}
-                        </span>
+                      <div className="info-item">
+                        <span className="info-icon">📅</span>
+                        <div className="info-content">
+                          <span className="info-label">Found</span>
+                          <span className="info-value">
+                            {new Date(item.date_found).toLocaleDateString()}
+                          </span>
+                        </div>
                       </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Pickup:</span>
-                        <span className="detail-value">{item.pickup_at || 'N/A'}</span>
+                      <div className="info-item">
+                        <span className="info-icon">📦</span>
+                        <div className="info-content">
+                          <span className="info-label">Pickup</span>
+                          <span className="info-value">{item.pickup_at || 'N/A'}</span>
+                        </div>
                       </div>
                     </div>
+
+                    {/* Description Expansion */}
+                    {item.description && (
+                      <div className="card-description-section">
+                        {expandedCards[item.item_id] && (
+                          <div className="card-description-content">
+                            <p>{item.description}</p>
+                          </div>
+                        )}
+                        <button
+                          className="btn-toggle-description"
+                          onClick={() => toggleCardExpansion(item.item_id)}
+                        >
+                          {expandedCards[item.item_id] ? '▲ Hide Details' : '▼ Show Details'}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Card Actions */}
                     <div className="card-actions">
                       <button 
                         className="btn-edit-card"
                         onClick={() => handleEditItem(item)}
-                        title="Edit Item"
                       >
                         ✏️ Edit
                       </button>
