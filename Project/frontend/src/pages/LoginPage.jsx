@@ -12,6 +12,7 @@ import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import toast from 'react-hot-toast'
+import LoginSuccessNotification from '../components/LoginSuccessNotification'
 import './LoginPage.css'
 
 function LoginPage() {
@@ -20,6 +21,8 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [showSuccessNotification, setShowSuccessNotification] = useState(false)
+  const [loginUser, setLoginUser] = useState(null)
   const navigate = useNavigate()
 
   // Check if already logged in - redirect to appropriate dashboard
@@ -53,23 +56,21 @@ function LoginPage() {
       console.log('Login response:', response)
       
       if (response.message === 'Login successful') {
-        // Success toast
-        toast.success(`Welcome back, ${response.user?.name || 'User'}! 🎓`, {
-          duration: 2000,
-        })
+        // Show success notification
+        setLoginUser(response.user)
+        setShowSuccessNotification(true)
         
-        // Redirect based on role
+        // Redirect after notification completes (3 seconds)
         const userRole = response.user?.role
         console.log('Login successful, user role:', userRole)
         
-        // Small delay to show toast before redirect
         setTimeout(() => {
           if (userRole === 'staff') {
             window.location.href = '/staff/dashboard'
           } else {
             window.location.href = '/student/dashboard'
           }
-        }, 500)
+        }, 3000)
       } else {
         const msg = 'Login failed. Unexpected response.'
         setError(msg)
@@ -103,6 +104,15 @@ function LoginPage() {
 
   return (
     <div className="login-page">
+      {/* Login Success Notification */}
+      {showSuccessNotification && loginUser && (
+        <LoginSuccessNotification
+          userName={loginUser.name}
+          userRole={loginUser.role}
+          onComplete={() => setShowSuccessNotification(false)}
+        />
+      )}
+      
       <div className="login-container">
         <h1>Login</h1>
         <p className="page-description">

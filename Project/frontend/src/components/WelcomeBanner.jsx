@@ -43,7 +43,11 @@ function WelcomeBanner({ user, role }) {
   if (dismissed) return null
 
   const getGreeting = () => {
-    const hour = new Date().getHours()
+    // Get current time in Canada/Eastern timezone (Toronto/Waterloo)
+    const now = new Date()
+    const canadianTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Toronto' }))
+    const hour = canadianTime.getHours()
+    
     if (hour < 12) return 'Good morning'
     if (hour < 18) return 'Good afternoon'
     return 'Good evening'

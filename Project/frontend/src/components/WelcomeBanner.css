@@ -5,15 +5,16 @@
 
 .welcome-banner {
   position: relative;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #000000 100%);
   border-radius: 16px;
   padding: 24px 28px;
   margin-bottom: 32px;
-  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.25);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
   overflow: hidden;
   opacity: 0;
   transform: translateY(-20px);
   transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border: 2px solid #FDB515;
 }
 
 .welcome-banner.visible {
@@ -65,16 +66,13 @@
   font-weight: 700;
   color: #ffffff;
   line-height: 1.2;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  text-shadow: 0 3px 15px rgba(0, 0, 0, 0.4);
 }
 
 .welcome-name {
-  background: linear-gradient(90deg, #ffd89b 0%, #19547b 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #FDB515;
   font-weight: 800;
-  animation: shimmer 3s ease-in-out infinite;
+  text-shadow: 0 2px 10px rgba(253, 181, 21, 0.6);
 }
 
 @keyframes shimmer {
@@ -89,9 +87,10 @@
 .welcome-message {
   margin: 8px 0 0 0;
   font-size: 16px;
-  color: rgba(255, 255, 255, 0.95);
-  font-weight: 500;
+  color: #ffffff;
+  font-weight: 600;
   line-height: 1.4;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .welcome-dismiss {
@@ -130,7 +129,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.2),
+    rgba(253, 181, 21, 0.15),
     transparent
   );
   animation: shine 3s ease-in-out infinite;
