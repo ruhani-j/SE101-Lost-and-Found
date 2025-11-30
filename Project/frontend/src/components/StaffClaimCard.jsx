@@ -85,30 +85,49 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
   }
 
   const handleStatusUpdate = (newStatus) => {
-    if (isProcessing) return
+    console.log('🟡 [CLAIM] Handle status update clicked:', newStatus)
+    console.log('🟡 [CLAIM] Is processing:', isProcessing)
+    if (isProcessing) {
+      console.warn('⚠️ [CLAIM] Already processing, ignoring click')
+      return
+    }
     setPendingStatus(newStatus)
     setConfirmOpen(true)
+    console.log('🟡 [CLAIM] Confirm dialog opened')
   }
 
   const confirmStatusUpdate = async () => {
-    if (!pendingStatus) return
+    console.log('🔵 [CLAIM UPDATE] Starting update for claim:', claim.claim_id)
+    console.log('🔵 [CLAIM UPDATE] Pending status:', pendingStatus)
+    console.log('🔵 [CLAIM UPDATE] Staff notes:', staffNotes)
+    
+    if (!pendingStatus) {
+      console.error('❌ [CLAIM UPDATE] No pending status!')
+      return
+    }
 
     setIsProcessing(true)
     setError('')
+    setConfirmOpen(false) // Close the confirm dialog
 
     try {
-      await claimsAPI.updateClaimStatus(claim.claim_id, {
+      console.log('🔵 [CLAIM UPDATE] Calling API...')
+      const result = await claimsAPI.updateClaimStatus(claim.claim_id, {
         status: pendingStatus,
         staff_notes: staffNotes.trim() || undefined
       })
+      console.log('✅ [CLAIM UPDATE] API Success:', result)
 
       // Call parent callback to refresh claims
       if (onClaimUpdated) {
+        console.log('🔵 [CLAIM UPDATE] Calling parent refresh...')
         await onClaimUpdated()
       }
       setPendingStatus(null)
+      console.log('✅ [CLAIM UPDATE] Complete!')
     } catch (error) {
-      console.error('Error updating claim:', error)
+      console.error('❌ [CLAIM UPDATE] Error:', error)
+      console.error('❌ [CLAIM UPDATE] Error response:', error.response)
       if (error.response?.data?.error) {
         setError(error.response.data.error)
       } else {
