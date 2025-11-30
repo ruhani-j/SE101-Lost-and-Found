@@ -1135,6 +1135,7 @@ def get_items():
         query = f'''
             SELECT 
                 item_id,
+                name,
                 description,
                 category,
                 location_found,
@@ -1160,6 +1161,7 @@ def get_items():
         for row in rows:
             items.append({
                 'item_id': row['item_id'],
+                'name': row['name'],
                 'description': row['description'],
                 'category': row['category'],
                 'location_found': row['location_found'],
@@ -1207,6 +1209,7 @@ def get_item_by_id(item_id):
         cursor.execute('''
             SELECT 
                 item_id,
+                name,
                 description,
                 category,
                 location_found,
@@ -1234,6 +1237,7 @@ def get_item_by_id(item_id):
 
         item = {
             'item_id': row['item_id'],
+            'name': row['name'],
             'description': row['description'],
             'category': row['category'],
             'location_found': row['location_found'],
