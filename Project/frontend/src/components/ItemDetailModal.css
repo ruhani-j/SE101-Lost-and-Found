@@ -33,11 +33,12 @@
   border-radius: 20px;
   max-width: 1200px;
   width: 92%;
-  min-height: 110vh;
+  max-height: 85vh;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
   position: relative;
   animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  margin: 2rem auto;
+  margin: auto;
+  overflow: hidden;
 }
 
 /* Scroll Indicator - appears when content is scrollable */
@@ -112,7 +113,8 @@
 .modal-content {
   display: grid;
   grid-template-columns: 400px 1fr;
-  height: auto;
+  height: 100%;
+  max-height: 85vh;
 }
 
 /* Left Side - Image */
@@ -157,10 +159,13 @@
 
 /* Right Side - Details */
 .modal-details-section {
-  padding: 2rem 2.5rem 2rem 2rem;
+  padding: 2rem 1rem 2rem 2rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  overflow-y: auto;
+  max-height: 85vh;
+  position: relative;
 }
 
 /* Header */
@@ -395,56 +400,86 @@
   }
 }
 
-/* Custom Scrollbar for overlay - Animated & Always Visible */
-.item-detail-overlay {
+/* Custom Scrollbar for INNER modal details - SUPER Visible */
+.modal-details-section {
   scrollbar-width: thin;
-  scrollbar-color: #FDB515 rgba(0, 0, 0, 0.3);
+  scrollbar-color: #FDB515 #f0f0f0;
 }
 
-.item-detail-overlay::-webkit-scrollbar {
-  width: 16px;
+.modal-details-section::-webkit-scrollbar {
+  width: 18px;
   display: block !important;
 }
 
-.item-detail-overlay::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.4);
-  border-radius: 0;
-  margin: 2rem 0;
+.modal-details-section::-webkit-scrollbar-track {
+  background: linear-gradient(to bottom, #fafafa 0%, #f0f0f0 100%);
+  border-radius: 10px;
+  border: 2px solid #e0e0e0;
+  margin: 1rem 0;
 }
 
-.item-detail-overlay::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #FDB515 0%, #C7A842 100%);
-  border-radius: 8px;
-  border: 3px solid rgba(0, 0, 0, 0.4);
+.modal-details-section::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #FFD700 0%, #FDB515 50%, #C7A842 100%);
+  border-radius: 10px;
+  border: 3px solid #fff;
+  box-shadow: 0 0 10px rgba(253, 181, 21, 0.5),
+              inset 0 0 10px rgba(255, 215, 0, 0.3);
   transition: all 0.3s ease;
-  animation: scrollbarPulse 2s ease-in-out infinite;
+  animation: innerScrollbarPulse 2s ease-in-out infinite;
   min-height: 60px;
 }
 
-.item-detail-overlay::-webkit-scrollbar-thumb:hover {
+.modal-details-section::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, #FFD700 0%, #FDB515 100%);
-  border: 3px solid rgba(0, 0, 0, 0.6);
-  animation: scrollbarGlow 1s ease-in-out infinite;
+  border: 3px solid #FFD700;
+  box-shadow: 0 0 20px rgba(253, 181, 21, 1),
+              inset 0 0 15px rgba(255, 215, 0, 0.5);
+  animation: innerScrollbarGlow 0.8s ease-in-out infinite;
 }
 
-/* Pulse animation for scrollbar to draw attention */
-@keyframes scrollbarPulse {
+/* Custom Scrollbar for overlay - Less prominent now */
+.item-detail-overlay {
+  scrollbar-width: thin;
+  scrollbar-color: #888 rgba(0, 0, 0, 0.2);
+}
+
+.item-detail-overlay::-webkit-scrollbar {
+  width: 12px;
+}
+
+.item-detail-overlay::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.item-detail-overlay::-webkit-scrollbar-thumb {
+  background: rgba(136, 136, 136, 0.5);
+  border-radius: 6px;
+}
+
+/* Pulse animation for INNER scrollbar - More dramatic */
+@keyframes innerScrollbarPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(253, 181, 21, 0.8),
-                inset 0 0 0 1px rgba(255, 215, 0, 0.5);
+    box-shadow: 0 0 10px rgba(253, 181, 21, 0.5),
+                inset 0 0 10px rgba(255, 215, 0, 0.3);
+    transform: scaleY(1);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(253, 181, 21, 0),
-                inset 0 0 0 1px rgba(255, 215, 0, 0.8);
+    box-shadow: 0 0 20px rgba(253, 181, 21, 0.8),
+                inset 0 0 15px rgba(255, 215, 0, 0.5),
+                0 0 0 4px rgba(253, 181, 21, 0.3);
+    transform: scaleY(1.02);
   }
 }
 
-@keyframes scrollbarGlow {
+@keyframes innerScrollbarGlow {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(253, 181, 21, 0.6);
+    box-shadow: 0 0 20px rgba(253, 181, 21, 1),
+                inset 0 0 15px rgba(255, 215, 0, 0.5);
   }
   50% {
-    box-shadow: 0 0 30px rgba(253, 181, 21, 1);
+    box-shadow: 0 0 30px rgba(253, 181, 21, 1),
+                inset 0 0 20px rgba(255, 215, 0, 0.8),
+                0 0 0 6px rgba(253, 181, 21, 0.5);
   }
 }
 

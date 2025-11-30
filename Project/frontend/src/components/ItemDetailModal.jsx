@@ -15,6 +15,7 @@ import './ItemDetailModal.css'
 function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = false }) {
   const [showScrollIndicator, setShowScrollIndicator] = React.useState(false)
   const overlayRef = React.useRef(null)
+  const detailsRef = React.useRef(null)
 
   // Auto-scroll to top when modal opens
   React.useEffect(() => {
@@ -29,23 +30,23 @@ function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = fal
     }
   }, [isOpen])
 
-  // Check if content is scrollable and show indicator
+  // Check if content is scrollable and show indicator - for INNER scrollbar
   React.useEffect(() => {
-    if (isOpen && overlayRef.current) {
+    if (isOpen && detailsRef.current) {
       const checkScroll = () => {
-        const overlay = overlayRef.current
-        if (overlay) {
-          const hasScroll = overlay.scrollHeight > overlay.clientHeight
-          const isAtBottom = overlay.scrollHeight - overlay.scrollTop <= overlay.clientHeight + 100
+        const details = detailsRef.current
+        if (details) {
+          const hasScroll = details.scrollHeight > details.clientHeight
+          const isAtBottom = details.scrollHeight - details.scrollTop <= details.clientHeight + 50
           const shouldShow = hasScroll && !isAtBottom
           
-          console.log('🔍 Scroll Check:', {
+          console.log('🔍 Inner Scroll Check:', {
             hasScroll,
             isAtBottom,
             shouldShow,
-            scrollHeight: overlay.scrollHeight,
-            clientHeight: overlay.clientHeight,
-            scrollTop: overlay.scrollTop
+            scrollHeight: details.scrollHeight,
+            clientHeight: details.clientHeight,
+            scrollTop: details.scrollTop
           })
           
           setShowScrollIndicator(shouldShow)
@@ -56,15 +57,15 @@ function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = fal
       setTimeout(checkScroll, 100)
       setTimeout(checkScroll, 500)
       
-      const overlay = overlayRef.current
-      if (overlay) {
-        overlay.addEventListener('scroll', checkScroll)
+      const details = detailsRef.current
+      if (details) {
+        details.addEventListener('scroll', checkScroll)
         window.addEventListener('resize', checkScroll)
       }
       
       return () => {
-        if (overlay) {
-          overlay.removeEventListener('scroll', checkScroll)
+        if (details) {
+          details.removeEventListener('scroll', checkScroll)
         }
         window.removeEventListener('resize', checkScroll)
       }
@@ -132,7 +133,7 @@ function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = fal
           </div>
 
           {/* Right Side - Details */}
-          <div className="modal-details-section">
+          <div className="modal-details-section" ref={detailsRef}>
             {/* Header */}
             <div className="modal-header">
               <div className="modal-title-row">
