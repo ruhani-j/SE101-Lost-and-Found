@@ -71,17 +71,11 @@ function ConfirmDialog({
 
   const handleOverlayClick = (e) => {
     console.log('[ConfirmDialog] Overlay clicked')
+    // Prevent immediate accidental dismissal by ignoring overlay clicks entirely.
+    e.preventDefault()
+    e.stopPropagation()
     if (!overlayInteractive) {
       console.log('[ConfirmDialog] Overlay click ignored (debounce)')
-      return
-    }
-    if (e.target === e.currentTarget) {
-      console.log('[ConfirmDialog] Overlay background clicked, closing')
-      e.preventDefault()
-      e.stopPropagation()
-      if (onClose) {
-        onClose()
-      }
     }
   }
 
@@ -102,13 +96,12 @@ function ConfirmDialog({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.75)',
+        backgroundColor: 'rgba(0, 0, 0, 0.78)',
         display: 'flex',
-        alignItems: 'flex-start',
+        alignItems: 'center',
         justifyContent: 'center',
         zIndex: 999999,
-        padding: '0',
-        paddingTop: '15vh',
+        padding: '2vh 1rem',
         overflowY: 'auto'
       }}
     >
@@ -119,14 +112,14 @@ function ConfirmDialog({
           backgroundColor: '#ffffff',
           borderRadius: '16px',
           padding: '0',
-          maxWidth: '550px',
-          width: '90%',
-          maxHeight: '70vh',
-          boxShadow: '0 25px 80px rgba(0,0,0,0.4)',
+          maxWidth: '560px',
+          width: '100%',
+          maxHeight: '90vh',
+          boxShadow: '0 25px 80px rgba(0,0,0,0.45)',
           zIndex: 1000000,
           position: 'relative',
-          animation: 'slideInCenter 0.3s ease-out',
-          marginBottom: '15vh'
+          animation: 'slideInCenter 0.28s ease-out',
+          overflow: 'hidden'
         }}
       >
         {/* Header */}
@@ -156,7 +149,9 @@ function ConfirmDialog({
           padding: '32px',
           color: '#374151',
           fontSize: '17px',
-          lineHeight: '1.6'
+          lineHeight: '1.6',
+          overflowY: 'auto',
+          maxHeight: '45vh'
         }}>
           <p style={{ margin: 0 }}>{message}</p>
         </div>
