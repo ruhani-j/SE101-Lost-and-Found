@@ -11,6 +11,8 @@
 
 import React from 'react'
 import { Routes, Route } from 'react-router-dom'
+import { ToastContainer } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
 import Navigation from './components/Navigation'
 import LostItemsPage from './pages/LostItemsPage'
 import LoginPage from './pages/LoginPage'
@@ -35,6 +37,18 @@ function App() {
   return (
     <div className="App">
       <ToastProvider />
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
       <Navigation />
       <main className="main-content">
         <Routes>
