@@ -112,6 +112,14 @@ def init_db():
     )
     ensure_column('items', 'claimed_at', 'claimed_at TIMESTAMP')
     
+    # Add name column if it doesn't exist (Sprint 4 enhancement)
+    ensure_column(
+        'items',
+        'name',
+        'name TEXT',
+        "UPDATE items SET name = COALESCE(description, category) WHERE name IS NULL OR name = ''"
+    )
+    
     # Sessions table - tracks active sessions
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS sessions (
@@ -1285,7 +1293,7 @@ def create_item():
         return jsonify({'error': 'Request body required'}), 400
     
     # Validate required fields
-    required_fields = ['category', 'location_found', 'pickup_at', 'date_found', 'found_by_desk']
+    required_fields = ['name', 'category', 'location_found', 'pickup_at', 'date_found', 'found_by_desk']
     for field in required_fields:
         if not data.get(field):
             return jsonify({'error': f'Missing required field: {field}'}), 400
@@ -1325,6 +1333,7 @@ def create_item():
         current_timestamp = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
         cursor.execute('''
             INSERT INTO items (
+                name,
                 description,
                 category,
                 location_found,
@@ -1335,8 +1344,9 @@ def create_item():
                 found_by_desk,
                 created_by_user_id,
                 updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
+            data.get('name'),
             data.get('description'),
             data.get('category'),
             data.get('location_found'),

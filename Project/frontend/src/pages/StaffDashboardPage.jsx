@@ -36,6 +36,7 @@ function StaffDashboardPage() {
 
   // Form state
   const [formData, setFormData] = useState({
+    name: '',
     description: '',
     category: '',
     location_found: '',
@@ -173,6 +174,10 @@ function StaffDashboardPage() {
   const validateForm = () => {
     const errors = {}
     
+    if (!formData.name.trim()) {
+      errors.name = 'Item name is required'
+    }
+    
     if (!formData.category.trim()) {
       errors.category = 'Category is required'
     }
@@ -187,10 +192,6 @@ function StaffDashboardPage() {
     
     if (!formData.date_found) {
       errors.date_found = 'Date found is required'
-    }
-    
-    if (!formData.location_found.trim()) {
-      errors.location_found = 'Location found is required'
     }
 
     // Validate date format
@@ -234,6 +235,7 @@ function StaffDashboardPage() {
       }
 
       const itemData = {
+        name: formData.name,
         description: formData.description || null,
         category: formData.category,
         location_found: formData.location_found,
@@ -258,6 +260,7 @@ function StaffDashboardPage() {
       setSuccess(true)
       // Reset form
       setFormData({
+        name: '',
         description: '',
         category: '',
         location_found: '',
@@ -290,6 +293,7 @@ function StaffDashboardPage() {
   const handleEditItem = (item) => {
     setEditingItem(item)
     setFormData({
+      name: item.name || item.description || '',
       description: item.description || '',
       category: item.category || '',
       location_found: item.location_found || item.found_by_desk || '',
@@ -324,6 +328,7 @@ function StaffDashboardPage() {
       setDeleteConfirmOpen(false)
       setEditingItem(null)
       setFormData({
+        name: '',
         description: '',
         category: '',
         location_found: '',
@@ -447,6 +452,7 @@ function StaffDashboardPage() {
                 onClick={() => {
                   setEditingItem(null)
                   setFormData({
+                    name: '',
                     description: '',
                     category: '',
                     location_found: '',
@@ -480,6 +486,27 @@ function StaffDashboardPage() {
       <form onSubmit={handleSubmit} className="item-form">
         <div className="form-section">
           <h2>Item Information</h2>
+          
+          <div className="form-group">
+            <label htmlFor="name">
+              Item Name <span className="required">*</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="e.g., Blue Backpack, iPhone 13, Water Bottle"
+              className={validationErrors.name ? 'error' : ''}
+            />
+            <small className="form-hint">
+              A short, clear name for the item
+            </small>
+            {validationErrors.name && (
+              <span className="field-error">{validationErrors.name}</span>
+            )}
+          </div>
           
           <div className="form-group">
             <label htmlFor="category">
@@ -785,14 +812,37 @@ function StaffDashboardPage() {
             <label htmlFor="date_found">
               Date Found <span className="required">*</span>
             </label>
-            <input
-              type="datetime-local"
-              id="date_found"
-              name="date_found"
-              value={formData.date_found}
-              onChange={handleChange}
-              className={validationErrors.date_found ? 'error' : ''}
-            />
+            <div className="date-input-with-button">
+              <input
+                type="datetime-local"
+                id="date_found"
+                name="date_found"
+                value={formData.date_found}
+                onChange={handleChange}
+                className={validationErrors.date_found ? 'error' : ''}
+              />
+              <button
+                type="button"
+                className="today-button"
+                onClick={() => {
+                  const now = new Date()
+                  const localDateTime = new Date(now.getTime() - (now.getTimezoneOffset() * 60000))
+                    .toISOString()
+                    .slice(0, 16)
+                  setFormData(prev => ({ ...prev, date_found: localDateTime }))
+                  if (validationErrors.date_found) {
+                    setValidationErrors(prev => {
+                      const newErrors = { ...prev }
+                      delete newErrors.date_found
+                      return newErrors
+                    })
+                  }
+                }}
+              >
+                <span className="today-icon">⚡</span>
+                <span className="today-text">Right Now</span>
+              </button>
+            </div>
             {validationErrors.date_found && (
               <span className="field-error">{validationErrors.date_found}</span>
             )}
@@ -840,6 +890,7 @@ function StaffDashboardPage() {
             type="button"
             onClick={() => {
               setFormData({
+                name: '',
                 description: '',
                 category: '',
                 location_found: '',
@@ -1027,7 +1078,7 @@ function StaffDashboardPage() {
           onClose={cancelDelete}
           onConfirm={confirmDelete}
           title="Delete Item?"
-          message={`Are you sure you want to delete "${editingItem?.description || 'this item'}"? This action will permanently remove the item from the lost-and-found system and cannot be undone.`}
+          message={`Are you sure you want to delete "${editingItem?.name || editingItem?.description || 'this item'}"? This action will permanently remove the item from the lost-and-found system and cannot be undone.`}
           confirmText="Delete"
           cancelText="Cancel"
           type="danger"

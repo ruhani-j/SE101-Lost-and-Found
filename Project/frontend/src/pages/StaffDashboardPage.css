@@ -234,7 +234,7 @@
 }
 
 .add-item-section h2 {
-  color: #1a1a1a;
+  color: #000000;
   font-size: 1.75rem;
   margin-bottom: 0.75rem;
   font-weight: 800;
@@ -1303,6 +1303,89 @@
 @media (max-width: 480px) {
   .location-options {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Date Input with Today Button */
+.date-input-with-button {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.date-input-with-button input {
+  flex: 1;
+}
+
+.today-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  background: linear-gradient(135deg, #FDB515 0%, #C7A842 100%);
+  color: #000000;
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 4px 12px rgba(253, 181, 21, 0.3);
+  white-space: nowrap;
+  position: relative;
+  overflow: hidden;
+}
+
+.today-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s;
+}
+
+.today-button:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 8px 24px rgba(253, 181, 21, 0.5);
+  background: linear-gradient(135deg, #E8D066 0%, #FDB515 100%);
+}
+
+.today-button:hover::before {
+  left: 100%;
+}
+
+.today-button:active {
+  transform: translateY(0) scale(1);
+}
+
+.today-icon {
+  font-size: 1.2rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+}
+
+.today-text {
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .date-input-with-button {
+    flex-direction: column;
+  }
+  
+  .today-button {
+    justify-content: center;
   }
 }
 
