@@ -716,27 +716,46 @@ function StaffDashboardPage() {
           </div>
         </div>
 
-        {itemsLoading && items.length === 0 ? (
-          <div className="loading-state">
-            <div className="loading-spinner"></div>
-            <p>Loading items...</p>
-          </div>
-        ) : items.length === 0 && !itemsLoading ? (
-          <div className="empty-state">
-            <div className="empty-icon">📦</div>
-            <p>No items in the system yet. Add your first item above!</p>
-          </div>
-        ) : viewMode === 'grid' ? (
-          <div className="items-grid" key="grid-view">
-            {items.map((item) => (
-              <ItemCard 
-                key={`item-${item.item_id}`} 
-                item={item} 
-                showClaimButton={false}
-              />
-            ))}
-          </div>
-        ) : (
+        {(() => {
+          console.log('[StaffDashboard RENDER] items.length:', items.length);
+          console.log('[StaffDashboard RENDER] itemsLoading:', itemsLoading);
+          console.log('[StaffDashboard RENDER] viewMode:', viewMode);
+          console.log('[StaffDashboard RENDER] items:', items);
+          
+          if (itemsLoading && items.length === 0) {
+            return (
+              <div className="loading-state">
+                <div className="loading-spinner"></div>
+                <p>Loading items...</p>
+              </div>
+            );
+          }
+          
+          if (items.length === 0 && !itemsLoading) {
+            return (
+              <div className="empty-state">
+                <div className="empty-icon">📦</div>
+                <p>No items in the system yet. Add your first item above!</p>
+              </div>
+            );
+          }
+          
+          if (viewMode === 'grid') {
+            return (
+              <div className="items-grid" key="grid-view">
+                {items.map((item) => (
+                  <ItemCard 
+                    key={`item-${item.item_id}`} 
+                    item={item} 
+                    showClaimButton={false}
+                  />
+                ))}
+              </div>
+            );
+          }
+          
+          // Table view
+          return (
           <div className="items-table-container" key="table-view">
             <table className="items-table">
               <thead>
@@ -796,7 +815,8 @@ function StaffDashboardPage() {
               </tbody>
             </table>
           </div>
-        )}
+          );
+        })()}
       </div>
       </div>
     </div>
