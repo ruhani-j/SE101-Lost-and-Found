@@ -307,12 +307,14 @@ function StaffDashboardPage() {
   }
 
   // REWRITTEN Delete functionality - Bulletproof
-  const handleDeleteClick = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const handleDeleteClick = useCallback((e) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
     
-    console.log('🗑️ [DELETE CLICK] Button clicked!')
-    console.log('🗑️ [DELETE CLICK] editingItem:', editingItem)
+    console.log('🗑️🗑️🗑️ [DELETE CLICK] Button clicked!')
+    console.log('🗑️ [DELETE CLICK] editingItem:', JSON.stringify(editingItem, null, 2))
     console.log('🗑️ [DELETE CLICK] Current deleteConfirmOpen:', deleteConfirmOpen)
     
     if (!editingItem) {
@@ -322,19 +324,15 @@ function StaffDashboardPage() {
     }
     
     if (!editingItem.item_id) {
-      console.error('🗑️ [DELETE ERROR] No item_id!')
+      console.error('🗑️ [DELETE ERROR] No item_id in editingItem!')
       toast.error('Invalid item ID')
       return
     }
     
-    console.log('🗑️ [DELETE CLICK] Setting deleteConfirmOpen to TRUE')
+    console.log('🗑️ [DELETE CLICK] ✅ All checks passed. Setting deleteConfirmOpen to TRUE')
     setDeleteConfirmOpen(true)
-    
-    // Force re-render
-    setTimeout(() => {
-      console.log('🗑️ [DELETE CLICK] After timeout, deleteConfirmOpen should be:', deleteConfirmOpen)
-    }, 100)
-  }
+    console.log('🗑️ [DELETE CLICK] ✅ State update called')
+  }, [editingItem, deleteConfirmOpen])
 
   const confirmDelete = async () => {
     console.log('🗑️ [CONFIRM DELETE] Called!')
@@ -912,9 +910,13 @@ function StaffDashboardPage() {
           {editingItem && (
             <button
               type="button"
-              onClick={handleDeleteClick}
+              onClick={(e) => {
+                console.log('🔴🔴🔴 [BUTTON] Delete button PHYSICALLY CLICKED!')
+                handleDeleteClick(e)
+              }}
               className="delete-button"
               disabled={submitting}
+              style={{ cursor: 'pointer', pointerEvents: 'auto' }}
             >
               🗑️ Delete Item
             </button>
@@ -1105,6 +1107,11 @@ function StaffDashboardPage() {
       </div>
 
       {/* Delete Confirmation Dialog */}
+      {(() => {
+        console.log('🔵 [RENDER] About to render ConfirmDialog. deleteConfirmOpen:', deleteConfirmOpen)
+        console.log('🔵 [RENDER] editingItem:', editingItem)
+        return null
+      })()}
       <ConfirmDialog
         isOpen={deleteConfirmOpen}
         onClose={cancelDelete}
