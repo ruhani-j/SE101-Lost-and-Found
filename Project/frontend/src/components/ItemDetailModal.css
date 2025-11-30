@@ -29,8 +29,8 @@
 .item-detail-modal {
   background: white;
   border-radius: 20px;
-  max-width: 1100px;
-  width: 90%;
+  max-width: 1200px;
+  width: 92%;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
   position: relative;
   animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -74,7 +74,7 @@
 
 .modal-content {
   display: grid;
-  grid-template-columns: 420px 1fr;
+  grid-template-columns: 400px 1fr;
   height: auto;
 }
 
@@ -120,7 +120,7 @@
 
 /* Right Side - Details */
 .modal-details-section {
-  padding: 2rem;
+  padding: 2rem 2.5rem 2rem 2rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -136,7 +136,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 1.25rem;
   margin-bottom: 0.75rem;
 }
 
@@ -160,6 +160,7 @@
   flex-shrink: 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  min-width: fit-content;
 }
 
 .modal-status-badge.unclaimed {
@@ -185,6 +186,8 @@
   border: 2px solid #FDB515;
   border-radius: 8px;
   display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Details Grid */
@@ -266,9 +269,10 @@
 /* Action Buttons */
 .modal-actions {
   display: flex;
-  gap: 0.85rem;
+  gap: 1rem;
   padding-top: 0.85rem;
   border-top: 2px solid #f0f0f0;
+  margin-right: -0.5rem;
 }
 
 .modal-claim-btn {
@@ -291,7 +295,7 @@
 }
 
 .modal-close-btn-secondary {
-  padding: 0.85rem 1.25rem;
+  padding: 0.85rem 1.5rem;
   background: white;
   color: #666;
   border: 2px solid #e0e0e0;
@@ -300,6 +304,7 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .modal-close-btn-secondary:hover {
