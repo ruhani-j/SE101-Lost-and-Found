@@ -79,7 +79,7 @@
   margin: 0;
   font-size: 28px;
   font-weight: 700;
-  color: #fffdf6;
+  color: #f9d66c;
   line-height: 1.2;
   text-shadow: 0 3px 15px rgba(0, 0, 0, 0.4);
 }
@@ -102,7 +102,7 @@
 .welcome-message {
   margin: 8px 0 0 0;
   font-size: 16px;
-  color: #fef4d4;
+  color: #f6c552;
   font-weight: 600;
   line-height: 1.4;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
