@@ -362,8 +362,12 @@ def require_role(*allowed_roles):
         @require_auth
         def decorated_function(*args, **kwargs):
             user_role = session.get('role')
+            user_id = session.get('user_id')
+            print(f"🔐 [AUTH] Role check - User ID: {user_id}, Role: {user_role}, Required: {allowed_roles}")
             if user_role not in allowed_roles:
-                return jsonify({'error': 'Insufficient privileges'}), 403
+                print(f"❌ [AUTH] Access denied - User role '{user_role}' not in {allowed_roles}")
+                return jsonify({'error': f'Insufficient privileges. Required role: {allowed_roles}, your role: {user_role}'}), 403
+            print(f"✅ [AUTH] Access granted")
             return f(*args, **kwargs)
         return decorated_function
     return decorator
@@ -2746,13 +2750,21 @@ def update_claim(claim_id):
     - 409: Conflict with business rules
     - 500: Database error
     """
+    print(f"\n{'='*60}")
+    print(f"🔵 [UPDATE_CLAIM] PATCH /api/claims/{claim_id}")
+    print(f"🔵 [UPDATE_CLAIM] Staff ID: {session.get('user_id')}")
+    print(f"🔵 [UPDATE_CLAIM] Staff Role: {session.get('role')}")
+    
     data = request.get_json()
+    print(f"🔵 [UPDATE_CLAIM] Request data: {data}")
     
     if not data:
+        print(f"❌ [UPDATE_CLAIM] No request body")
         return jsonify({'error': 'Request body required'}), 400
     
     new_status = data.get('status')
     staff_notes = data.get('staff_notes', '')
+    print(f"🔵 [UPDATE_CLAIM] New status: {new_status}, Notes: {staff_notes}")
     
     if not new_status:
         return jsonify({'error': 'Missing required field: status'}), 400
@@ -2875,6 +2887,8 @@ def update_claim(claim_id):
             except Exception as e:
                 print(f"Warning: Failed to send email notification for claim {claim_id}: {e}")
         
+        print(f"✅ [UPDATE_CLAIM] Claim updated successfully to: {new_status}")
+        print(f"{'='*60}\n")
         return jsonify({
             'message': f'Claim {new_status} successfully',
             'claim_id': claim_id,
@@ -2883,7 +2897,8 @@ def update_claim(claim_id):
         }), 200
         
     except sqlite3.Error as err:
-        print(f"Database Error: {err}")
+        print(f"❌ [UPDATE_CLAIM] Database Error: {err}")
+        print(f"{'='*60}\n")
         return jsonify({'error': 'Failed to update claim'}), 500
     except Exception as err:
         print(f"Error: {err}")
