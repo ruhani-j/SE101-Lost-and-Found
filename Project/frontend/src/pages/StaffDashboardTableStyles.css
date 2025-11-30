@@ -143,6 +143,22 @@
   vertical-align: middle;
 }
 
+/* Table Item Name/Description - Text Truncation */
+.items-table tbody td.item-description {
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: help;
+  font-weight: 600;
+  color: #1a1a1a;
+  transition: color 0.2s ease;
+}
+
+.items-table tbody td.item-description:hover {
+  color: #FDB515;
+}
+
 /* Table Item Image */
 .table-item-image {
   width: 60px;

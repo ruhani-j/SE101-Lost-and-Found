@@ -1039,7 +1039,9 @@ function StaffDashboardPage() {
                   </div>
                   <div className="card-content">
                     <div className="card-header">
-                      <h3 className="item-description">{item.description || 'No description'}</h3>
+                      <h3 className="item-description" title={item.name || item.description || 'No description'}>
+                        {item.name || item.description || 'No description'}
+                      </h3>
                       <span className={`status-badge ${item.status}`}>
                         {item.status === 'unclaimed' ? '✓ Available' : '✗ Claimed'}
                       </span>
@@ -1109,7 +1111,9 @@ function StaffDashboardPage() {
                         <div className="table-no-image">📦</div>
                       )}
                     </td>
-                    <td className="item-description">{item.description}</td>
+                    <td className="item-description" title={item.name || item.description}>
+                      {item.name || item.description}
+                    </td>
                     <td><span className="category-badge">{item.category}</span></td>
                     <td>{item.location_found}</td>
                     <td>{new Date(item.date_found).toLocaleDateString()}</td>
