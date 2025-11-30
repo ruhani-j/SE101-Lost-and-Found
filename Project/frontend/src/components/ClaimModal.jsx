@@ -31,8 +31,13 @@ function ClaimModal({ item, isOpen, onClose, onClaimSuccess }) {
       // Lock body scroll
       document.body.style.overflow = 'hidden'
       
-      // Scroll to top of page smoothly
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      // Scroll to top of page IMMEDIATELY (not smooth - instant!)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      
+      // Force scroll again after a tiny delay to ensure it takes
+      setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      }, 10)
       
       fetchUserInfo()
       setFormData({ verificationText: '', phone: '' })

@@ -22,10 +22,11 @@
   background: linear-gradient(135deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.9) 100%);
   backdrop-filter: blur(10px);
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
   z-index: 10001 !important;
-  padding: 1rem;
+  padding: 2rem 1rem;
+  padding-top: 2rem;
   overflow-y: auto;
   animation: overlayFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -47,10 +48,10 @@
 .claim-modal-container {
   position: relative;
   background: white;
-  border-radius: 20px;
-  max-width: 650px;
+  border-radius: 16px;
+  max-width: 600px;
   width: 100%;
-  max-height: 80vh;
+  max-height: 75vh;
   overflow-y: auto;
   overflow-x: hidden;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
@@ -130,9 +131,9 @@
    ================================ */
 .claim-modal-header {
   text-align: center;
-  padding: 1.5rem 1.5rem 1.25rem;
+  padding: 1.25rem 1.25rem 1rem;
   background: linear-gradient(135deg, #FDB515 0%, #FFD700 100%);
-  border-radius: 20px 20px 0 0;
+  border-radius: 16px 16px 0 0;
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
@@ -152,20 +153,20 @@
 .claim-icon-wrapper {
   position: relative;
   z-index: 1;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
 }
 
 .claim-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
+  width: 45px;
+  height: 45px;
   background: white;
   border-radius: 50%;
-  font-size: 1.75rem;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15),
-              0 0 0 5px rgba(255, 255, 255, 0.2);
+  font-size: 1.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15),
+              0 0 0 4px rgba(255, 255, 255, 0.2);
   animation: iconBounce 2s ease-in-out infinite;
 }
 
@@ -181,28 +182,28 @@
 .claim-modal-title {
   position: relative;
   z-index: 1;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 900;
   color: #000;
-  margin: 0 0 0.4rem 0;
+  margin: 0 0 0.35rem 0;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .claim-modal-subtitle {
   position: relative;
   z-index: 1;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: rgba(0, 0, 0, 0.7);
   margin: 0;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 /* ================================
    BODY SECTION
    ================================ */
 .claim-modal-body {
-  padding: 1.25rem;
+  padding: 1rem;
   flex: 1;
   overflow-y: auto;
   min-height: 0;
@@ -214,8 +215,8 @@
 .claim-info-card {
   background: white;
   border: 2px solid #f0f0f0;
-  border-radius: 14px;
-  margin-bottom: 0.85rem;
+  border-radius: 12px;
+  margin-bottom: 0.75rem;
   overflow: hidden;
   transition: all 0.3s ease;
 }
@@ -386,10 +387,10 @@
 .form-textarea-modern,
 .form-input-modern {
   width: 100%;
-  padding: 0.75rem 0.9rem;
+  padding: 0.7rem 0.85rem;
   border: 2px solid #e0e0e0;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-family: inherit;
   background: white;
   transition: all 0.3s ease;
@@ -397,8 +398,8 @@
 }
 
 .form-textarea-modern {
-  min-height: 90px;
-  line-height: 1.5;
+  min-height: 80px;
+  line-height: 1.45;
 }
 
 .form-textarea-modern:focus,
