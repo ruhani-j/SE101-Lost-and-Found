@@ -29,6 +29,7 @@ import StaffDeleteItemPage from './pages/StaffDeleteItemPage'
 import { ToastProvider } from './components/ui/Toast'
 import './App.css'
 import './styles/premiumForms.css'
+import './styles/enhancedForms.css'
 
 function App() {
   return (
