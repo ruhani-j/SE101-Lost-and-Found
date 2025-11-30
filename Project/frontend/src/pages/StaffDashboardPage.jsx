@@ -707,6 +707,10 @@ function StaffDashboardPage() {
                 className={`location-btn ${showLocationInput || (formData.found_by_desk && !['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) ? 'active' : ''}`}
                 onClick={() => {
                   setShowLocationInput(true)
+                  // Clear the found_by_desk if it was SLC/PAC/CIF
+                  if (['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) {
+                    setFormData(prev => ({ ...prev, found_by_desk: '' }))
+                  }
                 }}
               >
                 <span className="location-icon">➕</span>
