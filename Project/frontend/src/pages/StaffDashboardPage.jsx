@@ -273,21 +273,12 @@ function StaffDashboardPage() {
       
       console.log('🔄 [SUBMIT] Resetting form and refreshing items...')
       
-      // Reset form
-      setFormData({
-        name: '',
-        description: '',
-        category: '',
-        location_found: '',
-        pickup_at: 'SLC',
-        date_found: '',
-        image_url: '',
-        status: 'unclaimed'
-      })
+      // Reset form to default "Create Item" state
+      resetForm()
       
       // Refresh items list
       await fetchItems()
-      console.log('✅ [SUBMIT] Complete!')
+      console.log('✅ [SUBMIT] Complete! Form reset to Create mode.')
       
       // Clear success message after 5 seconds
       setTimeout(() => setSuccess(false), 5000)
@@ -312,6 +303,46 @@ function StaffDashboardPage() {
       ...prev,
       [itemId]: !prev[itemId]
     }))
+  }
+
+  // Reset form to default "Create Item" state
+  const resetForm = () => {
+    console.log('🔄 [RESET] Resetting form to Create mode...')
+    
+    // Clear editing mode
+    setEditingItem(null)
+    
+    // Reset form data
+    setFormData({
+      name: '',
+      description: '',
+      category: '',
+      location_found: '',
+      pickup_at: 'SLC',
+      date_found: '',
+      image_url: '',
+      status: 'unclaimed'
+    })
+    
+    // Clear image states
+    setImageOption('url')
+    setImageFile(null)
+    setImagePreview(null)
+    
+    // Clear location states
+    setLocationOption('SLC')
+    setCustomLocations([])
+    setShowLocationInput(false)
+    
+    // Clear validation and errors
+    setValidationErrors({})
+    setError(null)
+    setSuccess(false)
+    
+    // Clear delete confirmation
+    setShowDeleteConfirm(false)
+    
+    console.log('✅ [RESET] Form reset complete!')
   }
 
   const handleEditItem = (item) => {
@@ -930,23 +961,11 @@ function StaffDashboardPage() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setFormData({
-                name: '',
-                description: '',
-                category: '',
-                location_found: '',
-                pickup_at: 'SLC',
-                date_found: '',
-                image_url: '',
-                status: 'unclaimed'
-              })
-              setValidationErrors({})
-              setError(null)
-            }}
+            onClick={resetForm}
             className="reset-button"
+            title={editingItem ? "Cancel editing and return to create mode" : "Clear all form fields"}
           >
-            Reset Form
+            {editingItem ? '✕ Cancel Edit' : '🔄 Reset Form'}
           </button>
         </div>
 
