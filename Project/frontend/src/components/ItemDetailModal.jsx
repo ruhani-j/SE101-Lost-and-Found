@@ -36,12 +36,26 @@ function ItemDetailModal({ item, isOpen, onClose, onClaim, showClaimButton = fal
         const overlay = overlayRef.current
         if (overlay) {
           const hasScroll = overlay.scrollHeight > overlay.clientHeight
-          const isAtBottom = overlay.scrollHeight - overlay.scrollTop <= overlay.clientHeight + 50
-          setShowScrollIndicator(hasScroll && !isAtBottom)
+          const isAtBottom = overlay.scrollHeight - overlay.scrollTop <= overlay.clientHeight + 100
+          const shouldShow = hasScroll && !isAtBottom
+          
+          console.log('🔍 Scroll Check:', {
+            hasScroll,
+            isAtBottom,
+            shouldShow,
+            scrollHeight: overlay.scrollHeight,
+            clientHeight: overlay.clientHeight,
+            scrollTop: overlay.scrollTop
+          })
+          
+          setShowScrollIndicator(shouldShow)
         }
       }
       
-      checkScroll()
+      // Check immediately and after a delay for DOM to settle
+      setTimeout(checkScroll, 100)
+      setTimeout(checkScroll, 500)
+      
       const overlay = overlayRef.current
       if (overlay) {
         overlay.addEventListener('scroll', checkScroll)
