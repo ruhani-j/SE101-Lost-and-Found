@@ -308,11 +308,19 @@ function StaffDashboardPage() {
 
   // Handle delete item from edit form
   const handleDeleteClick = () => {
+    console.log('[DELETE] Delete button clicked')
+    console.log('[DELETE] editingItem:', editingItem)
+    console.log('[DELETE] deleteConfirmOpen before:', deleteConfirmOpen)
+    
     if (!editingItem || !editingItem.item_id) {
+      console.log('[DELETE] ERROR: Missing editingItem or item_id')
       toast.error('Error: Cannot delete item. Item data is missing.')
       return
     }
+    
+    console.log('[DELETE] Opening confirm dialog')
     setDeleteConfirmOpen(true)
+    console.log('[DELETE] deleteConfirmOpen set to true')
   }
 
   const confirmDelete = async () => {
@@ -1072,18 +1080,16 @@ function StaffDashboardPage() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      {deleteConfirmOpen && (
-        <ConfirmDialog
-          isOpen={deleteConfirmOpen}
-          onClose={cancelDelete}
-          onConfirm={confirmDelete}
-          title="Delete Item?"
-          message={`Are you sure you want to delete "${editingItem?.name || editingItem?.description || 'this item'}"? This action will permanently remove the item from the lost-and-found system and cannot be undone.`}
-          confirmText="Delete"
-          cancelText="Cancel"
-          type="danger"
-        />
-      )}
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        onClose={cancelDelete}
+        onConfirm={confirmDelete}
+        title="Delete Item?"
+        message={`Are you sure you want to delete "${editingItem?.name || editingItem?.description || 'this item'}"? This action will permanently remove the item from the lost-and-found system and cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        type="danger"
+      />
     </div>
   )
 }
