@@ -302,9 +302,10 @@ function StaffDashboardPage() {
   }
 
   // Handle delete item - open confirmation dialog
-  const handleDeleteItem = (itemId) => {
-    console.log('[StaffDashboard] Delete clicked for item:', itemId)
-    setItemToDelete(itemId)
+  const handleDeleteItem = (item) => {
+    console.log('[StaffDashboard] Delete clicked for item:', item?.item_id || item)
+    // Store the full item object for better messaging
+    setItemToDelete(item?.item_id || item)
     setDeleteConfirmOpen(true)
     console.log('[StaffDashboard] Dialog should now be open')
   }
@@ -316,11 +317,16 @@ function StaffDashboardPage() {
     try {
       await itemsAPI.deleteItem(itemToDelete)
       toast.success('Item deleted successfully')
-      fetchItems()
+      // Close dialog first
+      setDeleteConfirmOpen(false)
       setItemToDelete(null)
+      // Then refresh items
+      await fetchItems()
     } catch (err) {
       console.error('Error deleting item:', err)
-      toast.error('Failed to delete item')
+      toast.error(err.response?.data?.error || 'Failed to delete item')
+      // Close dialog even on error
+      setDeleteConfirmOpen(false)
       setItemToDelete(null)
     }
   }
@@ -885,10 +891,10 @@ function StaffDashboardPage() {
           setItemToDelete(null)
         }}
         onConfirm={confirmDeleteItem}
-        title="Delete Item"
-        message="Are you sure you want to delete this item? This action cannot be undone and will permanently remove the item from the system."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title="⚠️ Delete Item"
+        message="Are you sure you want to permanently delete this item? This action cannot be undone and will remove the item from the system. Please confirm you want to proceed with the deletion."
+        confirmText="Yes, Delete Item"
+        cancelText="No, Keep Item"
         type="danger"
       />
     </div>
