@@ -393,86 +393,72 @@
   color: #FDB515;
 }
 
-/* Status Badge - Compact */
+/* Status Badge */
 .grid-item-card .status-badge {
-  padding: 0.4rem 0.9rem;
+  padding: 0.35rem 0.75rem;
   border-radius: 20px;
-  font-size: 0.75rem;
-  font-weight: 800;
+  font-size: 0.8rem;
+  font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
-.grid-item-card .status-badge.status-unclaimed {
-  background: #d4edda;
+.grid-item-card .status-badge.unclaimed {
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
   color: #155724;
-  border: 2px solid #c3e6cb;
+  box-shadow: 0 2px 6px rgba(21, 87, 36, 0.2);
 }
 
-.grid-item-card .status-badge.status-claimed {
-  background: #f8d7da;
+.grid-item-card .status-badge.claimed {
+  background: linear-gradient(135deg, #f8d7da 0%, #f1c1c5 100%);
   color: #721c24;
-  border: 2px solid #f1c1c5;
+  box-shadow: 0 2px 6px rgba(114, 28, 36, 0.2);
 }
 
 /* Card Details */
-/* Card Info Grid - Clean 2x2 Layout */
-.card-info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-  margin: 1.25rem 0;
-  padding: 1rem;
-  background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
-  border-radius: 12px;
-  border: 1px solid #e0e0e0;
-}
-
-.info-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  background: white;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-
-.info-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.info-icon {
-  font-size: 1.5rem;
-  flex-shrink: 0;
-}
-
-.info-content {
+/* Card Details - Original Style */
+.grid-item-card .card-details {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  flex: 1;
-  min-width: 0;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
-.info-label {
-  font-size: 0.7rem;
+.grid-item-card .detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.grid-item-card .detail-row:last-child {
+  border-bottom: none;
+}
+
+.grid-item-card .detail-label {
   color: #666;
+  font-size: 0.85rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-.info-value {
-  font-size: 0.9rem;
-  color: #000000;
+.grid-item-card .detail-value {
+  color: #1a1a1a;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.grid-item-card .category-badge {
+  background: linear-gradient(135deg, #FDB515 0%, #C7A842 100%);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(199, 168, 66, 0.3);
 }
 
 /* Card Actions */

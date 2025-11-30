@@ -1036,7 +1036,6 @@ function StaffDashboardPage() {
             <div className="items-grid">
               {items.map((item) => (
                 <div key={item.item_id} className="grid-item-card">
-                  {/* Card Image */}
                   <div className="card-image">
                     {item.image_url ? (
                       <img src={item.image_url} alt={item.name || item.description} />
@@ -1047,54 +1046,37 @@ function StaffDashboardPage() {
                       </div>
                     )}
                   </div>
-                  
-                  {/* Card Content */}
                   <div className="card-content">
-                    {/* Item Name & Status */}
                     <div className="card-header">
                       <h3 className="item-name" title={item.name || 'Unnamed Item'}>
                         {item.name || 'Unnamed Item'}
                       </h3>
-                      <span className={`status-badge status-${item.status}`}>
+                      <span className={`status-badge ${item.status}`}>
                         {item.status === 'unclaimed' ? '✓ Available' : '✗ Claimed'}
                       </span>
                     </div>
-
-                    {/* Quick Info Grid */}
-                    <div className="card-info-grid">
-                      <div className="info-item">
-                        <span className="info-icon">🏷️</span>
-                        <div className="info-content">
-                          <span className="info-label">Category</span>
-                          <span className="info-value">{item.category}</span>
-                        </div>
+                    <div className="card-details">
+                      <div className="detail-row">
+                        <span className="detail-label">Category:</span>
+                        <span className="category-badge">{item.category}</span>
                       </div>
-                      <div className="info-item">
-                        <span className="info-icon">📍</span>
-                        <div className="info-content">
-                          <span className="info-label">Location</span>
-                          <span className="info-value">{item.location_found}</span>
-                        </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Location:</span>
+                        <span className="detail-value">{item.location_found}</span>
                       </div>
-                      <div className="info-item">
-                        <span className="info-icon">📅</span>
-                        <div className="info-content">
-                          <span className="info-label">Found</span>
-                          <span className="info-value">
-                            {new Date(item.date_found).toLocaleDateString()}
-                          </span>
-                        </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Found:</span>
+                        <span className="detail-value">
+                          {new Date(item.date_found).toLocaleDateString()}
+                        </span>
                       </div>
-                      <div className="info-item">
-                        <span className="info-icon">📦</span>
-                        <div className="info-content">
-                          <span className="info-label">Pickup</span>
-                          <span className="info-value">{item.pickup_at || 'N/A'}</span>
-                        </div>
+                      <div className="detail-row">
+                        <span className="detail-label">Pickup:</span>
+                        <span className="detail-value">{item.pickup_at || 'N/A'}</span>
                       </div>
                     </div>
-
-                    {/* Description Expansion */}
+                    
+                    {/* Description Toggle Button */}
                     {item.description && (
                       <div className="card-description-section">
                         {expandedCards[item.item_id] && (
@@ -1106,16 +1088,16 @@ function StaffDashboardPage() {
                           className="btn-toggle-description"
                           onClick={() => toggleCardExpansion(item.item_id)}
                         >
-                          {expandedCards[item.item_id] ? '▲ Hide Details' : '▼ Show Details'}
+                          {expandedCards[item.item_id] ? '▲ Hide Description' : '▼ Show Description'}
                         </button>
                       </div>
                     )}
-
-                    {/* Card Actions */}
+                    
                     <div className="card-actions">
                       <button 
                         className="btn-edit-card"
                         onClick={() => handleEditItem(item)}
+                        title="Edit Item"
                       >
                         ✏️ Edit
                       </button>
@@ -1134,7 +1116,7 @@ function StaffDashboardPage() {
               <thead>
                 <tr>
                   <th>Image</th>
-                  <th>Description</th>
+                  <th>Item Name</th>
                   <th>Category</th>
                   <th>Location</th>
                   <th>Date Found</th>
