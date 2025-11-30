@@ -85,9 +85,22 @@ def init_db():
             found_by_desk TEXT NOT NULL,
             created_by_user_id INTEGER,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            claimed_at TIMESTAMP,
             FOREIGN KEY (created_by_user_id) REFERENCES users(user_id)
         )
     ''')
+    
+    # Add updated_at and claimed_at columns if they don't exist (for existing databases)
+    try:
+        cursor.execute("ALTER TABLE items ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    except sqlite3.OperationalError:
+        pass  # Column already exists
+    
+    try:
+        cursor.execute("ALTER TABLE items ADD COLUMN claimed_at TIMESTAMP")
+    except sqlite3.OperationalError:
+        pass  # Column already exists
     
     # Sessions table - tracks active sessions
     cursor.execute('''
@@ -1347,6 +1360,9 @@ def update_item(item_id):
             conn.close()
             return jsonify({'error': 'No fields to update'}), 400
         
+        # Always update the updated_at timestamp
+        update_fields.append('updated_at = CURRENT_TIMESTAMP')
+        
         # Add item_id to values for WHERE clause
         update_values.append(item_id)
         
@@ -1882,10 +1898,11 @@ def delete_item(item_id):
             conn.close()
             return jsonify({'error': 'Item not found or already deleted'}), 404
         
-        # Soft delete the item
+        # Soft delete the item with timestamp
         cursor.execute('''
             UPDATE items 
-            SET status = 'deleted'
+            SET status = 'deleted',
+                updated_at = CURRENT_TIMESTAMP
             WHERE item_id = ?
         ''', (item_id,))
         
@@ -2703,11 +2720,13 @@ def update_claim(claim_id):
             WHERE claim_id = ?
         ''', (new_status, staff_notes, staff_id, claim_id))
         
-        # If status is picked_up, update item status to claimed
+        # If status is picked_up, update item status to claimed with timestamp
         if new_status == 'picked_up':
             cursor.execute('''
                 UPDATE items 
-                SET status = 'claimed'
+                SET status = 'claimed',
+                    updated_at = CURRENT_TIMESTAMP,
+                    claimed_at = CURRENT_TIMESTAMP
                 WHERE item_id = ?
             ''', (item_id,))
         

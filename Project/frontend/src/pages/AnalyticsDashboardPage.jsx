@@ -190,40 +190,96 @@ function AnalyticsDashboardPage() {
         </button>
       </div>
 
-      {/* Overview Stats Cards */}
+      {/* Overview Stats Cards - Enhanced */}
       <div className="stats-grid">
         <div className="stat-card primary">
-          <div className="stat-icon">📦</div>
+          <div className="stat-icon-wrapper">
+            <div className="stat-icon">📦</div>
+          </div>
           <div className="stat-content">
             <div className="stat-number">{overview.total_items}</div>
-            <div className="stat-label">Total Items</div>
+            <div className="stat-label">TOTAL ITEMS</div>
+            <div className="stat-breakdown">
+              <span className="stat-breakdown-item">
+                <span className="breakdown-dot unclaimed"></span>
+                {items_breakdown.unclaimed} Available
+              </span>
+              <span className="stat-breakdown-item">
+                <span className="breakdown-dot claimed"></span>
+                {items_breakdown.claimed} Claimed
+              </span>
+            </div>
+          </div>
+          <div className="stat-trend">
+            <span className="trend-indicator up">↑</span>
           </div>
         </div>
 
         <div className="stat-card success">
-          <div className="stat-icon">📋</div>
+          <div className="stat-icon-wrapper">
+            <div className="stat-icon">📋</div>
+          </div>
           <div className="stat-content">
             <div className="stat-number">{overview.total_claims}</div>
-            <div className="stat-label">Total Claims</div>
+            <div className="stat-label">TOTAL CLAIMS</div>
+            <div className="stat-breakdown">
+              <span className="stat-breakdown-item">
+                <span className="breakdown-dot pending"></span>
+                {claims_breakdown.pending} Pending
+              </span>
+              <span className="stat-breakdown-item">
+                <span className="breakdown-dot approved"></span>
+                {claims_breakdown.approved + claims_breakdown.picked_up} Approved
+              </span>
+            </div>
+          </div>
+          <div className="stat-trend">
+            <span className="trend-indicator up">↑</span>
           </div>
         </div>
 
         <div className="stat-card info">
-          <div className="stat-icon">👥</div>
+          <div className="stat-icon-wrapper">
+            <div className="stat-icon">👥</div>
+          </div>
           <div className="stat-content">
             <div className="stat-number">{overview.total_users}</div>
-            <div className="stat-label">Total Users</div>
+            <div className="stat-label">TOTAL USERS</div>
             <div className="stat-detail">
               {overview.total_students} Students • {overview.total_staff} Staff
             </div>
           </div>
+          <div className="stat-trend">
+            <span className="trend-indicator neutral">→</span>
+          </div>
         </div>
 
         <div className="stat-card warning">
-          <div className="stat-icon">✓</div>
+          <div className="stat-icon-wrapper">
+            <div className="stat-icon">✓</div>
+          </div>
           <div className="stat-content">
             <div className="stat-number">{overview.approval_rate}%</div>
-            <div className="stat-label">Approval Rate</div>
+            <div className="stat-label">APPROVAL RATE</div>
+            <div className="stat-breakdown">
+              <span className="stat-breakdown-item">
+                <span className="breakdown-dot approved"></span>
+                {claims_breakdown.approved} Approved
+              </span>
+              <span className="stat-breakdown-item">
+                <span className="breakdown-dot rejected"></span>
+                {claims_breakdown.rejected} Rejected
+              </span>
+            </div>
+          </div>
+          <div className="stat-trend">
+            {overview.approval_rate >= 80 ? (
+              <span className="trend-indicator up">↑</span>
+            ) : overview.approval_rate >= 50 ? (
+              <span className="trend-indicator neutral">→</span>
+            ) : (
+              <span className="trend-indicator down">↓</span>
+            )}
           </div>
         </div>
       </div>
@@ -467,5 +523,4 @@ function AnalyticsDashboardPage() {
 }
 
 export default AnalyticsDashboardPage
-
 
