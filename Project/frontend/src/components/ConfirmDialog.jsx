@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import './ConfirmDialog.css'
 
 function ConfirmDialog({ 
@@ -78,9 +79,9 @@ function ConfirmDialog({
     e.stopPropagation()
   }
 
-  console.log('[ConfirmDialog] Rendering dialog')
+  console.log('[ConfirmDialog] Rendering dialog with portal')
 
-  return (
+  const dialogContent = (
     <div 
       className="confirm-dialog-overlay" 
       onClick={handleOverlayClick}
@@ -217,6 +218,9 @@ function ConfirmDialog({
       </div>
     </div>
   )
+
+  // Render dialog using portal to place it at document body level
+  return createPortal(dialogContent, document.body)
 }
 
 export default ConfirmDialog
