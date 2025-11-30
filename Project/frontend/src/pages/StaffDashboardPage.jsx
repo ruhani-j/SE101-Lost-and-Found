@@ -720,16 +720,27 @@ function StaffDashboardPage() {
                   type="text"
                   id="found_by_desk"
                   name="found_by_desk"
-                  value={formData.found_by_desk}
+                  value={(!['SLC', 'PAC', 'CIF'].includes(formData.found_by_desk)) ? formData.found_by_desk : ''}
                   onChange={(e) => {
-                    handleChange(e)
-                    // Add to custom locations if it's a new one
+                    const value = e.target.value
+                    setFormData(prev => ({ ...prev, found_by_desk: value }))
+                    // Clear validation error
+                    if (validationErrors.found_by_desk) {
+                      setValidationErrors(prev => {
+                        const newErrors = { ...prev }
+                        delete newErrors.found_by_desk
+                        return newErrors
+                      })
+                    }
+                  }}
+                  onBlur={(e) => {
+                    // Add to custom locations when user finishes typing
                     const value = e.target.value.trim()
                     if (value && !['SLC', 'PAC', 'CIF'].includes(value) && !customLocations.includes(value)) {
                       setCustomLocations(prev => [...prev, value])
                     }
                   }}
-                  placeholder="Enter custom location..."
+                  placeholder="e.g., MC, DC, E7, DP..."
                   className={validationErrors.found_by_desk ? 'error' : ''}
                   autoFocus
                 />
@@ -747,7 +758,7 @@ function StaffDashboardPage() {
               </div>
             )}
             
-            {customLocations.length > 0 && !showLocationInput && (
+            {customLocations.length > 0 && (
               <div className="custom-locations-list">
                 <p className="custom-locations-title">Recent Custom Locations:</p>
                 <div className="custom-locations">
