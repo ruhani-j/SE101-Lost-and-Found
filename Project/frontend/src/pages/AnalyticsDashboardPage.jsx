@@ -253,35 +253,6 @@ function AnalyticsDashboardPage() {
             <span className="trend-indicator neutral">→</span>
           </div>
         </div>
-
-        <div className="stat-card warning">
-          <div className="stat-icon-wrapper">
-            <div className="stat-icon">✓</div>
-          </div>
-          <div className="stat-content">
-            <div className="stat-number">{overview.approval_rate}%</div>
-            <div className="stat-label">APPROVAL RATE</div>
-            <div className="stat-breakdown">
-              <span className="stat-breakdown-item">
-                <span className="breakdown-dot approved"></span>
-                {claims_breakdown.approved} Approved
-              </span>
-              <span className="stat-breakdown-item">
-                <span className="breakdown-dot rejected"></span>
-                {claims_breakdown.rejected} Rejected
-              </span>
-            </div>
-          </div>
-          <div className="stat-trend">
-            {overview.approval_rate >= 80 ? (
-              <span className="trend-indicator up">↑</span>
-            ) : overview.approval_rate >= 50 ? (
-              <span className="trend-indicator neutral">→</span>
-            ) : (
-              <span className="trend-indicator down">↓</span>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Charts Section */}

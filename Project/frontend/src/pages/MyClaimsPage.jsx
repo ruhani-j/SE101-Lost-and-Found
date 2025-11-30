@@ -192,20 +192,31 @@ function MyClaimsPage() {
           <div className="claims-list">
             {claims.map((claim) => (
               <div key={claim.claim_id} className="claim-card">
-                <div className="claim-header">
-                  <div className="claim-title-section">
-                    <h3 className="claim-item-category">
-                      {claim.item_category || 'Item'}
-                    </h3>
-                    <span className={`claim-status-badge ${getStatusBadgeClass(claim.status)}`}>
-                      <span className="status-icon">{getStatusIcon(claim.status)}</span>
-                      {getStatusText(claim.status)}
-                    </span>
+                {/* Item Image */}
+                {claim.item_image_url && (
+                  <div className="claim-item-image">
+                    <img src={claim.item_image_url} alt={claim.item_description || 'Item'} />
                   </div>
-                  <div className="claim-id">Claim #{claim.claim_id}</div>
-                </div>
+                )}
+                
+                <div className="claim-content">
+                  <div className="claim-header">
+                    <div className="claim-title-section">
+                      <h3 className="claim-item-category">
+                        {claim.item_category || 'Item'}
+                      </h3>
+                      <span className={`claim-status-badge ${getStatusBadgeClass(claim.status)}`}>
+                        <span className="status-icon">{getStatusIcon(claim.status)}</span>
+                        {getStatusText(claim.status)}
+                      </span>
+                    </div>
+                    <div className="claim-ids">
+                      <div className="claim-id">Claim ID: #{claim.claim_id}</div>
+                      {claim.item_id && <div className="item-id">Item ID: #{claim.item_id}</div>}
+                    </div>
+                  </div>
 
-                <div className="claim-body">
+                  <div className="claim-body">
                   {claim.item_description && (
                     <div className="claim-detail">
                       <span className="detail-label">Item Description:</span>
@@ -242,6 +253,7 @@ function MyClaimsPage() {
                       </small>
                     )}
                   </div>
+                </div>
                 </div>
               </div>
             ))}
