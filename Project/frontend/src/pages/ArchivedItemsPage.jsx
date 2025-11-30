@@ -219,10 +219,12 @@ function ArchivedItemsPage() {
         </div>
         <div className="header-stats">
           <div className="stat-card">
+            <span className="stat-icon">📦</span>
             <span className="stat-number">{archivedItems.length}</span>
             <span className="stat-label">Total Archived</span>
           </div>
           <div className="stat-card">
+            <span className="stat-icon">👀</span>
             <span className="stat-number">{filteredItems.length}</span>
             <span className="stat-label">Showing</span>
           </div>
@@ -450,6 +452,27 @@ function ArchivedItemsPage() {
                   <img src={selectedItem.image_url} alt={selectedItem.description} />
                 </div>
               )}
+
+              <div className="modal-summary">
+                {selectedItem.item_id && (
+                  <div className="summary-pill">
+                    <span className="summary-label">Item ID</span>
+                    <span className="summary-value">#{selectedItem.item_id}</span>
+                  </div>
+                )}
+                {selectedItem.claim?.claim_id && (
+                  <div className="summary-pill">
+                    <span className="summary-label">Claim ID</span>
+                    <span className="summary-value">#{selectedItem.claim.claim_id}</span>
+                  </div>
+                )}
+                {selectedItem.claim?.claimant_name && (
+                  <div className="summary-pill accent">
+                    <span className="summary-label">Claimant</span>
+                    <span className="summary-value">{selectedItem.claim.claimant_name}</span>
+                  </div>
+                )}
+              </div>
 
               <div className="details-section">
                 <h3>Item Information</h3>

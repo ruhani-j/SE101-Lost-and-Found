@@ -370,6 +370,24 @@
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 1rem;
+.card-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.item-id-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.05);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555;
+}
   gap: 1rem;
   padding-bottom: 1rem;
   border-bottom: 2px solid #f8f8f8;
@@ -407,16 +425,34 @@
   flex-shrink: 0;
 }
 
-.grid-item-card .status-badge.unclaimed {
+.grid-item-card .status-badge.available {
   background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
   color: #155724;
   box-shadow: 0 2px 6px rgba(21, 87, 36, 0.2);
 }
 
-.grid-item-card .status-badge.claimed {
+.grid-item-card .status-badge.pending {
+  background: linear-gradient(135deg, #fff3cd 0%, #ffe49b 100%);
+  color: #805b00;
+  box-shadow: 0 2px 6px rgba(128, 91, 0, 0.2);
+}
+
+.grid-item-card .status-badge.approved {
+  background: linear-gradient(135deg, #cdeffd 0%, #9bd7f4 100%);
+  color: #0c5673;
+  box-shadow: 0 2px 6px rgba(12, 86, 115, 0.2);
+}
+
+.grid-item-card .status-badge.rejected {
   background: linear-gradient(135deg, #f8d7da 0%, #f1c1c5 100%);
   color: #721c24;
   box-shadow: 0 2px 6px rgba(114, 28, 36, 0.2);
+}
+
+.grid-item-card .status-badge.picked-up {
+  background: linear-gradient(135deg, #c3e7d6 0%, #9fd9be 100%);
+  color: #0f5132;
+  box-shadow: 0 2px 6px rgba(15, 81, 50, 0.2);
 }
 
 /* Card Details */
@@ -458,6 +494,43 @@
   color: #000000;
   font-weight: 700;
   font-size: 0.95rem;
+}
+
+.claim-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.claim-pill.pending {
+  background: rgba(253, 181, 21, 0.18);
+  color: #7c4a00;
+}
+
+.claim-pill.approved {
+  background: rgba(0, 123, 255, 0.12);
+  color: #004085;
+}
+
+.claim-pill.rejected {
+  background: rgba(220, 53, 69, 0.15);
+  color: #721c24;
+}
+
+.claim-pill.picked_up,
+.claim-pill.picked-up {
+  background: rgba(25, 135, 84, 0.2);
+  color: #0f5132;
+}
+
+.claim-pill.muted {
+  background: rgba(0, 0, 0, 0.05);
+  color: #555;
 }
 
 .grid-item-card .category-badge {

@@ -24,6 +24,7 @@ import secrets
 from functools import wraps
 import csv
 from io import StringIO
+import json
 import email_utils
 
 app = Flask(__name__)
@@ -209,6 +210,23 @@ def init_db():
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_created_at ON activity_log(created_at DESC)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_entity ON activity_log(entity_type, entity_id)')
     
+    # Notifications table - stores in-app notifications for users
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS notifications (
+            notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            type TEXT NOT NULL DEFAULT 'info',
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            metadata TEXT,
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            read_at TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id)
+        )
+    ''')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read)')
+    
     conn.commit()
     conn.close()
     print("Database initialized successfully")
@@ -276,6 +294,40 @@ def log_activity(action_type, entity_type=None, entity_id=None, details=None, us
     except Exception as e:
         print(f"Warning: Failed to log activity: {e}")
         # Don't let logging failures break the application
+
+
+def serialize_notification_row(row):
+    """Convert a notification sqlite row to a dict with parsed metadata."""
+    metadata = None
+    if row['metadata']:
+        try:
+            metadata = json.loads(row['metadata'])
+        except (json.JSONDecodeError, TypeError):
+            metadata = row['metadata']
+    return {
+        'notification_id': row['notification_id'],
+        'user_id': row['user_id'],
+        'type': row['type'],
+        'title': row['title'],
+        'message': row['message'],
+        'metadata': metadata,
+        'is_read': bool(row['is_read']),
+        'created_at': row['created_at'],
+        'read_at': row['read_at']
+    }
+
+
+def insert_notification(cursor, user_id, title, message, notification_type='info', metadata=None):
+    """
+    Insert a notification using an existing DB cursor so it can participate in the current transaction.
+    """
+    if not user_id:
+        return
+    metadata_json = json.dumps(metadata) if metadata is not None else None
+    cursor.execute('''
+        INSERT INTO notifications (user_id, type, title, message, metadata)
+        VALUES (?, ?, ?, ?, ?)
+    ''', (user_id, notification_type, title, message, metadata_json))
 
 
 def hash_password(password):
@@ -1148,7 +1200,14 @@ def get_items():
                 status,
                 image_url,
                 found_by_desk,
-                created_at
+                created_at,
+                claimed_at,
+                (SELECT status FROM claims WHERE item_id = items.item_id ORDER BY updated_at DESC LIMIT 1) AS latest_claim_status,
+                (SELECT claim_id FROM claims WHERE item_id = items.item_id ORDER BY updated_at DESC LIMIT 1) AS latest_claim_id,
+                (SELECT claimant_name FROM claims WHERE item_id = items.item_id ORDER BY updated_at DESC LIMIT 1) AS latest_claimant_name,
+                (SELECT COUNT(*) FROM claims WHERE item_id = items.item_id AND status = 'pending') AS pending_claims,
+                (SELECT COUNT(*) FROM claims WHERE item_id = items.item_id AND status = 'approved') AS approved_claims,
+                (SELECT COUNT(*) FROM claims WHERE item_id = items.item_id AND status = 'picked_up') AS picked_up_claims
             FROM items
             WHERE {where_clause}
             ORDER BY {order_by}
@@ -1174,7 +1233,15 @@ def get_items():
                 'status': row['status'],
                 'image_url': row['image_url'],
                 'found_by_desk': row['found_by_desk'],
-                'created_at': row['created_at']
+                'created_at': row['created_at'],
+                'claimed_at': row['claimed_at'],
+                'latest_claim_status': row['latest_claim_status'],
+                'latest_claim_id': row['latest_claim_id'],
+                'latest_claimant_name': row['latest_claimant_name'],
+                'pending_claims': row['pending_claims'],
+                'approved_claims': row['approved_claims'],
+                'picked_up_claims': row['picked_up_claims'],
+                'is_picked_up': (row['picked_up_claims'] or 0) > 0
             })
         
         return jsonify({
@@ -1872,6 +1939,86 @@ def get_analytics_dashboard():
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
 
+# ============================================================================
+# Notifications Endpoints
+# ============================================================================
+
+@app.route('/api/notifications', methods=['GET'])
+@require_auth
+def get_notifications():
+    """
+    Retrieve notifications for the logged-in user.
+    Optional query params:
+      - status: unread | read | all (default unread)
+      - limit: number of notifications to return (default 10, max 100)
+    """
+    try:
+        status_filter = request.args.get('status', 'unread').lower()
+        limit = request.args.get('limit', 10, type=int)
+        if not limit:
+            limit = 10
+        limit = max(1, min(limit, 100))
+        
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        query = 'SELECT * FROM notifications WHERE user_id = ?'
+        params = [user_id]
+        
+        if status_filter == 'unread':
+            query += ' AND is_read = 0'
+        elif status_filter == 'read':
+            query += ' AND is_read = 1'
+        # 'all' returns everything
+        
+        query += ' ORDER BY created_at DESC LIMIT ?'
+        params.append(limit)
+        
+        cursor.execute(query, params)
+        rows = cursor.fetchall()
+        conn.close()
+        
+        notifications = [serialize_notification_row(row) for row in rows]
+        return jsonify({'notifications': notifications}), 200
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to load notifications'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/notifications/<int:notification_id>/read', methods=['PATCH'])
+@require_auth
+def mark_notification_read(notification_id):
+    """Mark a specific notification as read."""
+    try:
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            UPDATE notifications
+            SET is_read = 1,
+                read_at = CURRENT_TIMESTAMP
+            WHERE notification_id = ? AND user_id = ?
+        ''', (notification_id, user_id))
+        conn.commit()
+        updated = cursor.rowcount
+        conn.close()
+        
+        if updated == 0:
+            return jsonify({'error': 'Notification not found'}), 404
+        
+        return jsonify({'message': 'Notification marked as read'}), 200
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update notification'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
 @app.route('/api/activity-log', methods=['GET'])
 @require_auth
 @require_role('staff')
@@ -2562,7 +2709,9 @@ def get_claims():
                 c.processed_by_staff_id,
                 i.description AS item_description,
                 i.category AS item_category,
-                i.pickup_at AS item_pickup_location
+                i.pickup_at AS item_pickup_location,
+                i.name AS item_name,
+                i.image_url AS item_image_url
             FROM claims c
             LEFT JOIN items i ON c.item_id = i.item_id
             WHERE 1=1
@@ -2616,7 +2765,9 @@ def get_claims():
                 'processed_by_staff_id': row['processed_by_staff_id'],
                 'item_description': row['item_description'],
                 'item_category': row['item_category'],
-                'item_pickup_location': row['item_pickup_location']
+                'item_pickup_location': row['item_pickup_location'],
+                'item_name': row['item_name'],
+                'item_image_url': row['item_image_url']
             })
         
         return jsonify({
@@ -2672,6 +2823,7 @@ def get_claim(claim_id):
                 i.pickup_at AS item_pickup_location,
                 i.date_found AS item_date_found,
                 i.image_url AS item_image_url,
+                i.name AS item_name,
                 i.status AS item_status
             FROM claims c
             LEFT JOIN items i ON c.item_id = i.item_id
@@ -2708,6 +2860,7 @@ def get_claim(claim_id):
                 'pickup_at': row['item_pickup_location'],
                 'date_found': row['item_date_found'],
                 'image_url': row['item_image_url'],
+                'name': row['item_name'],
                 'status': row['item_status']
             }
         }
@@ -2783,7 +2936,7 @@ def update_claim(claim_id):
         staff_id = session.get('user_id')
         
         # Get current claim status
-        cursor.execute('SELECT claim_id, item_id, status FROM claims WHERE claim_id = ?', (claim_id,))
+        cursor.execute('SELECT claim_id, item_id, status, claimant_user_id FROM claims WHERE claim_id = ?', (claim_id,))
         claim = cursor.fetchone()
         
         if not claim:
@@ -2792,6 +2945,7 @@ def update_claim(claim_id):
         
         current_status = claim['status']
         item_id = claim['item_id']
+        claimant_user_id = claim['claimant_user_id']
         
         # Validate status transition
         # picked_up is final - cannot be changed
@@ -2821,14 +2975,23 @@ def update_claim(claim_id):
             SELECT 
                 c.claimant_name,
                 c.claimant_email,
+                c.claimant_user_id,
                 i.description,
                 i.category,
-                i.pickup_at
+                i.pickup_at,
+                i.name AS item_name
             FROM claims c
             INNER JOIN items i ON c.item_id = i.item_id
             WHERE c.claim_id = ?
         ''', (claim_id,))
         email_data = cursor.fetchone()
+        
+        auto_rejected_claims = []
+        item_description = 'the item'
+        pickup_location = None
+        if email_data:
+            item_description = email_data['description'] or email_data['item_name'] or (f"{email_data['category']} item" if email_data['category'] else 'the item')
+            pickup_location = email_data['pickup_at']
         
         # Update claim status
         cursor.execute('''
@@ -2850,6 +3013,79 @@ def update_claim(claim_id):
                 WHERE item_id = ?
             ''', (item_id,))
         
+        # Auto-reject other claims if one is approved
+        if new_status == 'approved':
+            cursor.execute('''
+                SELECT claim_id, claimant_user_id, claimant_name, claimant_email
+                FROM claims
+                WHERE item_id = ? AND claim_id != ? AND status IN ('pending', 'approved')
+            ''', (item_id, claim_id))
+            conflicting_claims = cursor.fetchall()
+            auto_note = 'Automatically rejected because another claimant was verified for this item.'
+            
+            for other in conflicting_claims:
+                cursor.execute('''
+                    UPDATE claims
+                    SET status = 'rejected',
+                        staff_notes = CASE
+                            WHEN staff_notes IS NULL OR TRIM(staff_notes) = '' THEN ?
+                            ELSE staff_notes || '\n' || ?
+                        END,
+                        processed_by_staff_id = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE claim_id = ?
+                ''', (auto_note, auto_note, staff_id, other['claim_id']))
+                
+                metadata = {
+                    'claim_id': other['claim_id'],
+                    'item_id': item_id,
+                    'status': 'rejected',
+                    'auto': True
+                }
+                insert_notification(
+                    cursor,
+                    other['claimant_user_id'],
+                    'Claim Update',
+                    f'Another claimant was approved for {item_description}, so your claim was automatically rejected.',
+                    'warning',
+                    metadata
+                )
+                
+                auto_rejected_claims.append({
+                    'claim_id': other['claim_id'],
+                    'claimant_name': other['claimant_name'],
+                    'claimant_email': other['claimant_email'],
+                    'claimant_user_id': other['claimant_user_id']
+                })
+        
+        # Notification for the main claimant
+        notification_user_id = email_data['claimant_user_id'] if email_data else claimant_user_id
+        if notification_user_id:
+            notif_metadata = {'claim_id': claim_id, 'item_id': item_id, 'status': new_status}
+            notif_title_map = {
+                'approved': 'Claim Approved',
+                'rejected': 'Claim Rejected',
+                'picked_up': 'Claim Completed'
+            }
+            notif_message_map = {
+                'approved': f'Great news! Your claim for {item_description} was approved.',
+                'rejected': f'Your claim for {item_description} was not approved. Please review staff notes for details.',
+                'picked_up': f'{item_description.capitalize()} has been marked as picked up. Thank you!'
+            }
+            notif_type_map = {
+                'approved': 'success',
+                'picked_up': 'success',
+                'rejected': 'warning'
+            }
+            insert_notification(
+                cursor,
+                notification_user_id,
+                notif_title_map.get(new_status, 'Claim Update'),
+                notif_message_map.get(new_status, f'Your claim status changed to {new_status}.'),
+                notif_type_map.get(new_status, 'info'),
+                notif_metadata
+            )
+        
         conn.commit()
         conn.close()
         
@@ -2857,8 +3093,6 @@ def update_claim(claim_id):
         if email_data:
             claimant_name = email_data['claimant_name']
             claimant_email = email_data['claimant_email']
-            item_description = email_data['description'] or f"{email_data['category']} item"
-            pickup_location = email_data['pickup_at']
             
             try:
                 if new_status == 'approved':
@@ -2886,6 +3120,21 @@ def update_claim(claim_id):
                     )
             except Exception as e:
                 print(f"Warning: Failed to send email notification for claim {claim_id}: {e}")
+        
+        if auto_rejected_claims:
+            for rejected in auto_rejected_claims:
+                if not rejected['claimant_email']:
+                    continue
+                try:
+                    email_utils.send_claim_rejected_email(
+                        claimant_name=rejected['claimant_name'],
+                        claimant_email=rejected['claimant_email'],
+                        item_description=item_description,
+                        claim_id=rejected['claim_id'],
+                        staff_notes='Automatically rejected because another claimant was verified for this item.'
+                    )
+                except Exception as e:
+                    print(f"Warning: Failed to send auto-rejection email for claim {rejected['claim_id']}: {e}")
         
         print(f"✅ [UPDATE_CLAIM] Claim updated successfully to: {new_status}")
         print(f"{'='*60}\n")

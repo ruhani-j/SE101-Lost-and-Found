@@ -20,6 +20,12 @@
   gap: 2rem;
 }
 
+.last-updated {
+  margin: -0.5rem 0 1.5rem;
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
 .header-content h1 {
   color: #000000;
   font-size: 2.5rem;

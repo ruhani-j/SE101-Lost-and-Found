@@ -222,19 +222,78 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+.status-badge.available,
 .status-badge.unclaimed {
   background: linear-gradient(135deg, #28a745 0%, #218838 100%);
   color: white;
 }
 
+.status-badge.picked-up,
 .status-badge.claimed {
   background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
   color: white;
 }
 
+.status-badge.pending {
+  background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+  color: #3d2b00;
+}
+
+.status-badge.approved {
+  background: linear-gradient(135deg, #0dcaf0 0%, #0aa2c0 100%);
+  color: #042c38;
+}
+
+.status-badge.rejected {
+  background: linear-gradient(135deg, #f76c6c 0%, #d6336c 100%);
+  color: #5c1128;
+}
+
 .status-badge.deleted {
   background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
   color: white;
+}
+
+.item-id-cell {
+  font-weight: 700;
+  color: #333;
+}
+
+.claim-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.claim-pill.pending {
+  background: rgba(255, 193, 7, 0.2);
+  color: #664d03;
+}
+
+.claim-pill.approved {
+  background: rgba(13, 202, 240, 0.2);
+  color: #055160;
+}
+
+.claim-pill.rejected {
+  background: rgba(220, 53, 69, 0.2);
+  color: #842029;
+}
+
+.claim-pill.picked_up,
+.claim-pill.picked-up {
+  background: rgba(25, 135, 84, 0.2);
+  color: #0f5132;
+}
+
+.claim-pill.muted {
+  background: rgba(108, 117, 125, 0.15);
+  color: #495057;
 }
 
 /* Action Buttons */

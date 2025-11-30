@@ -85,6 +85,8 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     }
   }
 
+  const itemTitle = claim.item_name || claim.item_category || claim.item_description || (claim.item_id ? `Item #${claim.item_id}` : 'Item')
+
   const handleStatusUpdate = (newStatus, e) => {
     console.log('🟡 [CLAIM] Button clicked! Status:', newStatus)
     
@@ -195,7 +197,10 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
       {/* Card Header */}
       <div className="claim-card-header" onClick={() => setIsExpanded(!isExpanded)}>
         <div className="header-left">
-          <div className="claim-id">Claim #{claim.claim_id}</div>
+          <div className="id-stack">
+            <div className="claim-id">Claim #{claim.claim_id}</div>
+            {claim.item_id && <span className="item-id-chip">Item #{claim.item_id}</span>}
+          </div>
           <span className={`status-badge ${getStatusBadgeClass(claim.status)}`}>
             <span className="status-icon">{getStatusIcon(claim.status)}</span>
             {getStatusText(claim.status)}
@@ -204,7 +209,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
         
         <div className="header-right">
           <div className="header-info">
-            <div className="item-category">{claim.item_category || 'Item'}</div>
+            <div className="item-category">{itemTitle}</div>
             <div className="claim-date">{formatDate(claim.created_at)}</div>
           </div>
           <button className="expand-button" aria-label={isExpanded ? 'Collapse' : 'Expand'}>
@@ -220,10 +225,22 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
           <div className="info-section">
             <h4>📦 Item Information</h4>
             <div className="info-grid">
+              {itemTitle && (
+                <div className="info-row">
+                  <span className="label">Name:</span>
+                  <span className="value">{itemTitle}</span>
+                </div>
+              )}
               <div className="info-row">
                 <span className="label">Category:</span>
                 <span className="value">{claim.item_category || 'N/A'}</span>
               </div>
+              {claim.item_id && (
+                <div className="info-row">
+                  <span className="label">Item ID:</span>
+                  <span className="value">#{claim.item_id}</span>
+                </div>
+              )}
               {claim.item_description && (
                 <div className="info-row">
                   <span className="label">Description:</span>

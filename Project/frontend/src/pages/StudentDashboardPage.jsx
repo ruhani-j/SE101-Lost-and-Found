@@ -12,7 +12,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { itemsAPI, authAPI } from '../services/api'
+import { itemsAPI, authAPI, notificationsAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
 import ItemDetailModal from '../components/ItemDetailModal'
 import ClaimModal from '../components/ClaimModal'
@@ -20,6 +20,7 @@ import SearchFilters from '../components/SearchFilters'
 import Pagination from '../components/Pagination'
 import { ItemGridSkeleton } from '../components/ui/SkeletonLoader'
 import WelcomeBanner from '../components/WelcomeBanner'
+import NotificationCenter from '../components/NotificationCenter'
 import './StudentDashboardPage.css'
 
 function StudentDashboardPage() {
@@ -42,9 +43,23 @@ function StudentDashboardPage() {
   const [selectedItem, setSelectedItem] = useState(null)
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const [notificationsLoading, setNotificationsLoading] = useState(true)
   const navigate = useNavigate()
 
   // Check authentication on mount
+  const loadNotifications = useCallback(async () => {
+    try {
+      setNotificationsLoading(true)
+      const data = await notificationsAPI.getNotifications({ status: 'unread', limit: 5 })
+      setNotifications(data.notifications || [])
+    } catch (error) {
+      console.error('Failed to load notifications:', error)
+    } finally {
+      setNotificationsLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -58,6 +73,7 @@ function StudentDashboardPage() {
             navigate('/staff/dashboard')
             return
           }
+          await loadNotifications()
           fetchItems()
         } else {
           navigate('/login')
@@ -69,7 +85,15 @@ function StudentDashboardPage() {
     }
 
     checkAuth()
-  }, [navigate])
+  }, [navigate, loadNotifications])
+  const handleNotificationDismiss = useCallback(async (notification) => {
+    try {
+      await notificationsAPI.markAsRead(notification.notification_id)
+      setNotifications((prev) => prev.filter((note) => note.notification_id !== notification.notification_id))
+    } catch (error) {
+      console.error('Failed to mark notification as read:', error)
+    }
+  }, [])
 
   // Use ref to track if initial load is complete
   const initialLoadRef = useRef(false)
@@ -159,6 +183,12 @@ function StudentDashboardPage() {
     <div className="student-dashboard-page">
       {/* Welcome Banner */}
       <WelcomeBanner user={user} role="student" />
+
+      <NotificationCenter
+        notifications={notifications}
+        loading={notificationsLoading}
+        onMarkRead={handleNotificationDismiss}
+      />
       
       <div className="dashboard-header">
         <h1>Student Dashboard</h1>

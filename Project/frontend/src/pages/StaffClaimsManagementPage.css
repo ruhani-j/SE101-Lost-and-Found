@@ -5,7 +5,7 @@
 
 .staff-claims-management-page {
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background: linear-gradient(180deg, #f8f9fb 0%, #eef2f7 100%);
 }
 
 .page-container {
@@ -17,14 +17,14 @@
 .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
   gap: 2rem;
 }
 
 .header-content {
   flex: 1;
-  text-align: center;
+  text-align: left;
 }
 
 .page-header h1 {
@@ -57,6 +57,57 @@
   background: linear-gradient(135deg, #20c997 0%, #17a2b8 100%);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+}
+
+/* Status highlight cards */
+.status-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.status-highlight-card {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 15px 35px rgba(15, 23, 42, 0.08);
+}
+
+.status-icon-pill {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f7d67c 0%, #d7b245 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: #000;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.6);
+}
+
+.status-metric {
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #1f2933;
+  line-height: 1.2;
+}
+
+.metric-label {
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  color: #707070;
+  text-transform: uppercase;
 }
 
 /* Controls Section */
@@ -309,12 +360,13 @@
 }
 
 .stat-card {
-  background: white;
+  background: linear-gradient(135deg, #ffffff 0%, #fff9ec 100%);
   padding: 1.5rem;
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   text-align: center;
   transition: transform 0.3s, box-shadow 0.3s;
+  border: 1px solid rgba(207, 181, 59, 0.3);
 }
 
 .stat-card:hover {
@@ -351,6 +403,10 @@
 @media (max-width: 768px) {
   .page-container {
     padding: 1rem;
+  }
+
+  .status-highlight-grid {
+    grid-template-columns: 1fr;
   }
 
   .page-header h1 {

@@ -36,6 +36,37 @@ function StaffDashboardPage() {
   const [expandedCards, setExpandedCards] = useState({}) // Track which cards show description
   const navigate = useNavigate()
 
+  const getFriendlyClaimStatus = (status) => {
+    switch (status) {
+      case 'pending':
+        return 'Pending Review'
+      case 'approved':
+        return 'Approved / Awaiting Pickup'
+      case 'rejected':
+        return 'Rejected'
+      case 'picked_up':
+        return 'Picked Up'
+      default:
+        return null
+    }
+  }
+
+  const getItemStatusChip = (item) => {
+    if (item.is_picked_up || item.status === 'claimed') {
+      return { tone: 'picked-up', label: 'Picked Up' }
+    }
+    if (item.latest_claim_status === 'approved') {
+      return { tone: 'approved', label: 'Awaiting Pickup' }
+    }
+    if (item.latest_claim_status === 'pending') {
+      return { tone: 'pending', label: 'Claim Pending' }
+    }
+    if (item.latest_claim_status === 'rejected') {
+      return { tone: 'rejected', label: 'Recently Rejected' }
+    }
+    return { tone: 'available', label: 'Available' }
+  }
+
   // Form state
   const [formData, setFormData] = useState({
     name: '',
@@ -1075,77 +1106,94 @@ function StaffDashboardPage() {
         {!itemsLoading && items.length > 0 && viewMode === 'grid' && (
           <div className="items-grid-container">
             <div className="items-grid">
-              {items.map((item) => (
-                <div key={item.item_id} className="grid-item-card">
-                  <div className="card-image">
-                    {item.image_url ? (
-                      <img src={item.image_url} alt={item.name || item.description} />
-                    ) : (
-                      <div className="no-image">
-                        <span className="no-image-icon">📦</span>
-                        <p>No Image</p>
-                      </div>
-                    )}
-                  </div>
-                  <div className="card-content">
-                    <div className="card-header">
-                      <h3 className="item-name" title={item.name || 'Unnamed Item'}>
-                        {item.name || 'Unnamed Item'}
+          {items.map((item) => {
+            const statusChip = getItemStatusChip(item)
+            const claimStatusLabel = getFriendlyClaimStatus(item.latest_claim_status)
+            const displayName = item.name || item.description || 'Unnamed Item'
+            
+            return (
+              <div key={item.item_id} className="grid-item-card">
+                <div className="card-image">
+                  {item.image_url ? (
+                    <img src={item.image_url} alt={displayName} />
+                  ) : (
+                    <div className="no-image">
+                      <span className="no-image-icon">📦</span>
+                      <p>No Image</p>
+                    </div>
+                  )}
+                </div>
+                <div className="card-content">
+                  <div className="card-header">
+                    <div className="card-title-stack">
+                      {item.item_id && <span className="item-id-tag">#{item.item_id}</span>}
+                      <h3 className="item-name" title={displayName}>
+                        {displayName}
                       </h3>
-                      <span className={`status-badge ${item.status}`}>
-                        {item.status === 'unclaimed' ? '✓ Available' : '✗ Claimed'}
+                    </div>
+                    <span className={`status-badge ${statusChip.tone}`}>
+                      {statusChip.label}
+                    </span>
+                  </div>
+                  <div className="card-details">
+                    <div className="detail-row">
+                      <span className="detail-label">Category:</span>
+                      <span className="category-badge">{item.category}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Location:</span>
+                      <span className="detail-value">{item.location_found}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Found:</span>
+                      <span className="detail-value">
+                        {new Date(item.date_found).toLocaleDateString()}
                       </span>
                     </div>
-                    <div className="card-details">
+                    <div className="detail-row">
+                      <span className="detail-label">Pickup:</span>
+                      <span className="detail-value">{item.pickup_at || 'N/A'}</span>
+                    </div>
+                    {claimStatusLabel && (
                       <div className="detail-row">
-                        <span className="detail-label">Category:</span>
-                        <span className="category-badge">{item.category}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Location:</span>
-                        <span className="detail-value">{item.location_found}</span>
-                      </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Found:</span>
-                        <span className="detail-value">
-                          {new Date(item.date_found).toLocaleDateString()}
+                        <span className="detail-label">Claim Status:</span>
+                        <span className={`detail-value claim-pill ${item.latest_claim_status || ''}`}>
+                          {claimStatusLabel}
                         </span>
                       </div>
-                      <div className="detail-row">
-                        <span className="detail-label">Pickup:</span>
-                        <span className="detail-value">{item.pickup_at || 'N/A'}</span>
-                      </div>
-                    </div>
-                    
-                    {/* Description Toggle Button */}
-                    {item.description && (
-                      <div className="card-description-section">
-                        {expandedCards[item.item_id] && (
-                          <div className="card-description-content">
-                            <p>{item.description}</p>
-                          </div>
-                        )}
-                        <button
-                          className="btn-toggle-description"
-                          onClick={() => toggleCardExpansion(item.item_id)}
-                        >
-                          {expandedCards[item.item_id] ? '▲ Hide Description' : '▼ Show Description'}
-                        </button>
-                      </div>
                     )}
-                    
-                    <div className="card-actions">
-                      <button 
-                        className="btn-edit-card"
-                        onClick={() => handleEditItem(item)}
-                        title="Edit Item"
+                  </div>
+                  
+                  {/* Description Toggle Button */}
+                  {item.description && (
+                    <div className="card-description-section">
+                      {expandedCards[item.item_id] && (
+                        <div className="card-description-content">
+                          <p>{item.description}</p>
+                        </div>
+                      )}
+                      <button
+                        className="btn-toggle-description"
+                        onClick={() => toggleCardExpansion(item.item_id)}
                       >
-                        ✏️ Edit
+                        {expandedCards[item.item_id] ? '▲ Hide Description' : '▼ Show Description'}
                       </button>
                     </div>
+                  )}
+                  
+                  <div className="card-actions">
+                    <button 
+                      className="btn-edit-card"
+                      onClick={() => handleEditItem(item)}
+                      title="Edit Item"
+                    >
+                      ✏️ Edit
+                    </button>
                   </div>
                 </div>
-              ))}
+              </div>
+            )
+          })}
             </div>
           </div>
         )}
@@ -1157,52 +1205,70 @@ function StaffDashboardPage() {
               <thead>
                 <tr>
                   <th>Image</th>
+                  <th>Item ID</th>
                   <th>Item Name</th>
                   <th>Category</th>
                   <th>Location</th>
                   <th>Date Found</th>
-                  <th>Status</th>
+                  <th>Claim Status</th>
+                  <th>Item Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={`item-table-${item.item_id}`} className="item-row">
-                    <td>
-                      {item.image_url ? (
-                        <img 
-                          src={item.image_url} 
-                          alt={item.description} 
-                          className="table-item-image"
-                        />
-                      ) : (
-                        <div className="table-no-image">📦</div>
-                      )}
-                    </td>
-                    <td className="item-description" title={item.name || item.description}>
-                      {item.name || item.description}
-                    </td>
-                    <td><span className="category-badge">{item.category}</span></td>
-                    <td>{item.location_found}</td>
-                    <td>{new Date(item.date_found).toLocaleDateString()}</td>
-                    <td>
-                      <span className={`status-badge ${item.status}`}>
-                        {item.status === 'unclaimed' ? 'Available' : 'Claimed'}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="action-buttons">
-                        <button 
-                          className="btn-edit"
-                          onClick={() => handleEditItem(item)}
-                          title="Edit Item"
-                        >
-                          ✏️ Edit
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {items.map((item) => {
+                  const statusChip = getItemStatusChip(item)
+                  const claimStatusLabel = getFriendlyClaimStatus(item.latest_claim_status)
+                  const displayName = item.name || item.description
+                  
+                  return (
+                    <tr key={`item-table-${item.item_id}`} className="item-row">
+                      <td>
+                        {item.image_url ? (
+                          <img 
+                            src={item.image_url} 
+                            alt={displayName} 
+                            className="table-item-image"
+                          />
+                        ) : (
+                          <div className="table-no-image">📦</div>
+                        )}
+                      </td>
+                      <td className="item-id-cell">{item.item_id ? `#${item.item_id}` : '—'}</td>
+                      <td className="item-description" title={displayName}>
+                        {displayName}
+                      </td>
+                      <td><span className="category-badge">{item.category}</span></td>
+                      <td>{item.location_found}</td>
+                      <td>{new Date(item.date_found).toLocaleDateString()}</td>
+                      <td>
+                        {claimStatusLabel ? (
+                          <span className={`claim-pill ${item.latest_claim_status || ''}`}>
+                            {claimStatusLabel}
+                          </span>
+                        ) : (
+                          <span className="claim-pill muted">No Active Claim</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`status-badge ${statusChip.tone}`}>
+                          {statusChip.label}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="action-buttons">
+                          <button 
+                            className="btn-edit"
+                            onClick={() => handleEditItem(item)}
+                            title="Edit Item"
+                          >
+                            ✏️ Edit
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

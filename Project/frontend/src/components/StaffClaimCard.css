@@ -43,10 +43,29 @@
   flex: 1;
 }
 
+.id-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
 .claim-id {
   font-weight: 700;
   color: #000000;
   font-size: 1.125rem;
+}
+
+.item-id-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.65rem;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4a4a4a;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .status-badge {

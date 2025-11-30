@@ -15,7 +15,7 @@
  * Sprint: 4
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { analyticsAPI, authAPI } from '../services/api'
 import {
@@ -44,10 +44,18 @@ function AnalyticsDashboardPage() {
   const [error, setError] = useState('')
   const [analyticsData, setAnalyticsData] = useState(null)
   const [selectedChart, setSelectedChart] = useState('items_per_week') // items_per_week, claims_per_week, items_category, claims_category, location
+  const [lastUpdated, setLastUpdated] = useState(null)
 
   useEffect(() => {
     checkAuthAndFetchAnalytics()
-  }, [])
+  }, [fetchAnalytics])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchAnalytics()
+    }, 60000)
+    return () => clearInterval(interval)
+  }, [fetchAnalytics])
 
   const checkAuthAndFetchAnalytics = async () => {
     try {
@@ -73,13 +81,14 @@ function AnalyticsDashboardPage() {
     }
   }
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true)
       setError('')
       
       const data = await analyticsAPI.getDashboardAnalytics()
       setAnalyticsData(data)
+      setLastUpdated(new Date())
     } catch (err) {
       console.error('Error fetching analytics:', err)
       if (err.response?.status === 401) {
@@ -92,7 +101,7 @@ function AnalyticsDashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [navigate])
 
   const formatWeekLabel = (weekString) => {
     if (!weekString) return ''
@@ -189,6 +198,11 @@ function AnalyticsDashboardPage() {
           🔄 Refresh
         </button>
       </div>
+      {lastUpdated && (
+        <p className="last-updated">
+          Last updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </p>
+      )}
 
       {/* Overview Stats Cards - Enhanced */}
       <div className="stats-grid">

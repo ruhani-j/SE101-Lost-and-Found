@@ -303,5 +303,32 @@ export const analyticsAPI = {
   },
 }
 
+/**
+ * Notifications API
+ */
+export const notificationsAPI = {
+  /**
+   * Get notifications for the current user
+   * @param {Object} filters - Optional filters (status, limit)
+   * @returns {Promise} Notifications list
+   */
+  getNotifications: async (filters = {}) => {
+    const params = new URLSearchParams(filters)
+    const queryString = params.toString()
+    const response = await api.get(queryString ? `/api/notifications?${queryString}` : '/api/notifications')
+    return response.data
+  },
+
+  /**
+   * Mark a notification as read
+   * @param {number} notificationId - Notification identifier
+   * @returns {Promise} Confirmation message
+   */
+  markAsRead: async (notificationId) => {
+    const response = await api.patch(`/api/notifications/${notificationId}/read`)
+    return response.data
+  }
+}
+
 export default api
 
