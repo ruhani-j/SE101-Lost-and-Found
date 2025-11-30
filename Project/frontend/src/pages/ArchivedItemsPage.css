@@ -476,10 +476,10 @@
   bottom: 0 !important;
   background-color: rgba(0, 0, 0, 0.6) !important;
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
   z-index: 9999 !important;
-  padding: 4vh 1rem;
+  padding: 10vh 1rem 4vh;
   overflow-y: auto;
   animation: fadeIn 0.2s ease-in;
   backdrop-filter: blur(6px);
@@ -496,7 +496,7 @@
   box-shadow: 0 35px 80px rgba(0, 0, 0, 0.45);
   animation: slideUp 0.35s ease-out;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  margin: 6vh auto;
+  margin: 0 auto 4vh;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 }
 
@@ -814,9 +814,11 @@
     width: 100%;
     justify-content: center;
   }
+}
 
+@media (max-width: 768px) {
   .modal-content {
-    margin: 2vh auto;
+    margin: 4vh auto;
   }
 }
 
