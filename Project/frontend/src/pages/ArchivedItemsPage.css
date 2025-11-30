@@ -496,7 +496,7 @@
   box-shadow: 0 35px 80px rgba(0, 0, 0, 0.45);
   animation: slideUp 0.35s ease-out;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  margin: 10vh auto 4vh;
+  margin: min(12vh, 120px) auto 5vh;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 }
 
@@ -816,7 +816,7 @@
   }
 
   .modal-content {
-    margin: 6vh auto;
+    margin: min(8vh, 80px) auto;
   }
 }
 
