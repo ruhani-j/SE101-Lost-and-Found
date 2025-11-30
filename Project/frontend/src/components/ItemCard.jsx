@@ -14,7 +14,7 @@ import React, { useState } from 'react'
 import ClaimModal from './ClaimModal'
 import './ItemCard.css'
 
-function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
+function ItemCard({ item, showClaimButton = false, onClaimSuccess, onViewDetails }) {
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
 
   const handleOpenModal = () => {
@@ -29,6 +29,12 @@ function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
     setIsClaimModalOpen(false)
     if (onClaimSuccess) {
       onClaimSuccess()
+    }
+  }
+
+  const handleViewDetails = () => {
+    if (onViewDetails) {
+      onViewDetails(item)
     }
   }
   // Format date for display
@@ -127,15 +133,26 @@ function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
           )}
         </div>
 
-        {/* Claim button - only show for unclaimed items and when enabled */}
-        {showClaimButton && item.status === 'unclaimed' && (
+        {/* Action buttons */}
+        <div className="item-card-actions">
           <button 
-            className="btn-claim-item"
-            onClick={handleOpenModal}
+            className="btn-view-details"
+            onClick={handleViewDetails}
+            title="View full details"
           >
-            Claim This Item
+            👁️ View Details
           </button>
-        )}
+          
+          {/* Claim button - only show for unclaimed items and when enabled */}
+          {showClaimButton && item.status === 'unclaimed' && (
+            <button 
+              className="btn-claim-item"
+              onClick={handleOpenModal}
+            >
+              🎯 Claim Item
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Claim Modal - Only render when open */}
