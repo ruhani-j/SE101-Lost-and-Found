@@ -27,14 +27,14 @@
 
 .item-detail-modal {
   background: white;
-  border-radius: 24px;
-  max-width: 1200px;
-  width: 100%;
-  max-height: 90vh;
-  overflow: hidden;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+  border-radius: 20px;
+  max-width: 1000px;
+  width: 95%;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
   position: relative;
-  animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes slideUp {
@@ -74,19 +74,18 @@
 
 .modal-content {
   display: grid;
-  grid-template-columns: 500px 1fr;
-  height: 90vh;
-  max-height: 800px;
+  grid-template-columns: 400px 1fr;
+  min-height: 500px;
 }
 
 /* Left Side - Image */
 .modal-image-section {
-  background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+  background: #f8f8f8;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px;
-  border-right: 1px solid #e0e0e0;
+  padding: 2rem;
+  border-right: 2px solid #e8e8e8;
 }
 
 .modal-item-image {
@@ -119,11 +118,10 @@
 
 /* Right Side - Details */
 .modal-details-section {
-  padding: 48px;
-  overflow-y: auto;
+  padding: 2rem;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 1.5rem;
 }
 
 /* Header */
@@ -141,13 +139,14 @@
 }
 
 .modal-item-name {
-  font-size: 2.25rem;
+  font-size: 1.75rem;
   font-weight: 900;
   color: #000000;
   margin: 0;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
   flex: 1;
+  word-wrap: break-word;
 }
 
 .modal-status-badge {
@@ -172,39 +171,43 @@
 }
 
 .modal-item-id {
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: #FDB515;
   margin: 0;
   font-family: 'Monaco', 'Courier New', monospace;
+  padding: 0.5rem 1rem;
+  background: #fffef8;
+  border: 2px solid #FDB515;
+  border-radius: 8px;
+  display: inline-block;
 }
 
 /* Details Grid */
 .modal-details-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  gap: 1rem;
 }
 
 .detail-card {
-  background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
-  border: 2px solid #e8e8e8;
-  border-radius: 16px;
-  padding: 20px;
+  background: #fafafa;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  padding: 1rem;
   display: flex;
   align-items: center;
-  gap: 16px;
-  transition: all 0.3s ease;
+  gap: 0.75rem;
+  transition: all 0.2s ease;
 }
 
 .detail-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(253, 181, 21, 0.15);
+  background: #fff9e6;
   border-color: #FDB515;
 }
 
 .detail-icon {
-  font-size: 2.5rem;
+  font-size: 1.75rem;
   flex-shrink: 0;
 }
 
@@ -217,43 +220,39 @@
 }
 
 .detail-content label {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   color: #666;
   margin: 0;
 }
 
 .detail-content span {
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  color: #1a1a1a;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: #000000;
+  word-wrap: break-word;
 }
 
 /* Description Section */
 .modal-description-section {
-  background: linear-gradient(135deg, #fffef8 0%, #fff9e6 100%);
-  border-left: 5px solid #FDB515;
-  border-radius: 12px;
-  padding: 24px;
+  background: #fffef8;
+  border-left: 4px solid #FDB515;
+  border-radius: 8px;
+  padding: 1.25rem;
 }
 
 .modal-description-section h3 {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   font-weight: 800;
   color: #000000;
-  margin: 0 0 12px 0;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  margin: 0 0 0.75rem 0;
 }
 
 .modal-description-text {
-  font-size: 1.05rem;
-  line-height: 1.7;
+  font-size: 0.95rem;
+  line-height: 1.6;
   color: #333;
   margin: 0;
   white-space: pre-wrap;
@@ -263,42 +262,37 @@
 /* Action Buttons */
 .modal-actions {
   display: flex;
-  gap: 16px;
-  padding-top: 16px;
+  gap: 1rem;
+  padding-top: 1rem;
   border-top: 2px solid #f0f0f0;
 }
 
 .modal-claim-btn {
   flex: 1;
-  padding: 18px 32px;
+  padding: 1rem 1.5rem;
   background: linear-gradient(135deg, #FDB515 0%, #C7A842 100%);
-  color: white;
+  color: #000000;
   border: none;
-  border-radius: 16px;
-  font-size: 1.15rem;
+  border-radius: 12px;
+  font-size: 1rem;
   font-weight: 800;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 6px 20px rgba(253, 181, 21, 0.3);
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(253, 181, 21, 0.25);
 }
 
 .modal-claim-btn:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 30px rgba(253, 181, 21, 0.4);
-  background: linear-gradient(135deg, #C7A842 0%, #FDB515 100%);
-}
-
-.modal-claim-btn:active {
   transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(253, 181, 21, 0.3);
 }
 
 .modal-close-btn-secondary {
-  padding: 18px 32px;
+  padding: 1rem 1.5rem;
   background: white;
   color: #666;
   border: 2px solid #e0e0e0;
-  border-radius: 16px;
-  font-size: 1.05rem;
+  border-radius: 12px;
+  font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -306,40 +300,43 @@
 
 .modal-close-btn-secondary:hover {
   background: #f5f5f5;
-  border-color: #666;
-  color: #333;
+  border-color: #999;
 }
 
 /* Responsive */
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .modal-content {
     grid-template-columns: 1fr;
-    height: auto;
-    max-height: 90vh;
   }
 
   .modal-image-section {
-    min-height: 300px;
+    min-height: 250px;
+    max-height: 300px;
     border-right: none;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 2px solid #e8e8e8;
   }
 
   .modal-details-section {
-    padding: 32px;
+    padding: 1.5rem;
   }
 
   .modal-details-grid {
     grid-template-columns: 1fr;
   }
+  
+  .item-detail-modal {
+    width: 98%;
+    max-height: 90vh;
+  }
 }
 
 @media (max-width: 640px) {
   .modal-item-name {
-    font-size: 1.75rem;
+    font-size: 1.4rem;
   }
 
   .modal-details-section {
-    padding: 24px;
+    padding: 1.25rem;
   }
 
   .modal-actions {

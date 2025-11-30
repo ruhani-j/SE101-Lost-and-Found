@@ -99,38 +99,28 @@ function ItemCard({ item, showClaimButton = false, onClaimSuccess, onViewDetails
       
       <div className="item-content">
         <div className="item-header">
-          <h3 className="item-category">{item.category || 'Uncategorized'}</h3>
+          <div className="item-title-section">
+            <h3 className="item-name">{item.name || 'Unnamed Item'}</h3>
+            <span className="item-id">ID: #{item.item_id}</span>
+          </div>
           <span className={`status-badge ${getStatusClass(item.status)}`}>
             {getStatusText(item.status)}
           </span>
         </div>
         
-        {item.description && (
-          <p className="item-description">{item.description}</p>
-        )}
-        
-        <div className="item-details">
-          <div className="item-detail-row">
-            <span className="detail-label">Found at:</span>
-            <span className="detail-value">{item.location_found || 'Unknown location'}</span>
-          </div>
-          
-          <div className="item-detail-row">
-            <span className="detail-label">Pickup at:</span>
-            <span className="detail-value pickup-location">{item.pickup_at || 'N/A'}</span>
-          </div>
-          
-          <div className="item-detail-row">
-            <span className="detail-label">Date found:</span>
-            <span className="detail-value">{formatDate(item.date_found)}</span>
-          </div>
-          
-          {item.found_by_desk && (
-            <div className="item-detail-row">
-              <span className="detail-label">Desk:</span>
-              <span className="detail-value">{item.found_by_desk}</span>
-            </div>
-          )}
+        <div className="item-quick-info">
+          <span className="quick-info-item">
+            <span className="info-icon">🏷️</span>
+            {item.category}
+          </span>
+          <span className="quick-info-item">
+            <span className="info-icon">📍</span>
+            {item.location_found || 'Unknown'}
+          </span>
+          <span className="quick-info-item">
+            <span className="info-icon">📦</span>
+            {item.pickup_at || 'N/A'}
+          </span>
         </div>
 
         {/* Action buttons */}
