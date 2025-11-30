@@ -93,7 +93,7 @@
   flex: 1;
 }
 
-.notification-title {
+.login-success-notification .notification-title {
   margin: 0 0 8px 0;
   font-size: 22px;
   font-weight: 700;
@@ -113,7 +113,7 @@
   }
 }
 
-.notification-message {
+.login-success-notification .notification-message {
   margin: 0;
   font-size: 15px;
   color: #FDB515;
