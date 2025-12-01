@@ -94,6 +94,7 @@ function ArchivedItemsPage() {
     if (searchQuery) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter(item =>
+        item.name?.toLowerCase().includes(query) ||
         item.description?.toLowerCase().includes(query) ||
         item.category?.toLowerCase().includes(query) ||
         item.location_found?.toLowerCase().includes(query) ||
@@ -152,6 +153,12 @@ function ArchivedItemsPage() {
     setCategoryFilter('')
     setLocationFilter('')
     setSortBy('recent')
+  }
+
+  const hasDistinctDescription = (description, name) => {
+    if (!description) return false
+    if (!name) return true
+    return description.trim().toLowerCase() !== name.trim().toLowerCase()
   }
 
   const openDetailsModal = (item) => {
@@ -352,7 +359,11 @@ function ArchivedItemsPage() {
               >
                 {item.image_url && (
                   <div className="item-image-container">
-                    <img src={item.image_url} alt={item.description} className="item-image" />
+                    <img
+                      src={item.image_url}
+                      alt={item.name || item.description || 'Archived item'}
+                      className="item-image"
+                    />
                   </div>
                 )}
                 
@@ -362,7 +373,9 @@ function ArchivedItemsPage() {
                     <span className="pickup-badge">✓ Picked Up</span>
                   </div>
 
-                  {item.description && (
+                  {item.name && <h3 className="item-name">{item.name}</h3>}
+
+                  {hasDistinctDescription(item.description, item.name) && (
                     <p className="item-description">{item.description}</p>
                   )}
 
@@ -451,7 +464,10 @@ function ArchivedItemsPage() {
                 <div className="modal-columns">
                   <div className="modal-media">
                     {selectedItem.image_url ? (
-                      <img src={selectedItem.image_url} alt={selectedItem.description || 'Archived item'} />
+                      <img
+                        src={selectedItem.image_url}
+                        alt={selectedItem.name || selectedItem.description || 'Archived item'}
+                      />
                     ) : (
                       <div className="modal-media-placeholder">
                         <span>📦</span>
@@ -461,6 +477,12 @@ function ArchivedItemsPage() {
                   </div>
 
                   <div className="modal-details">
+                    {selectedItem.name && (
+                      <div className="modal-item-name-block">
+                        <span className="modal-item-label">Item Name</span>
+                        <h3>{selectedItem.name}</h3>
+                      </div>
+                    )}
                     <div className="modal-summary">
                       {selectedItem.item_id && (
                         <div className="summary-pill">
@@ -485,14 +507,22 @@ function ArchivedItemsPage() {
                     <div className="details-section">
                       <h3>Item Information</h3>
                       <div className="detail-grid">
+                        {selectedItem.name && (
+                          <div className="detail-item">
+                            <strong>Name:</strong>
+                            <span>{selectedItem.name}</span>
+                          </div>
+                        )}
                         <div className="detail-item">
                           <strong>Category:</strong>
                           <span>{selectedItem.category}</span>
                         </div>
-                        <div className="detail-item">
-                          <strong>Description:</strong>
-                          <span>{selectedItem.description || 'N/A'}</span>
-                        </div>
+                        {hasDistinctDescription(selectedItem.description, selectedItem.name) && (
+                          <div className="detail-item">
+                            <strong>Description:</strong>
+                            <span>{selectedItem.description || 'N/A'}</span>
+                          </div>
+                        )}
                         <div className="detail-item">
                           <strong>Found at:</strong>
                           <span>{selectedItem.location_found}</span>

@@ -1200,6 +1200,7 @@ def get_items():
         query = f'''
             SELECT 
                 item_id,
+                name,
                 description,
                 category,
                 location_found,
@@ -1231,7 +1232,7 @@ def get_items():
         for row in rows:
             items.append({
                 'item_id': row['item_id'],
-                'name': row['description'] or row['category'],
+                'name': row['name'] or row['description'] or row['category'],
                 'description': row['description'],
                 'category': row['category'],
                 'location_found': row['location_found'],
@@ -1449,6 +1450,7 @@ def create_item():
             'message': 'Item created successfully',
             'item': {
                 'item_id': item_id,
+                'name': data.get('name'),
                 'description': data.get('description'),
                 'category': data.get('category'),
                 'location_found': data.get('location_found'),
@@ -1618,6 +1620,7 @@ def get_archived_items():
         query = '''
             SELECT 
                 i.item_id,
+                i.name,
                 i.description,
                 i.category,
                 i.location_found,
@@ -1652,6 +1655,7 @@ def get_archived_items():
         for row in rows:
             archived_items.append({
                 'item_id': row['item_id'],
+                'name': row['name'] or row['description'] or row['category'],
                 'description': row['description'],
                 'category': row['category'],
                 'location_found': row['location_found'],
@@ -2713,6 +2717,7 @@ def get_claims():
                 c.created_at,
                 c.updated_at,
                 c.processed_by_staff_id,
+                i.name AS item_name,
                 i.description AS item_description,
                 i.category AS item_category,
                 i.pickup_at AS item_pickup_location,
@@ -2771,7 +2776,7 @@ def get_claims():
                 'item_description': row['item_description'],
                 'item_category': row['item_category'],
                 'item_pickup_location': row['item_pickup_location'],
-                'item_name': row['item_description'] or row['item_category'],
+                'item_name': row['item_name'] or row['item_description'] or row['item_category'],
                 'item_image_url': row['item_image_url']
             })
         
@@ -2822,6 +2827,7 @@ def get_claim(claim_id):
                 c.created_at,
                 c.updated_at,
                 c.processed_by_staff_id,
+                i.name AS item_name,
                 i.description AS item_description,
                 i.category AS item_category,
                 i.location_found AS item_location_found,
@@ -2858,13 +2864,13 @@ def get_claim(claim_id):
             'updated_at': row['updated_at'],
             'processed_by_staff_id': row['processed_by_staff_id'],
             'item': {
+                'name': row['item_name'] or row['item_description'] or row['item_category'],
                 'description': row['item_description'],
                 'category': row['item_category'],
                 'location_found': row['item_location_found'],
                 'pickup_at': row['item_pickup_location'],
                 'date_found': row['item_date_found'],
                 'image_url': row['item_image_url'],
-                'name': row['item_description'] or row['item_category'],
                 'status': row['item_status']
             }
         }

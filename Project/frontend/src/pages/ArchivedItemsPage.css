@@ -331,6 +331,14 @@
   gap: 0.25rem;
 }
 
+.item-name {
+  color: #0f172a;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem 0;
+  line-height: 1.35;
+}
+
 .item-description {
   color: #333;
   margin-bottom: 1rem;
@@ -545,6 +553,26 @@
 
 .modal-details {
   flex: 1;
+}
+
+.modal-item-name-block {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.modal-item-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6b7280;
+}
+
+.modal-item-name-block h3 {
+  margin: 0.35rem 0 0;
+  font-size: 1.5rem;
+  color: #0f172a;
+  line-height: 1.35;
 }
 
 @keyframes slideUp {
