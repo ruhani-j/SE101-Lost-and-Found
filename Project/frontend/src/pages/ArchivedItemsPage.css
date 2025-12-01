@@ -484,10 +484,10 @@
   bottom: 0 !important;
   background-color: rgba(0, 0, 0, 0.65) !important;
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: center !important;
   z-index: 9999 !important;
-  padding: min(6vh, 120px) 1.5rem;
+  padding: clamp(140px, 18vh, 240px) 1.5rem 4vh;
   overflow-y: auto;
   animation: fadeIn 0.2s ease-in;
   backdrop-filter: blur(8px);
