@@ -12,7 +12,6 @@
 import React, { useState } from 'react'
 import { toast } from 'react-toastify'
 import { claimsAPI } from '../services/api'
-import ConfirmDialog from './ConfirmDialog'
 import './StaffClaimCard.css'
 
 function StaffClaimCard({ claim, onClaimUpdated }) {
@@ -118,6 +117,12 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     console.log('✅ [CLAIM] Confirm dialog opened')
   }
 
+  const handleCancelConfirm = () => {
+    if (isProcessing) return
+    setConfirmOpen(false)
+    setPendingStatus(null)
+  }
+
   const confirmStatusUpdate = async () => {
     console.log('🔵 [CLAIM UPDATE] Starting update for claim:', claim.claim_id)
     console.log('🔵 [CLAIM UPDATE] Pending status:', pendingStatus)
@@ -130,7 +135,6 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
 
     setIsProcessing(true)
     setError('')
-    setConfirmOpen(false) // Close the confirm dialog immediately
 
     try {
       console.log('🔵 [CLAIM UPDATE] Calling API...')
@@ -160,8 +164,9 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
       const errorMsg = error.response?.data?.error || 'Failed to update claim status'
       setError(errorMsg)
       toast.error(errorMsg)
-      setPendingStatus(null)
     } finally {
+      setPendingStatus(null)
+      setConfirmOpen(false)
       // Ensure processing is always reset
       setTimeout(() => {
         setIsProcessing(false)
@@ -338,36 +343,65 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
 
           {/* Action Buttons */}
           {!isFinalized && (
-            <div className="action-buttons">
-              {canApprove && (
-                <button
-                  onClick={(e) => handleStatusUpdate('approved', e)}
-                  className="btn-action btn-approve"
-                  disabled={isProcessing || confirmOpen}
-                  type="button"
-                >
-                  {isProcessing ? 'Processing...' : '✓ Approve'}
-                </button>
-              )}
-              {canReject && (
-                <button
-                  onClick={(e) => handleStatusUpdate('rejected', e)}
-                  className="btn-action btn-reject"
-                  disabled={isProcessing || confirmOpen}
-                  type="button"
-                >
-                  {isProcessing ? 'Processing...' : '✗ Reject'}
-                </button>
-              )}
-              {canMarkPickedUp && (
-                <button
-                  onClick={(e) => handleStatusUpdate('picked_up', e)}
-                  className="btn-action btn-picked-up"
-                  disabled={isProcessing || confirmOpen}
-                  type="button"
-                >
-                  {isProcessing ? 'Processing...' : '📦 Mark as Picked Up'}
-                </button>
+            <div className="action-area">
+              {!confirmOpen ? (
+                <div className="action-buttons">
+                  {canApprove && (
+                    <button
+                      onClick={(e) => handleStatusUpdate('approved', e)}
+                      className="btn-action btn-approve"
+                      disabled={isProcessing}
+                      type="button"
+                    >
+                      {isProcessing && pendingStatus === 'approved' ? 'Processing...' : '✓ Approve'}
+                    </button>
+                  )}
+                  {canReject && (
+                    <button
+                      onClick={(e) => handleStatusUpdate('rejected', e)}
+                      className="btn-action btn-reject"
+                      disabled={isProcessing}
+                      type="button"
+                    >
+                      {isProcessing && pendingStatus === 'rejected' ? 'Processing...' : '✗ Reject'}
+                    </button>
+                  )}
+                  {canMarkPickedUp && (
+                    <button
+                      onClick={(e) => handleStatusUpdate('picked_up', e)}
+                      className="btn-action btn-picked-up"
+                      disabled={isProcessing}
+                      type="button"
+                    >
+                      {isProcessing && pendingStatus === 'picked_up' ? 'Processing...' : '📦 Mark as Picked Up'}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="action-buttons confirm-mode">
+                  <div className={`inline-confirm-card confirm-${pendingStatus || 'pending'}`}>
+                    <div className="confirm-copy">
+                      <p className="confirm-label">{getConfirmTitle()}</p>
+                      <p className="confirm-message">{getConfirmMessage()}</p>
+                    </div>
+                    <div className="inline-confirm-actions">
+                      <button
+                        className="btn-inline-confirm confirm-yes"
+                        onClick={confirmStatusUpdate}
+                        disabled={isProcessing}
+                      >
+                        {isProcessing ? 'Processing...' : 'Yes, continue'}
+                      </button>
+                      <button
+                        className="btn-inline-confirm confirm-no"
+                        onClick={handleCancelConfirm}
+                        disabled={isProcessing}
+                      >
+                        No, go back
+                      </button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           )}
@@ -379,21 +413,6 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
           )}
         </div>
       )}
-
-      {/* Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={confirmOpen}
-        onClose={() => {
-          setConfirmOpen(false)
-          setPendingStatus(null)
-        }}
-        onConfirm={confirmStatusUpdate}
-        title={getConfirmTitle()}
-        message={getConfirmMessage()}
-        confirmText="Confirm"
-        cancelText="Cancel"
-        type={pendingStatus === 'rejected' ? 'danger' : 'warning'}
-      />
     </div>
   )
 }
