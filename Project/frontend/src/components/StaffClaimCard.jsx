@@ -10,6 +10,7 @@
  */
 
 import React, { useState } from 'react'
+import { toast } from 'react-toastify'
 import { claimsAPI } from '../services/api'
 import './StaffClaimCard.css'
 
@@ -19,6 +20,8 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
   const [showNotesInput, setShowNotesInput] = useState(false)
   const [staffNotes, setStaffNotes] = useState(claim.staff_notes || '')
   const [error, setError] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [pendingStatus, setPendingStatus] = useState(null)
 
   const formatDate = (dateString) => {
     if (!dateString) return 'Date unknown'
@@ -81,17 +84,52 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     }
   }
 
-  const handleStatusUpdate = async (newStatus) => {
-    if (isProcessing) return
+  const itemTitle = claim.item_name || claim.item_category || claim.item_description || (claim.item_id ? `Item #${claim.item_id}` : 'Item')
 
-    // Confirm action
-    const confirmMessages = {
-      approved: 'Are you sure you want to APPROVE this claim?',
-      rejected: 'Are you sure you want to REJECT this claim?',
-      picked_up: 'Are you sure the item has been PICKED UP?'
+  const handleStatusUpdate = (newStatus, e) => {
+    console.log('🟡 [CLAIM] Button clicked! Status:', newStatus)
+    
+    // Prevent any event bubbling
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
     }
+    
+    console.log('🟡 [CLAIM] Is processing:', isProcessing)
+    console.log('🟡 [CLAIM] Confirm open:', confirmOpen)
+    
+    if (isProcessing) {
+      console.warn('⚠️ [CLAIM] Already processing, ignoring click')
+      return
+    }
+    
+    if (confirmOpen) {
+      console.warn('⚠️ [CLAIM] Dialog already open, ignoring click')
+      return
+    }
+    
+    console.log('🔵 [CLAIM] Setting pending status to:', newStatus)
+    setPendingStatus(newStatus)
+    
+    console.log('🔵 [CLAIM] Opening confirm dialog')
+    setConfirmOpen(true)
+    
+    console.log('✅ [CLAIM] Confirm dialog opened')
+  }
 
-    if (!window.confirm(confirmMessages[newStatus])) {
+  const handleCancelConfirm = () => {
+    if (isProcessing) return
+    setConfirmOpen(false)
+    setPendingStatus(null)
+  }
+
+  const confirmStatusUpdate = async () => {
+    console.log('🔵 [CLAIM UPDATE] Starting update for claim:', claim.claim_id)
+    console.log('🔵 [CLAIM UPDATE] Pending status:', pendingStatus)
+    console.log('🔵 [CLAIM UPDATE] Staff notes:', staffNotes)
+    
+    if (!pendingStatus) {
+      console.error('❌ [CLAIM UPDATE] No pending status!')
       return
     }
 
@@ -99,25 +137,59 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
     setError('')
 
     try {
-      await claimsAPI.updateClaimStatus(claim.claim_id, {
-        status: newStatus,
+      console.log('🔵 [CLAIM UPDATE] Calling API...')
+      const result = await claimsAPI.updateClaimStatus(claim.claim_id, {
+        status: pendingStatus,
         staff_notes: staffNotes.trim() || undefined
       })
+      console.log('✅ [CLAIM UPDATE] API Success:', result)
+
+      // Show success toast
+      toast.success(`Claim ${pendingStatus === 'picked_up' ? 'marked as picked up' : pendingStatus} successfully!`)
+
+      // Small delay to ensure toast is visible before refresh
+      await new Promise(resolve => setTimeout(resolve, 300))
 
       // Call parent callback to refresh claims
       if (onClaimUpdated) {
+        console.log('🔵 [CLAIM UPDATE] Calling parent refresh...')
         await onClaimUpdated()
       }
+      
+      setPendingStatus(null)
+      console.log('✅ [CLAIM UPDATE] Complete!')
     } catch (error) {
-      console.error('Error updating claim:', error)
-      if (error.response?.data?.error) {
-        setError(error.response.data.error)
-      } else {
-        setError('Failed to update claim status')
-      }
+      console.error('❌ [CLAIM UPDATE] Error:', error)
+      console.error('❌ [CLAIM UPDATE] Error response:', error.response)
+      const errorMsg = error.response?.data?.error || 'Failed to update claim status'
+      setError(errorMsg)
+      toast.error(errorMsg)
     } finally {
-      setIsProcessing(false)
+      setPendingStatus(null)
+      setConfirmOpen(false)
+      // Ensure processing is always reset
+      setTimeout(() => {
+        setIsProcessing(false)
+      }, 100)
     }
+  }
+
+  const getConfirmMessage = () => {
+    const messages = {
+      approved: 'Are you sure you want to approve this claim? The claimant will be notified that their claim has been approved.',
+      rejected: 'Are you sure you want to reject this claim? The claimant will be notified that their claim has been rejected.',
+      picked_up: 'Are you sure the item has been picked up? This will mark the item as claimed and close the claim.'
+    }
+    return messages[pendingStatus] || 'Are you sure you want to update this claim?'
+  }
+
+  const getConfirmTitle = () => {
+    const titles = {
+      approved: 'Approve Claim',
+      rejected: 'Reject Claim',
+      picked_up: 'Confirm Pickup'
+    }
+    return titles[pendingStatus] || 'Confirm Action'
   }
 
   const canApprove = claim.status === 'pending' || claim.status === 'rejected'
@@ -130,7 +202,10 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
       {/* Card Header */}
       <div className="claim-card-header" onClick={() => setIsExpanded(!isExpanded)}>
         <div className="header-left">
-          <div className="claim-id">Claim #{claim.claim_id}</div>
+          <div className="id-stack">
+            <div className="claim-id">Claim #{claim.claim_id}</div>
+            {claim.item_id && <span className="item-id-chip">Item #{claim.item_id}</span>}
+          </div>
           <span className={`status-badge ${getStatusBadgeClass(claim.status)}`}>
             <span className="status-icon">{getStatusIcon(claim.status)}</span>
             {getStatusText(claim.status)}
@@ -139,7 +214,7 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
         
         <div className="header-right">
           <div className="header-info">
-            <div className="item-category">{claim.item_category || 'Item'}</div>
+            <div className="item-category">{itemTitle}</div>
             <div className="claim-date">{formatDate(claim.created_at)}</div>
           </div>
           <button className="expand-button" aria-label={isExpanded ? 'Collapse' : 'Expand'}>
@@ -155,10 +230,22 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
           <div className="info-section">
             <h4>📦 Item Information</h4>
             <div className="info-grid">
+              {itemTitle && (
+                <div className="info-row">
+                  <span className="label">Name:</span>
+                  <span className="value">{itemTitle}</span>
+                </div>
+              )}
               <div className="info-row">
                 <span className="label">Category:</span>
                 <span className="value">{claim.item_category || 'N/A'}</span>
               </div>
+              {claim.item_id && (
+                <div className="info-row">
+                  <span className="label">Item ID:</span>
+                  <span className="value">#{claim.item_id}</span>
+                </div>
+              )}
               {claim.item_description && (
                 <div className="info-row">
                   <span className="label">Description:</span>
@@ -256,33 +343,65 @@ function StaffClaimCard({ claim, onClaimUpdated }) {
 
           {/* Action Buttons */}
           {!isFinalized && (
-            <div className="action-buttons">
-              {canApprove && (
-                <button
-                  onClick={() => handleStatusUpdate('approved')}
-                  className="btn-action btn-approve"
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? 'Processing...' : '✓ Approve'}
-                </button>
-              )}
-              {canReject && (
-                <button
-                  onClick={() => handleStatusUpdate('rejected')}
-                  className="btn-action btn-reject"
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? 'Processing...' : '✗ Reject'}
-                </button>
-              )}
-              {canMarkPickedUp && (
-                <button
-                  onClick={() => handleStatusUpdate('picked_up')}
-                  className="btn-action btn-picked-up"
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? 'Processing...' : '📦 Mark as Picked Up'}
-                </button>
+            <div className="action-area">
+              {!confirmOpen ? (
+                <div className="action-buttons">
+                  {canApprove && (
+                    <button
+                      onClick={(e) => handleStatusUpdate('approved', e)}
+                      className="btn-action btn-approve"
+                      disabled={isProcessing}
+                      type="button"
+                    >
+                      {isProcessing && pendingStatus === 'approved' ? 'Processing...' : '✓ Approve'}
+                    </button>
+                  )}
+                  {canReject && (
+                    <button
+                      onClick={(e) => handleStatusUpdate('rejected', e)}
+                      className="btn-action btn-reject"
+                      disabled={isProcessing}
+                      type="button"
+                    >
+                      {isProcessing && pendingStatus === 'rejected' ? 'Processing...' : '✗ Reject'}
+                    </button>
+                  )}
+                  {canMarkPickedUp && (
+                    <button
+                      onClick={(e) => handleStatusUpdate('picked_up', e)}
+                      className="btn-action btn-picked-up"
+                      disabled={isProcessing}
+                      type="button"
+                    >
+                      {isProcessing && pendingStatus === 'picked_up' ? 'Processing...' : '📦 Mark as Picked Up'}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="action-buttons confirm-mode">
+                  <div className={`inline-confirm-card confirm-${pendingStatus || 'pending'}`}>
+                    <div className="confirm-copy">
+                      <p className="confirm-label">{getConfirmTitle()}</p>
+                      <p className="confirm-message">{getConfirmMessage()}</p>
+                    </div>
+                    <div className="inline-confirm-actions">
+                      <button
+                        className="btn-inline-confirm confirm-yes"
+                        onClick={confirmStatusUpdate}
+                        disabled={isProcessing}
+                      >
+                        {isProcessing ? 'Processing...' : 'Yes, continue'}
+                      </button>
+                      <button
+                        className="btn-inline-confirm confirm-no"
+                        onClick={handleCancelConfirm}
+                        disabled={isProcessing}
+                      >
+                        No, go back
+                      </button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           )}

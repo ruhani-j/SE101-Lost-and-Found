@@ -51,7 +51,7 @@ Backend runs on **http://localhost:5000**
    ```bash
    npm run dev
    ```
-Frontend runs on **http://localhost:5173**
+Frontend runs on **http://localhost:3000**
 
 ---
 
@@ -116,5 +116,5 @@ If a non-staff user attempts access, a “Permission Denied” message appears.
 ---
 
 # 4. Contact
-If issues occur, contact Project Team 15 or the SE101 teaching team.
+If issues occur, contact Project Team 15 of SE101 2025.
 

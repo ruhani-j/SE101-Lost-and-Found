@@ -14,7 +14,7 @@ import React, { useState } from 'react'
 import ClaimModal from './ClaimModal'
 import './ItemCard.css'
 
-function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
+function ItemCard({ item, showClaimButton = false, onClaimSuccess, onViewDetails }) {
   const [isClaimModalOpen, setIsClaimModalOpen] = useState(false)
 
   const handleOpenModal = () => {
@@ -29,6 +29,12 @@ function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
     setIsClaimModalOpen(false)
     if (onClaimSuccess) {
       onClaimSuccess()
+    }
+  }
+
+  const handleViewDetails = () => {
+    if (onViewDetails) {
+      onViewDetails(item)
     }
   }
   // Format date for display
@@ -93,49 +99,50 @@ function ItemCard({ item, showClaimButton = false, onClaimSuccess }) {
       
       <div className="item-content">
         <div className="item-header">
-          <h3 className="item-category">{item.category || 'Uncategorized'}</h3>
+          <div className="item-title-section">
+            <h3 className="item-name">{item.name || 'Unnamed Item'}</h3>
+            <span className="item-id">ID: #{item.item_id}</span>
+          </div>
           <span className={`status-badge ${getStatusClass(item.status)}`}>
             {getStatusText(item.status)}
           </span>
         </div>
         
-        {item.description && (
-          <p className="item-description">{item.description}</p>
-        )}
-        
-        <div className="item-details">
-          <div className="item-detail-row">
-            <span className="detail-label">Found at:</span>
-            <span className="detail-value">{item.location_found || 'Unknown location'}</span>
-          </div>
-          
-          <div className="item-detail-row">
-            <span className="detail-label">Pickup at:</span>
-            <span className="detail-value pickup-location">{item.pickup_at || 'N/A'}</span>
-          </div>
-          
-          <div className="item-detail-row">
-            <span className="detail-label">Date found:</span>
-            <span className="detail-value">{formatDate(item.date_found)}</span>
-          </div>
-          
-          {item.found_by_desk && (
-            <div className="item-detail-row">
-              <span className="detail-label">Desk:</span>
-              <span className="detail-value">{item.found_by_desk}</span>
-            </div>
-          )}
+        <div className="item-quick-info">
+          <span className="quick-info-item">
+            <span className="info-icon">🏷️</span>
+            {item.category}
+          </span>
+          <span className="quick-info-item">
+            <span className="info-icon">📍</span>
+            {item.location_found || 'Unknown'}
+          </span>
+          <span className="quick-info-item">
+            <span className="info-icon">📦</span>
+            {item.pickup_at || 'N/A'}
+          </span>
         </div>
 
-        {/* Claim button - only show for unclaimed items and when enabled */}
-        {showClaimButton && item.status === 'unclaimed' && (
+        {/* Action buttons */}
+        <div className="item-card-actions">
           <button 
-            className="btn-claim-item"
-            onClick={handleOpenModal}
+            className="btn-view-details"
+            onClick={handleViewDetails}
+            title="View full details"
           >
-            Claim This Item
+            👁️ View Details
           </button>
-        )}
+          
+          {/* Claim button - only show for unclaimed items and when enabled */}
+          {showClaimButton && item.status === 'unclaimed' && (
+            <button 
+              className="btn-claim-item"
+              onClick={handleOpenModal}
+            >
+              🎯 Claim Item
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Claim Modal - Only render when open */}

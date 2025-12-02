@@ -11,6 +11,8 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
+import toast from 'react-hot-toast'
+import LoginSuccessNotification from '../components/LoginSuccessNotification'
 import './LoginPage.css'
 
 function LoginPage() {
@@ -19,6 +21,8 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [showSuccessNotification, setShowSuccessNotification] = useState(false)
+  const [loginUser, setLoginUser] = useState(null)
   const navigate = useNavigate()
 
   // Check if already logged in - redirect to appropriate dashboard
@@ -52,34 +56,47 @@ function LoginPage() {
       console.log('Login response:', response)
       
       if (response.message === 'Login successful') {
-        // Redirect based on role
+        // Show success notification
+        setLoginUser(response.user)
+        setShowSuccessNotification(true)
+        
+        // Redirect after notification completes (3 seconds)
         const userRole = response.user?.role
         console.log('Login successful, user role:', userRole)
-        if (userRole === 'staff') {
-          window.location.href = '/staff/dashboard'
-        } else {
-          window.location.href = '/student/dashboard'
-        }
+        
+        setTimeout(() => {
+          if (userRole === 'staff') {
+            window.location.href = '/staff/dashboard'
+          } else {
+            window.location.href = '/student/dashboard'
+          }
+        }, 3000)
       } else {
-        setError('Login failed. Unexpected response.')
+        const msg = 'Login failed. Unexpected response.'
+        setError(msg)
+        toast.error(msg)
       }
     } catch (err) {
       console.error('Login error details:', err)
       console.error('Error response:', err.response)
       console.error('Error message:', err.message)
       
+      let errorMsg = ''
+      
       if (err.code === 'ECONNREFUSED' || err.message?.includes('Network Error')) {
-        setError('Cannot connect to server. Please make sure the backend is running on http://localhost:5000')
+        errorMsg = 'Cannot connect to server. Please make sure the backend is running.'
       } else if (err.response?.status === 401) {
-        const errorMsg = err.response.data?.error || 'Invalid email or password. Please try again.'
-        setError(errorMsg)
+        errorMsg = err.response.data?.error || 'Invalid email or password. Please try again.'
       } else if (err.response?.status === 400) {
-        setError(err.response.data?.error || 'Invalid email format. Must be @uwaterloo.ca')
+        errorMsg = err.response.data?.error || 'Invalid email format. Must be @uwaterloo.ca'
       } else if (err.response?.data?.error) {
-        setError(err.response.data.error)
+        errorMsg = err.response.data.error
       } else {
-        setError(`Login failed: ${err.message || 'Please try again.'}`)
+        errorMsg = `Login failed: ${err.message || 'Please try again.'}`
       }
+      
+      setError(errorMsg)
+      toast.error(errorMsg)
     } finally {
       setLoading(false)
     }
@@ -87,6 +104,15 @@ function LoginPage() {
 
   return (
     <div className="login-page">
+      {/* Login Success Notification */}
+      {showSuccessNotification && loginUser && (
+        <LoginSuccessNotification
+          userName={loginUser.name}
+          userRole={loginUser.role}
+          onComplete={() => setShowSuccessNotification(false)}
+        />
+      )}
+      
       <div className="login-container">
         <h1>Login</h1>
         <p className="page-description">
@@ -147,6 +173,10 @@ function LoginPage() {
           >
             {loading ? 'Logging in...' : 'Login'}
           </button>
+          
+          <div className="forgot-password-link">
+            <Link to="/forgot-password">Forgot your password?</Link>
+          </div>
         </form>
 
         <div className="login-info">

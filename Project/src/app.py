@@ -13,7 +13,7 @@ Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
 Sprint: 2
 """
 
-from flask import Flask, request, jsonify, session
+from flask import Flask, request, jsonify, session, make_response
 from flask_session import Session
 from flask_cors import CORS
 import sqlite3
@@ -22,6 +22,10 @@ from datetime import datetime, timedelta
 import bcrypt
 import secrets
 from functools import wraps
+import csv
+from io import StringIO
+import json
+import email_utils
 
 app = Flask(__name__)
 
@@ -82,9 +86,40 @@ def init_db():
             found_by_desk TEXT NOT NULL,
             created_by_user_id INTEGER,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            claimed_at TIMESTAMP,
             FOREIGN KEY (created_by_user_id) REFERENCES users(user_id)
         )
     ''')
+    
+    def ensure_column(table_name, column_name, column_definition, post_update_sql=None):
+        """
+        Ensure a column exists on a table. Adds it if missing.
+        column_definition should include both the column name and type, e.g. "updated_at TIMESTAMP".
+        """
+        cursor.execute(f"PRAGMA table_info({table_name})")
+        columns = {row[1] for row in cursor.fetchall()}
+        if column_name not in columns:
+            cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_definition}")
+            if post_update_sql:
+                cursor.execute(post_update_sql)
+    
+    # Add updated_at and claimed_at columns if they don't exist (for existing databases)
+    ensure_column(
+        'items',
+        'updated_at',
+        'updated_at TIMESTAMP',
+        "UPDATE items SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL"
+    )
+    ensure_column('items', 'claimed_at', 'claimed_at TIMESTAMP')
+    
+    # Add name column if it doesn't exist (Sprint 4 enhancement)
+    ensure_column(
+        'items',
+        'name',
+        'name TEXT',
+        "UPDATE items SET name = COALESCE(description, category) WHERE name IS NULL OR name = ''"
+    )
     
     # Sessions table - tracks active sessions
     cursor.execute('''
@@ -120,6 +155,30 @@ def init_db():
         )
     ''')
     
+    # Activity Log table - audit trail for staff
+    # Sprint 4: Activity Log (Issue #44)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS activity_log (
+            log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            user_name TEXT,
+            user_email TEXT,
+            user_role TEXT,
+            action_type TEXT NOT NULL CHECK(action_type IN (
+                'item_added', 'item_updated', 'item_deleted',
+                'claim_created', 'claim_approved', 'claim_rejected', 'claim_picked_up',
+                'user_registered', 'user_login', 'profile_updated', 'password_changed',
+                'data_export'
+            )),
+            entity_type TEXT CHECK(entity_type IN ('item', 'claim', 'user', 'profile')),
+            entity_id INTEGER,
+            details TEXT,
+            ip_address TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id)
+        )
+    ''')
+    
     # Create indexes for improved query performance
     # Sprint 3: Item Searching & Filtering (Backend)
     
@@ -145,10 +204,34 @@ def init_db():
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)')
     cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)')
     
+    # Activity Log table indexes (Sprint 4: Issue #44)
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_user_id ON activity_log(user_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_action_type ON activity_log(action_type)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_created_at ON activity_log(created_at DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_activity_entity ON activity_log(entity_type, entity_id)')
+    
+    # Notifications table - stores in-app notifications for users
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS notifications (
+            notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            type TEXT NOT NULL DEFAULT 'info',
+            title TEXT NOT NULL,
+            message TEXT NOT NULL,
+            metadata TEXT,
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            read_at TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id)
+        )
+    ''')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read)')
+    
     conn.commit()
     conn.close()
     print("Database initialized successfully")
     print("✅ Database indexes created for optimal query performance")
+    print("✅ Activity log table created for audit trail")
 
 # Initialize database on startup
 init_db()
@@ -158,6 +241,103 @@ def get_db_connection():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def log_activity(action_type, entity_type=None, entity_id=None, details=None, user_id=None, user_info=None):
+    """
+    Log an activity to the audit trail.
+    Sprint 4: Issue #44 - Activity Log
+    
+    Args:
+        action_type: Type of action performed
+        entity_type: Type of entity affected (item, claim, user, profile)
+        entity_id: ID of the entity affected
+        details: Additional details about the action (JSON string)
+        user_id: ID of the user who performed the action
+        user_info: Dictionary with user information (name, email, role)
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get user info from session if not provided
+        if user_id is None and session.get('user_id'):
+            user_id = session.get('user_id')
+            user_info = {
+                'name': session.get('name'),
+                'email': session.get('email'),
+                'role': session.get('role')
+            }
+        
+        # Get IP address
+        ip_address = request.remote_addr if request else None
+        
+        cursor.execute('''
+            INSERT INTO activity_log (
+                user_id, user_name, user_email, user_role,
+                action_type, entity_type, entity_id, details, ip_address
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            user_id,
+            user_info.get('name') if user_info else None,
+            user_info.get('email') if user_info else None,
+            user_info.get('role') if user_info else None,
+            action_type,
+            entity_type,
+            entity_id,
+            details,
+            ip_address
+        ))
+        
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        print(f"Warning: Failed to log activity: {e}")
+        # Don't let logging failures break the application
+
+
+def serialize_notification_row(row):
+    """Convert a notification sqlite row to a dict with parsed metadata."""
+    metadata = None
+    if row['metadata']:
+        try:
+            metadata = json.loads(row['metadata'])
+        except (json.JSONDecodeError, TypeError):
+            metadata = row['metadata']
+    return {
+        'notification_id': row['notification_id'],
+        'user_id': row['user_id'],
+        'type': row['type'],
+        'title': row['title'],
+        'message': row['message'],
+        'metadata': metadata,
+        'is_read': bool(row['is_read']),
+        'created_at': row['created_at'],
+        'read_at': row['read_at']
+    }
+
+
+def insert_notification(cursor, user_id, title, message, notification_type='info', metadata=None):
+    """
+    Insert a notification using an existing DB cursor so it can participate in the current transaction.
+    """
+    if not user_id:
+        return
+    metadata_json = json.dumps(metadata) if metadata is not None else None
+
+    try:
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='notifications'")
+        if cursor.fetchone() is None:
+            # Notifications table does not exist in this environment (e.g., tests) – skip gracefully
+            return
+
+        cursor.execute('''
+            INSERT INTO notifications (user_id, type, title, message, metadata)
+            VALUES (?, ?, ?, ?, ?)
+        ''', (user_id, notification_type, title, message, metadata_json))
+    except sqlite3.Error as exc:
+        print(f"Warning: skipped notification insert because table is unavailable ({exc})")
+
 
 def hash_password(password):
     """Hash a password using bcrypt."""
@@ -243,8 +423,12 @@ def require_role(*allowed_roles):
         @require_auth
         def decorated_function(*args, **kwargs):
             user_role = session.get('role')
+            user_id = session.get('user_id')
+            print(f"🔐 [AUTH] Role check - User ID: {user_id}, Role: {user_role}, Required: {allowed_roles}")
             if user_role not in allowed_roles:
-                return jsonify({'error': 'Insufficient privileges'}), 403
+                print(f"❌ [AUTH] Access denied - User role '{user_role}' not in {allowed_roles}")
+                return jsonify({'error': f'Insufficient privileges. Required role: {allowed_roles}, your role: {user_role}'}), 403
+            print(f"✅ [AUTH] Access granted")
             return f(*args, **kwargs)
         return decorated_function
     return decorator
@@ -469,6 +653,423 @@ def get_current_user():
         'role': session.get('role')
     }), 200
 
+
+@app.route('/auth/forgot-password', methods=['POST'])
+def forgot_password():
+    """
+    Send password recovery email to user.
+    Sprint 4: Issue #42 - Email Notifications
+    
+    Request body:
+    {
+        "email": "user@uwaterloo.ca"
+    }
+    
+    Returns:
+    - 200: Email sent successfully (always returns success even if email doesn't exist for security)
+    - 400: Missing email or invalid format
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    email = data.get('email', '').strip().lower()
+    
+    if not email:
+        return jsonify({'error': 'Email is required'}), 400
+    
+    # Validate email format
+    if '@' not in email or not email.endswith('@uwaterloo.ca'):
+        return jsonify({'error': 'Please provide a valid @uwaterloo.ca email'}), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Find user by email
+        cursor.execute('SELECT user_id, name, email, password FROM users WHERE email = ?', (email,))
+        user = cursor.fetchone()
+        
+        conn.close()
+        
+        # Always return success for security (don't reveal if email exists)
+        # But only send email if user found
+        if user:
+            # Decrypt password (in production, this would send a reset link instead)
+            # For this project, we'll send the actual password as requested
+            stored_password_hash = user['password']
+            
+            # Since we can't decrypt bcrypt hashes, we'll inform user to contact admin
+            # In a real scenario, we'd use password reset tokens
+            # For this demo, we'll need to store a recoverable password or use reset tokens
+            
+            # For now, let's send an email telling them to contact support
+            # (In production, you'd implement proper password reset tokens)
+            try:
+                # Note: This sends a message to contact support since we can't retrieve bcrypt password
+                # A proper implementation would use password reset tokens
+                subject = "Password Recovery - UW Lost & Found"
+                html_body = f"""
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+        .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+        .header {{ background: linear-gradient(135deg, #6610f2 0%, #520dc2 100%); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }}
+        .content {{ background: #f9f9f9; padding: 30px; border: 1px solid #ddd; border-top: none; }}
+        .footer {{ text-align: center; padding: 20px; color: #888; font-size: 12px; }}
+        .info-box {{ background: #e7f3ff; padding: 15px; border-left: 4px solid #003366; margin: 15px 0; border-radius: 4px; }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Password Recovery Request</h1>
+        </div>
+        <div class="content">
+            <p>Hi <strong>{user['name']}</strong>,</p>
+            
+            <p>We received a request to recover your password for the UW Lost & Found system.</p>
+            
+            <div class="info-box">
+                <strong>Account Email:</strong> {user['email']}
+            </div>
+            
+            <p><strong>To reset your password:</strong></p>
+            <ol>
+                <li>Visit the Lost & Found office during business hours</li>
+                <li>Present your valid student ID</li>
+                <li>Request a password reset from staff</li>
+            </ol>
+            
+            <p>For security reasons, passwords cannot be recovered via email. Staff will help you create a new password.</p>
+            
+            <p><strong>If you did not request this:</strong> Please ignore this email. Your account is secure.</p>
+        </div>
+        <div class="footer">
+            <p>University of Waterloo Lost & Found System</p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>
+"""
+                text_body = f"""
+UW Lost & Found - Password Recovery Request
+
+Hi {user['name']},
+
+We received a request to recover your password.
+
+Account Email: {user['email']}
+
+To reset your password:
+1. Visit the Lost & Found office during business hours
+2. Present your valid student ID
+3. Request a password reset from staff
+
+For security reasons, passwords cannot be recovered via email.
+
+If you did not request this, please ignore this email.
+
+---
+University of Waterloo Lost & Found System
+This is an automated message. Please do not reply to this email.
+"""
+                
+                email_utils.send_email(
+                    to_email=user['email'],
+                    subject=subject,
+                    html_body=html_body,
+                    text_body=text_body
+                )
+            except Exception as e:
+                print(f"Warning: Failed to send password recovery email: {e}")
+        
+        # Always return success for security
+        return jsonify({
+            'message': 'If an account exists with this email, password recovery instructions have been sent.'
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'An error occurred. Please try again later.'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/auth/profile', methods=['PATCH'])
+@require_auth
+def update_profile():
+    """
+    Update user profile information (name, email).
+    Sprint 4: Issue #43 - User Profile Management
+    
+    Request body:
+    {
+        "name": "New Name" (optional),
+        "email": "newemail@uwaterloo.ca" (optional)
+    }
+    
+    Returns:
+    - 200: Profile updated successfully
+    - 400: Validation error
+    - 409: Email already in use
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    user_id = session.get('user_id')
+    name = data.get('name', '').strip()
+    email = data.get('email', '').strip().lower()
+    
+    # At least one field must be provided
+    if not name and not email:
+        return jsonify({'error': 'Please provide at least one field to update'}), 400
+    
+    # Validate name if provided
+    if name and len(name) < 2:
+        return jsonify({'error': 'Name must be at least 2 characters'}), 400
+    
+    # Validate email if provided
+    if email:
+        if '@' not in email or not email.endswith('@uwaterloo.ca'):
+            return jsonify({'error': 'Email must be a valid @uwaterloo.ca address'}), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # If email is being changed, check if it's already in use
+        if email:
+            cursor.execute('SELECT user_id FROM users WHERE email = ? AND user_id != ?', (email, user_id))
+            existing_user = cursor.fetchone()
+            
+            if existing_user:
+                conn.close()
+                return jsonify({'error': 'This email is already in use by another account'}), 409
+        
+        # Build update query dynamically
+        update_fields = []
+        update_values = []
+        
+        if name:
+            update_fields.append('name = ?')
+            update_values.append(name)
+        
+        if email:
+            update_fields.append('email = ?')
+            update_values.append(email)
+        
+        update_values.append(user_id)
+        
+        # Update user
+        query = f"UPDATE users SET {', '.join(update_fields)} WHERE user_id = ?"
+        cursor.execute(query, update_values)
+        conn.commit()
+        
+        # Get updated user info
+        cursor.execute('SELECT user_id, name, email, role FROM users WHERE user_id = ?', (user_id,))
+        updated_user = cursor.fetchone()
+        conn.close()
+        
+        # Update session with new info
+        if name:
+            session['name'] = name
+        if email:
+            session['email'] = email
+        
+        return jsonify({
+            'message': 'Profile updated successfully',
+            'user': {
+                'user_id': updated_user['user_id'],
+                'name': updated_user['name'],
+                'email': updated_user['email'],
+                'role': updated_user['role']
+            }
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update profile'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/auth/change-password', methods=['POST'])
+@require_auth
+def change_password():
+    """
+    Change user password.
+    Sprint 4: Issue #43 - User Profile Management
+    
+    Request body:
+    {
+        "current_password": "oldpassword",
+        "new_password": "newpassword",
+        "confirm_password": "newpassword"
+    }
+    
+    Returns:
+    - 200: Password changed successfully
+    - 400: Validation error
+    - 401: Current password incorrect
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    current_password = data.get('current_password', '')
+    new_password = data.get('new_password', '')
+    confirm_password = data.get('confirm_password', '')
+    
+    # Validate all fields present
+    if not current_password:
+        return jsonify({'error': 'Current password is required'}), 400
+    if not new_password:
+        return jsonify({'error': 'New password is required'}), 400
+    if not confirm_password:
+        return jsonify({'error': 'Password confirmation is required'}), 400
+    
+    # Validate new password length
+    if len(new_password) < 6:
+        return jsonify({'error': 'New password must be at least 6 characters'}), 400
+    
+    # Validate passwords match
+    if new_password != confirm_password:
+        return jsonify({'error': 'New passwords do not match'}), 400
+    
+    # Validate new password is different
+    if current_password == new_password:
+        return jsonify({'error': 'New password must be different from current password'}), 400
+    
+    user_id = session.get('user_id')
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get user's current password hash
+        cursor.execute('SELECT password, name, email FROM users WHERE user_id = ?', (user_id,))
+        user = cursor.fetchone()
+        
+        if not user:
+            conn.close()
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Verify current password
+        if not bcrypt.checkpw(current_password.encode('utf-8'), user['password']):
+            conn.close()
+            return jsonify({'error': 'Current password is incorrect'}), 401
+        
+        # Hash new password
+        new_password_hash = bcrypt.hashpw(new_password.encode('utf-8'), bcrypt.gensalt())
+        
+        # Update password
+        cursor.execute('UPDATE users SET password = ? WHERE user_id = ?', (new_password_hash, user_id))
+        conn.commit()
+        conn.close()
+        
+        # Send confirmation email (optional)
+        try:
+            subject = "Password Changed - UW Lost & Found"
+            html_body = f"""
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+        .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+        .header {{ background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }}
+        .content {{ background: #f9f9f9; padding: 30px; border: 1px solid #ddd; border-top: none; }}
+        .footer {{ text-align: center; padding: 20px; color: #888; font-size: 12px; }}
+        .success-box {{ background: #d4edda; padding: 15px; border-left: 4px solid #28a745; margin: 15px 0; border-radius: 4px; }}
+        .warning {{ background: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 15px 0; border-radius: 4px; }}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Password Changed Successfully</h1>
+        </div>
+        <div class="content">
+            <p>Hi <strong>{user['name']}</strong>,</p>
+            
+            <p>Your password for the UW Lost & Found system has been changed successfully.</p>
+            
+            <div class="success-box">
+                <strong>Account Email:</strong> {user['email']}<br>
+                <strong>Changed:</strong> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+            </div>
+            
+            <div class="warning">
+                <strong>⚠️ Did you make this change?</strong><br>
+                If you did not change your password, please contact us immediately and reset your password.
+            </div>
+            
+            <p>For your security, you can now use your new password to log in to your account.</p>
+        </div>
+        <div class="footer">
+            <p>University of Waterloo Lost & Found System</p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html>
+"""
+            text_body = f"""
+UW Lost & Found - Password Changed
+
+Hi {user['name']},
+
+Your password has been changed successfully.
+
+Account Email: {user['email']}
+Changed: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+
+If you did not make this change, please contact us immediately.
+
+---
+University of Waterloo Lost & Found System
+This is an automated message. Please do not reply to this email.
+"""
+            
+            email_utils.send_email(
+                to_email=user['email'],
+                subject=subject,
+                html_body=html_body,
+                text_body=text_body
+            )
+        except Exception as e:
+            print(f"Warning: Failed to send password change confirmation email: {e}")
+        
+        return jsonify({
+            'message': 'Password changed successfully'
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to change password'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
 # ============================================================================
 # Test/Health Endpoints
 # ============================================================================
@@ -599,6 +1200,7 @@ def get_items():
         query = f'''
             SELECT 
                 item_id,
+                name,
                 description,
                 category,
                 location_found,
@@ -607,7 +1209,13 @@ def get_items():
                 status,
                 image_url,
                 found_by_desk,
-                created_at
+                created_at,
+                (SELECT status FROM claims WHERE item_id = items.item_id ORDER BY updated_at DESC LIMIT 1) AS latest_claim_status,
+                (SELECT claim_id FROM claims WHERE item_id = items.item_id ORDER BY updated_at DESC LIMIT 1) AS latest_claim_id,
+                (SELECT claimant_name FROM claims WHERE item_id = items.item_id ORDER BY updated_at DESC LIMIT 1) AS latest_claimant_name,
+                (SELECT COUNT(*) FROM claims WHERE item_id = items.item_id AND status = 'pending') AS pending_claims,
+                (SELECT COUNT(*) FROM claims WHERE item_id = items.item_id AND status = 'approved') AS approved_claims,
+                (SELECT COUNT(*) FROM claims WHERE item_id = items.item_id AND status = 'picked_up') AS picked_up_claims
             FROM items
             WHERE {where_clause}
             ORDER BY {order_by}
@@ -624,6 +1232,7 @@ def get_items():
         for row in rows:
             items.append({
                 'item_id': row['item_id'],
+                'name': row['name'] or row['description'] or row['category'],
                 'description': row['description'],
                 'category': row['category'],
                 'location_found': row['location_found'],
@@ -632,7 +1241,14 @@ def get_items():
                 'status': row['status'],
                 'image_url': row['image_url'],
                 'found_by_desk': row['found_by_desk'],
-                'created_at': row['created_at']
+                'created_at': row['created_at'],
+                'latest_claim_status': row['latest_claim_status'],
+                'latest_claim_id': row['latest_claim_id'],
+                'latest_claimant_name': row['latest_claimant_name'],
+                'pending_claims': row['pending_claims'],
+                'approved_claims': row['approved_claims'],
+                'picked_up_claims': row['picked_up_claims'],
+                'is_picked_up': (row['picked_up_claims'] or 0) > 0
             })
         
         return jsonify({
@@ -655,6 +1271,75 @@ def get_items():
         import traceback
         traceback.print_exc()
         return jsonify({'error': 'An unexpected error occurred'}), 500
+
+@app.route('/api/items/<int:item_id>', methods=['GET'])
+@require_auth
+def get_item_by_id(item_id):
+    """
+    Retrieve a single item by ID.
+    Students cannot access deleted items, but staff can so they can verify
+    destructive actions (e.g., delete confirmations).
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        cursor.execute('''
+            SELECT 
+                item_id,
+                name,
+                description,
+                category,
+                location_found,
+                pickup_at,
+                date_found,
+                status,
+                image_url,
+                found_by_desk,
+                created_at,
+                updated_at,
+                claimed_at
+            FROM items
+            WHERE item_id = ?
+        ''', (item_id,))
+
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            return jsonify({'error': 'Item not found'}), 404
+
+        user_role = session.get('role')
+        if row['status'] == 'deleted' and user_role != 'staff':
+            return jsonify({'error': 'Item not found'}), 404
+
+        item = {
+            'item_id': row['item_id'],
+            'name': row['name'],
+            'description': row['description'],
+            'category': row['category'],
+            'location_found': row['location_found'],
+            'pickup_at': row['pickup_at'],
+            'date_found': row['date_found'],
+            'status': row['status'],
+            'image_url': row['image_url'],
+            'found_by_desk': row['found_by_desk'],
+            'created_at': row['created_at'],
+            'updated_at': row['updated_at'],
+            'claimed_at': row['claimed_at']
+        }
+
+        return jsonify({'item': item}), 200
+
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
 
 @app.route('/api/items', methods=['POST'])
 @require_role('staff')
@@ -690,7 +1375,7 @@ def create_item():
         return jsonify({'error': 'Request body required'}), 400
     
     # Validate required fields
-    required_fields = ['category', 'location_found', 'pickup_at', 'date_found', 'found_by_desk']
+    required_fields = ['name', 'category', 'location_found', 'pickup_at', 'date_found', 'found_by_desk']
     for field in required_fields:
         if not data.get(field):
             return jsonify({'error': f'Missing required field: {field}'}), 400
@@ -727,8 +1412,10 @@ def create_item():
         user_id = session.get('user_id')
         
         # Insert new item
+        current_timestamp = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
         cursor.execute('''
             INSERT INTO items (
+                name,
                 description,
                 category,
                 location_found,
@@ -737,9 +1424,11 @@ def create_item():
                 status,
                 image_url,
                 found_by_desk,
-                created_by_user_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                created_by_user_id,
+                updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
+            data.get('name'),
             data.get('description'),
             data.get('category'),
             data.get('location_found'),
@@ -748,7 +1437,8 @@ def create_item():
             data.get('status', 'unclaimed'),
             data.get('image_url'),
             data.get('found_by_desk'),
-            user_id
+            user_id,
+            current_timestamp
         ))
         
         item_id = cursor.lastrowid
@@ -760,6 +1450,7 @@ def create_item():
             'message': 'Item created successfully',
             'item': {
                 'item_id': item_id,
+                'name': data.get('name'),
                 'description': data.get('description'),
                 'category': data.get('category'),
                 'location_found': data.get('location_found'),
@@ -768,13 +1459,128 @@ def create_item():
                 'status': data.get('status', 'unclaimed'),
                 'image_url': data.get('image_url'),
                 'found_by_desk': data.get('found_by_desk'),
-                'created_by_user_id': user_id
+                'created_by_user_id': user_id,
+                'updated_at': current_timestamp
             }
         }), 201
         
     except sqlite3.Error as err:
         print(f"Database Error: {err}")
         return jsonify({'error': 'Failed to create item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+@app.route('/api/items/<int:item_id>', methods=['PUT'])
+@require_role('staff')
+def update_item(item_id):
+    """
+    Update an existing lost-and-found item.
+    Only accessible to authenticated staff members.
+    
+    Sprint 4: Edit functionality for items
+    
+    Returns:
+    - 200: Item updated successfully
+    - 400: Invalid data
+    - 403: Not staff
+    - 404: Item not found
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    # Validate pickup_at if provided
+    if 'pickup_at' in data:
+        valid_pickup_locations = ['SLC', 'PAC', 'CIF']
+        if data.get('pickup_at') not in valid_pickup_locations:
+            return jsonify({
+                'error': f'Invalid pickup_at. Must be one of: {", ".join(valid_pickup_locations)}'
+            }), 400
+    
+    # Validate status if provided
+    if 'status' in data and data['status'] not in ['unclaimed', 'claimed', 'deleted']:
+        return jsonify({
+            'error': "Invalid status. Must be one of: 'unclaimed', 'claimed', 'deleted'"
+        }), 400
+    
+    try:
+        print(f"\n{'='*60}")
+        print(f"[UPDATE ITEM] Item ID: {item_id}")
+        print(f"[UPDATE ITEM] Received data: {data}")
+        print(f"{'='*60}\n")
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Check if item exists
+        cursor.execute('SELECT item_id, name FROM items WHERE item_id = ?', (item_id,))
+        item = cursor.fetchone()
+        
+        if not item:
+            conn.close()
+            return jsonify({'error': 'Item not found'}), 404
+        
+        print(f"[UPDATE ITEM] Current item name: {item['name']}")
+        
+        # Build update query dynamically based on provided fields
+        update_fields = []
+        update_values = []
+        
+        allowed_fields = ['name', 'description', 'category', 'location_found', 'pickup_at', 
+                         'date_found', 'status', 'image_url', 'found_by_desk']
+        
+        for field in allowed_fields:
+            if field in data:
+                update_fields.append(f'{field} = ?')
+                update_values.append(data[field])
+                print(f"[UPDATE ITEM] Will update {field} = {data[field]}")
+        
+        if not update_fields:
+            conn.close()
+            return jsonify({'error': 'No fields to update'}), 400
+        
+        # Always update the updated_at timestamp
+        update_fields.append('updated_at = CURRENT_TIMESTAMP')
+        
+        # Add item_id to values for WHERE clause
+        update_values.append(item_id)
+        
+        # Execute update
+        update_query = f"UPDATE items SET {', '.join(update_fields)} WHERE item_id = ?"
+        print(f"[UPDATE ITEM] SQL Query: {update_query}")
+        print(f"[UPDATE ITEM] SQL Values: {update_values}")
+        
+        cursor.execute(update_query, update_values)
+        conn.commit()
+        
+        print(f"[UPDATE ITEM] ✅ Update committed successfully")
+        
+        # Get updated item
+        cursor.execute('SELECT * FROM items WHERE item_id = ?', (item_id,))
+        updated_item = dict(cursor.fetchone())
+        
+        conn.close()
+        
+        # Log activity
+        log_activity(
+            user_id=session.get('user_id'),
+            action_type='item_updated',
+            entity_type='item',
+            entity_id=item_id,
+            details=f"Updated item: {updated_item.get('description', 'N/A')}"
+        )
+        
+        return jsonify({
+            'message': 'Item updated successfully',
+            'item': updated_item
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update item'}), 500
     except Exception as err:
         print(f"Error: {err}")
         return jsonify({'error': 'An unexpected error occurred'}), 500
@@ -814,6 +1620,7 @@ def get_archived_items():
         query = '''
             SELECT 
                 i.item_id,
+                i.name,
                 i.description,
                 i.category,
                 i.location_found,
@@ -848,6 +1655,7 @@ def get_archived_items():
         for row in rows:
             archived_items.append({
                 'item_id': row['item_id'],
+                'name': row['name'] or row['description'] or row['category'],
                 'description': row['description'],
                 'category': row['category'],
                 'location_found': row['location_found'],
@@ -879,6 +1687,831 @@ def get_archived_items():
     except sqlite3.Error as err:
         print(f"Database Error: {err}")
         return jsonify({'error': 'Failed to retrieve archived items'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
+# Analytics Endpoints - Sprint 4: Analytics Dashboard
+# ============================================================================
+
+@app.route('/api/analytics/dashboard', methods=['GET'])
+@require_auth
+@require_role('staff')
+def get_analytics_dashboard():
+    """
+    Get comprehensive analytics data for the staff dashboard.
+    Only accessible to authenticated staff.
+    
+    Returns statistics including:
+    - Total items, claims, users
+    - Approval rates
+    - Items added per week (last 8 weeks)
+    - Claims per category
+    - Recent activity summary
+    - Status breakdown
+    
+    Returns:
+    - 200: Analytics data
+    - 403: Not authorized (staff only)
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # === BASIC COUNTS ===
+        # Total items (excluding deleted)
+        cursor.execute("SELECT COUNT(*) as count FROM items WHERE status != 'deleted'")
+        total_items = cursor.fetchone()['count']
+        
+        # Total claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims")
+        total_claims = cursor.fetchone()['count']
+        
+        # Total users
+        cursor.execute("SELECT COUNT(*) as count FROM users")
+        total_users = cursor.fetchone()['count']
+        
+        # Total students
+        cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'student'")
+        total_students = cursor.fetchone()['count']
+        
+        # Total staff
+        cursor.execute("SELECT COUNT(*) as count FROM users WHERE role = 'staff'")
+        total_staff = cursor.fetchone()['count']
+        
+        # === CLAIMS STATISTICS ===
+        # Pending claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'pending'")
+        pending_claims = cursor.fetchone()['count']
+        
+        # Approved claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'approved'")
+        approved_claims = cursor.fetchone()['count']
+        
+        # Rejected claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'rejected'")
+        rejected_claims = cursor.fetchone()['count']
+        
+        # Picked up claims
+        cursor.execute("SELECT COUNT(*) as count FROM claims WHERE status = 'picked_up'")
+        picked_up_claims = cursor.fetchone()['count']
+        
+        # Approval rate (approved + picked_up / total)
+        approval_rate = 0
+        if total_claims > 0:
+            approval_rate = ((approved_claims + picked_up_claims) / total_claims) * 100
+        
+        # === ITEMS STATISTICS ===
+        # Unclaimed items
+        cursor.execute("SELECT COUNT(*) as count FROM items WHERE status = 'unclaimed'")
+        unclaimed_items = cursor.fetchone()['count']
+        
+        # Claimed items
+        cursor.execute("SELECT COUNT(*) as count FROM items WHERE status = 'claimed'")
+        claimed_items = cursor.fetchone()['count']
+        
+        # === ITEMS ADDED PER WEEK (Last 8 weeks) ===
+        cursor.execute('''
+            SELECT 
+                strftime('%Y-%W', created_at) as week,
+                COUNT(*) as count,
+                MIN(created_at) as week_start
+            FROM items
+            WHERE status != 'deleted'
+            AND created_at >= datetime('now', '-8 weeks')
+            GROUP BY strftime('%Y-%W', created_at)
+            ORDER BY week_start ASC
+        ''')
+        items_per_week = []
+        for row in cursor.fetchall():
+            items_per_week.append({
+                'week': row['week'],
+                'count': row['count'],
+                'week_start': row['week_start']
+            })
+        
+        # === CLAIMS PER CATEGORY ===
+        cursor.execute('''
+            SELECT 
+                i.category,
+                COUNT(DISTINCT c.claim_id) as claim_count
+            FROM items i
+            INNER JOIN claims c ON i.item_id = c.item_id
+            WHERE i.status != 'deleted'
+            GROUP BY i.category
+            ORDER BY claim_count DESC
+        ''')
+        claims_per_category = []
+        for row in cursor.fetchall():
+            claims_per_category.append({
+                'category': row['category'],
+                'count': row['claim_count']
+            })
+        
+        # === ITEMS PER CATEGORY ===
+        cursor.execute('''
+            SELECT 
+                category,
+                COUNT(*) as count
+            FROM items
+            WHERE status != 'deleted'
+            GROUP BY category
+            ORDER BY count DESC
+        ''')
+        items_per_category = []
+        for row in cursor.fetchall():
+            items_per_category.append({
+                'category': row['category'],
+                'count': row['count']
+            })
+        
+        # === ITEMS PER LOCATION ===
+        cursor.execute('''
+            SELECT 
+                location_found,
+                COUNT(*) as count
+            FROM items
+            WHERE status != 'deleted'
+            GROUP BY location_found
+            ORDER BY count DESC
+        ''')
+        items_per_location = []
+        for row in cursor.fetchall():
+            items_per_location.append({
+                'location': row['location_found'],
+                'count': row['count']
+            })
+        
+        # === RECENT ACTIVITY (Last 10 actions) ===
+        # Combine recent items and recent claims
+        cursor.execute('''
+            SELECT 
+                'item_added' as action_type,
+                item_id as entity_id,
+                description as entity_description,
+                category,
+                created_at as timestamp
+            FROM items
+            WHERE status != 'deleted'
+            ORDER BY created_at DESC
+            LIMIT 5
+        ''')
+        recent_items = cursor.fetchall()
+        
+        cursor.execute('''
+            SELECT 
+                'claim_submitted' as action_type,
+                c.claim_id as entity_id,
+                c.claimant_name as entity_description,
+                i.category,
+                c.created_at as timestamp
+            FROM claims c
+            INNER JOIN items i ON c.item_id = i.item_id
+            ORDER BY c.created_at DESC
+            LIMIT 5
+        ''')
+        recent_claims = cursor.fetchall()
+        
+        # Merge and sort by timestamp
+        recent_activity = []
+        for row in recent_items:
+            recent_activity.append(dict(row))
+        for row in recent_claims:
+            recent_activity.append(dict(row))
+        
+        recent_activity = sorted(recent_activity, key=lambda x: x['timestamp'], reverse=True)[:10]
+        
+        # === CLAIMS TIMELINE (Last 8 weeks) ===
+        cursor.execute('''
+            SELECT 
+                strftime('%Y-%W', created_at) as week,
+                COUNT(*) as count,
+                MIN(created_at) as week_start
+            FROM claims
+            WHERE created_at >= datetime('now', '-8 weeks')
+            GROUP BY strftime('%Y-%W', created_at)
+            ORDER BY week_start ASC
+        ''')
+        claims_per_week = []
+        for row in cursor.fetchall():
+            claims_per_week.append({
+                'week': row['week'],
+                'count': row['count'],
+                'week_start': row['week_start']
+            })
+        
+        conn.close()
+        
+        # Build response
+        analytics_data = {
+            'overview': {
+                'total_items': total_items,
+                'total_claims': total_claims,
+                'total_users': total_users,
+                'total_students': total_students,
+                'total_staff': total_staff,
+                'approval_rate': round(approval_rate, 1)
+            },
+            'claims_breakdown': {
+                'pending': pending_claims,
+                'approved': approved_claims,
+                'rejected': rejected_claims,
+                'picked_up': picked_up_claims
+            },
+            'items_breakdown': {
+                'unclaimed': unclaimed_items,
+                'claimed': claimed_items
+            },
+            'charts': {
+                'items_per_week': items_per_week,
+                'claims_per_week': claims_per_week,
+                'claims_per_category': claims_per_category,
+                'items_per_category': items_per_category,
+                'items_per_location': items_per_location
+            },
+            'recent_activity': recent_activity
+        }
+        
+        return jsonify(analytics_data), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve analytics data'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
+# Notifications Endpoints
+# ============================================================================
+
+@app.route('/api/notifications', methods=['GET'])
+@require_auth
+def get_notifications():
+    """
+    Retrieve notifications for the logged-in user.
+    Optional query params:
+      - status: unread | read | all (default unread)
+      - limit: number of notifications to return (default 10, max 100)
+    """
+    try:
+        status_filter = request.args.get('status', 'unread').lower()
+        limit = request.args.get('limit', 10, type=int)
+        if not limit:
+            limit = 10
+        limit = max(1, min(limit, 100))
+        
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        query = 'SELECT * FROM notifications WHERE user_id = ?'
+        params = [user_id]
+        
+        if status_filter == 'unread':
+            query += ' AND is_read = 0'
+        elif status_filter == 'read':
+            query += ' AND is_read = 1'
+        # 'all' returns everything
+        
+        query += ' ORDER BY created_at DESC LIMIT ?'
+        params.append(limit)
+        
+        cursor.execute(query, params)
+        rows = cursor.fetchall()
+        conn.close()
+        
+        notifications = [serialize_notification_row(row) for row in rows]
+        return jsonify({'notifications': notifications}), 200
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to load notifications'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/notifications/<int:notification_id>/read', methods=['PATCH'])
+@require_auth
+def mark_notification_read(notification_id):
+    """Mark a specific notification as read."""
+    try:
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute('''
+            UPDATE notifications
+            SET is_read = 1,
+                read_at = CURRENT_TIMESTAMP
+            WHERE notification_id = ? AND user_id = ?
+        ''', (notification_id, user_id))
+        conn.commit()
+        updated = cursor.rowcount
+        conn.close()
+        
+        if updated == 0:
+            return jsonify({'error': 'Notification not found'}), 404
+        
+        return jsonify({'message': 'Notification marked as read'}), 200
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update notification'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/activity-log', methods=['GET'])
+@require_auth
+@require_role('staff')
+def get_activity_log():
+    """
+    Get activity log entries for audit trail.
+    Sprint 4: Issue #44 - Activity Log
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - user_id: Filter by specific user (optional)
+    - action_type: Filter by action type (optional)
+    - start_date: Filter by start date (optional, format: YYYY-MM-DD)
+    - end_date: Filter by end date (optional, format: YYYY-MM-DD)
+    - page: Page number (default: 1)
+    - page_size: Items per page (default: 50, max: 200)
+    
+    Returns:
+    - 200: Activity log entries with pagination
+    - 403: Not authorized (staff only)
+    - 500: Server error
+    """
+    try:
+        # Get query parameters
+        user_id = request.args.get('user_id', type=int)
+        action_type = request.args.get('action_type')
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+        page = max(1, request.args.get('page', 1, type=int))
+        page_size = min(200, max(1, request.args.get('page_size', 50, type=int)))
+        
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build WHERE clause dynamically
+        where_clauses = []
+        params = []
+        
+        if user_id:
+            where_clauses.append('user_id = ?')
+            params.append(user_id)
+        
+        if action_type:
+            where_clauses.append('action_type = ?')
+            params.append(action_type)
+        
+        if start_date:
+            where_clauses.append('DATE(created_at) >= ?')
+            params.append(start_date)
+        
+        if end_date:
+            where_clauses.append('DATE(created_at) <= ?')
+            params.append(end_date)
+        
+        where_clause = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        
+        # Get total count
+        count_query = f'SELECT COUNT(*) as count FROM activity_log {where_clause}'
+        cursor.execute(count_query, params)
+        total_count = cursor.fetchone()['count']
+        
+        # Get paginated results
+        offset = (page - 1) * page_size
+        query = f'''
+            SELECT * FROM activity_log
+            {where_clause}
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?
+        '''
+        cursor.execute(query, params + [page_size, offset])
+        logs = cursor.fetchall()
+        
+        conn.close()
+        
+        # Format results
+        log_entries = []
+        for log in logs:
+            log_entries.append({
+                'log_id': log['log_id'],
+                'user_id': log['user_id'],
+                'user_name': log['user_name'],
+                'user_email': log['user_email'],
+                'user_role': log['user_role'],
+                'action_type': log['action_type'],
+                'entity_type': log['entity_type'],
+                'entity_id': log['entity_id'],
+                'details': log['details'],
+                'ip_address': log['ip_address'],
+                'created_at': log['created_at']
+            })
+        
+        total_pages = (total_count + page_size - 1) // page_size
+        
+        return jsonify({
+            'logs': log_entries,
+            'total_count': total_count,
+            'page': page,
+            'page_size': page_size,
+            'total_pages': total_pages
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve activity log'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/items/<int:item_id>', methods=['DELETE'])
+@require_auth
+@require_role('staff')
+def delete_item(item_id):
+    """
+    Delete an item (soft delete - marks as deleted).
+    Sprint 4: Issue #44 - Delete Item Feature
+    Staff-only endpoint with audit logging.
+    
+    Returns:
+    - 200: Item deleted successfully
+    - 403: Not authorized (staff only)
+    - 404: Item not found
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Check if item exists
+        cursor.execute('SELECT * FROM items WHERE item_id = ? AND status != ?', (item_id, 'deleted'))
+        item = cursor.fetchone()
+        
+        if not item:
+            conn.close()
+            return jsonify({'error': 'Item not found or already deleted'}), 404
+        
+        # Soft delete the item with timestamp
+        cursor.execute('''
+            UPDATE items 
+            SET status = 'deleted',
+                updated_at = CURRENT_TIMESTAMP
+            WHERE item_id = ?
+        ''', (item_id,))
+        
+        conn.commit()
+        conn.close()
+        
+        # Log the deletion
+        log_activity(
+            action_type='item_deleted',
+            entity_type='item',
+            entity_id=item_id,
+            details=f"Deleted item: {item['category']} - {item['description'] or 'No description'}"
+        )
+        
+        return jsonify({
+            'message': 'Item deleted successfully',
+            'item_id': item_id
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to delete item'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
+# Data Export Endpoints - Sprint 4: Issue #45
+# ============================================================================
+
+@app.route('/api/export/items/csv', methods=['GET'])
+@require_auth
+@require_role('staff')
+def export_items_csv():
+    """
+    Export all items to CSV format.
+    Sprint 4: Issue #45 - Data Export
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - status: Filter by status (optional)
+    - category: Filter by category (optional)
+    
+    Returns:
+    - 200: CSV file download
+    - 403: Not authorized
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query with optional filters
+        where_clauses = ["status != 'deleted'"]
+        params = []
+        
+        status = request.args.get('status')
+        if status:
+            where_clauses.append('status = ?')
+            params.append(status)
+        
+        category = request.args.get('category')
+        if category:
+            where_clauses.append('category = ?')
+            params.append(category)
+        
+        where_clause = ' AND '.join(where_clauses)
+        
+        query = f'''
+            SELECT 
+                item_id, description, category, location_found, pickup_at,
+                date_found, status, found_by_desk, created_at
+            FROM items
+            WHERE {where_clause}
+            ORDER BY created_at DESC
+        '''
+        
+        cursor.execute(query, params)
+        items = cursor.fetchall()
+        conn.close()
+        
+        # Create CSV in memory
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Item ID', 'Description', 'Category', 'Location Found', 
+            'Pickup Location', 'Date Found', 'Status', 'Found By Desk', 'Created At'
+        ])
+        
+        # Write data rows
+        for item in items:
+            writer.writerow([
+                item['item_id'],
+                item['description'] or '',
+                item['category'],
+                item['location_found'],
+                item['pickup_at'],
+                item['date_found'],
+                item['status'],
+                item['found_by_desk'],
+                item['created_at']
+            ])
+        
+        # Create response
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_data)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename=lost_items_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        
+        # Log activity
+        log_activity(
+            action_type='data_export',
+            details=f'Exported {len(items)} items to CSV'
+        )
+        
+        return response
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to export items'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/export/claims/csv', methods=['GET'])
+@require_auth
+@require_role('staff')
+def export_claims_csv():
+    """
+    Export all claims to CSV format.
+    Sprint 4: Issue #45 - Data Export
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - status: Filter by claim status (optional)
+    
+    Returns:
+    - 200: CSV file download
+    - 403: Not authorized
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query with optional filter
+        where_clause = ""
+        params = []
+        
+        status = request.args.get('status')
+        if status:
+            where_clause = "WHERE c.status = ?"
+            params.append(status)
+        
+        query = f'''
+            SELECT 
+                c.claim_id, c.claimant_name, c.claimant_email, c.claimant_phone,
+                c.verification_text, c.status, c.staff_notes, c.created_at, c.updated_at,
+                i.item_id, i.description as item_description, i.category, 
+                i.location_found, i.pickup_at,
+                u.name as processed_by_staff_name
+            FROM claims c
+            INNER JOIN items i ON c.item_id = i.item_id
+            LEFT JOIN users u ON c.processed_by_staff_id = u.user_id
+            {where_clause}
+            ORDER BY c.created_at DESC
+        '''
+        
+        cursor.execute(query, params)
+        claims = cursor.fetchall()
+        conn.close()
+        
+        # Create CSV in memory
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Claim ID', 'Item ID', 'Item Description', 'Category', 'Location Found',
+            'Pickup Location', 'Claimant Name', 'Claimant Email', 'Claimant Phone',
+            'Verification Text', 'Status', 'Staff Notes', 'Processed By',
+            'Submitted At', 'Updated At'
+        ])
+        
+        # Write data rows
+        for claim in claims:
+            writer.writerow([
+                claim['claim_id'],
+                claim['item_id'],
+                claim['item_description'] or '',
+                claim['category'],
+                claim['location_found'],
+                claim['pickup_at'],
+                claim['claimant_name'],
+                claim['claimant_email'],
+                claim['claimant_phone'] or '',
+                claim['verification_text'],
+                claim['status'],
+                claim['staff_notes'] or '',
+                claim['processed_by_staff_name'] or '',
+                claim['created_at'],
+                claim['updated_at']
+            ])
+        
+        # Create response
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_data)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename=claims_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        
+        # Log activity
+        log_activity(
+            action_type='data_export',
+            details=f'Exported {len(claims)} claims to CSV'
+        )
+        
+        return response
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to export claims'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+@app.route('/api/export/activity-log/csv', methods=['GET'])
+@require_auth
+@require_role('staff')
+def export_activity_log_csv():
+    """
+    Export activity log to CSV format.
+    Sprint 4: Issue #45 - Data Export
+    Staff-only endpoint.
+    
+    Query Parameters:
+    - action_type: Filter by action type (optional)
+    - start_date: Filter by start date (optional)
+    - end_date: Filter by end date (optional)
+    
+    Returns:
+    - 200: CSV file download
+    - 403: Not authorized
+    - 500: Server error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Build query with optional filters
+        where_clauses = []
+        params = []
+        
+        action_type = request.args.get('action_type')
+        if action_type:
+            where_clauses.append('action_type = ?')
+            params.append(action_type)
+        
+        start_date = request.args.get('start_date')
+        if start_date:
+            where_clauses.append('DATE(created_at) >= ?')
+            params.append(start_date)
+        
+        end_date = request.args.get('end_date')
+        if end_date:
+            where_clauses.append('DATE(created_at) <= ?')
+            params.append(end_date)
+        
+        where_clause = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ''
+        
+        query = f'''
+            SELECT * FROM activity_log
+            {where_clause}
+            ORDER BY created_at DESC
+        '''
+        
+        cursor.execute(query, params)
+        logs = cursor.fetchall()
+        conn.close()
+        
+        # Create CSV in memory
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # Write header
+        writer.writerow([
+            'Log ID', 'User ID', 'User Name', 'User Email', 'User Role',
+            'Action Type', 'Entity Type', 'Entity ID', 'Details', 
+            'IP Address', 'Created At'
+        ])
+        
+        # Write data rows
+        for log in logs:
+            writer.writerow([
+                log['log_id'],
+                log['user_id'] or '',
+                log['user_name'] or '',
+                log['user_email'] or '',
+                log['user_role'] or '',
+                log['action_type'],
+                log['entity_type'] or '',
+                log['entity_id'] or '',
+                log['details'] or '',
+                log['ip_address'] or '',
+                log['created_at']
+            ])
+        
+        # Create response
+        csv_data = output.getvalue()
+        output.close()
+        
+        response = make_response(csv_data)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = f'attachment; filename=activity_log_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        
+        # Log activity
+        log_activity(
+            action_type='data_export',
+            details=f'Exported {len(logs)} activity log entries to CSV'
+        )
+        
+        return response
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to export activity log'}), 500
     except Exception as err:
         print(f"Error: {err}")
         import traceback
@@ -1003,7 +2636,24 @@ def create_claim():
         
         claim_id = cursor.lastrowid
         conn.commit()
+        
+        # Get item description for email
+        cursor.execute('SELECT description, category FROM items WHERE item_id = ?', (item_id,))
+        item_data = cursor.fetchone()
+        item_description = item_data['description'] or f"{item_data['category']} item"
+        
         conn.close()
+        
+        # Send email notification (Sprint 4: Issue #42)
+        try:
+            email_utils.send_claim_submitted_email(
+                claimant_name=user['name'],
+                claimant_email=user['email'],
+                item_description=item_description,
+                claim_id=claim_id
+            )
+        except Exception as e:
+            print(f"Warning: Failed to send claim submitted email: {e}")
         
         return jsonify({
             'message': 'Claim submitted successfully',
@@ -1067,9 +2717,11 @@ def get_claims():
                 c.created_at,
                 c.updated_at,
                 c.processed_by_staff_id,
+                i.name AS item_name,
                 i.description AS item_description,
                 i.category AS item_category,
-                i.pickup_at AS item_pickup_location
+                i.pickup_at AS item_pickup_location,
+                i.image_url AS item_image_url
             FROM claims c
             LEFT JOIN items i ON c.item_id = i.item_id
             WHERE 1=1
@@ -1123,7 +2775,9 @@ def get_claims():
                 'processed_by_staff_id': row['processed_by_staff_id'],
                 'item_description': row['item_description'],
                 'item_category': row['item_category'],
-                'item_pickup_location': row['item_pickup_location']
+                'item_pickup_location': row['item_pickup_location'],
+                'item_name': row['item_name'] or row['item_description'] or row['item_category'],
+                'item_image_url': row['item_image_url']
             })
         
         return jsonify({
@@ -1173,6 +2827,7 @@ def get_claim(claim_id):
                 c.created_at,
                 c.updated_at,
                 c.processed_by_staff_id,
+                i.name AS item_name,
                 i.description AS item_description,
                 i.category AS item_category,
                 i.location_found AS item_location_found,
@@ -1209,6 +2864,7 @@ def get_claim(claim_id):
             'updated_at': row['updated_at'],
             'processed_by_staff_id': row['processed_by_staff_id'],
             'item': {
+                'name': row['item_name'] or row['item_description'] or row['item_category'],
                 'description': row['item_description'],
                 'category': row['item_category'],
                 'location_found': row['item_location_found'],
@@ -1257,13 +2913,21 @@ def update_claim(claim_id):
     - 409: Conflict with business rules
     - 500: Database error
     """
+    print(f"\n{'='*60}")
+    print(f"🔵 [UPDATE_CLAIM] PATCH /api/claims/{claim_id}")
+    print(f"🔵 [UPDATE_CLAIM] Staff ID: {session.get('user_id')}")
+    print(f"🔵 [UPDATE_CLAIM] Staff Role: {session.get('role')}")
+    
     data = request.get_json()
+    print(f"🔵 [UPDATE_CLAIM] Request data: {data}")
     
     if not data:
+        print(f"❌ [UPDATE_CLAIM] No request body")
         return jsonify({'error': 'Request body required'}), 400
     
     new_status = data.get('status')
     staff_notes = data.get('staff_notes', '')
+    print(f"🔵 [UPDATE_CLAIM] New status: {new_status}, Notes: {staff_notes}")
     
     if not new_status:
         return jsonify({'error': 'Missing required field: status'}), 400
@@ -1282,7 +2946,7 @@ def update_claim(claim_id):
         staff_id = session.get('user_id')
         
         # Get current claim status
-        cursor.execute('SELECT claim_id, item_id, status FROM claims WHERE claim_id = ?', (claim_id,))
+        cursor.execute('SELECT claim_id, item_id, status, claimant_user_id FROM claims WHERE claim_id = ?', (claim_id,))
         claim = cursor.fetchone()
         
         if not claim:
@@ -1291,6 +2955,7 @@ def update_claim(claim_id):
         
         current_status = claim['status']
         item_id = claim['item_id']
+        claimant_user_id = claim['claimant_user_id']
         
         # Validate status transition
         # picked_up is final - cannot be changed
@@ -1315,6 +2980,28 @@ def update_claim(claim_id):
                     'existing_claim_id': existing_approved['claim_id']
                 }), 409
         
+        # Get claimant and item info for email notification
+        cursor.execute('''
+            SELECT 
+                c.claimant_name,
+                c.claimant_email,
+                c.claimant_user_id,
+                i.description,
+                i.category,
+                i.pickup_at
+            FROM claims c
+            INNER JOIN items i ON c.item_id = i.item_id
+            WHERE c.claim_id = ?
+        ''', (claim_id,))
+        email_data = cursor.fetchone()
+        
+        auto_rejected_claims = []
+        item_description = 'the item'
+        pickup_location = None
+        if email_data:
+            item_description = email_data['description'] or (f"{email_data['category']} item" if email_data['category'] else 'the item')
+            pickup_location = email_data['pickup_at']
+        
         # Update claim status
         cursor.execute('''
             UPDATE claims 
@@ -1325,17 +3012,151 @@ def update_claim(claim_id):
             WHERE claim_id = ?
         ''', (new_status, staff_notes, staff_id, claim_id))
         
-        # If status is picked_up, update item status to claimed
+        # If status is picked_up, update item status to claimed with timestamp
         if new_status == 'picked_up':
+            try:
+                cursor.execute('''
+                    UPDATE items 
+                    SET status = 'claimed',
+                        updated_at = CURRENT_TIMESTAMP,
+                        claimed_at = CURRENT_TIMESTAMP
+                    WHERE item_id = ?
+                ''', (item_id,))
+            except sqlite3.OperationalError as exc:
+                if 'no such column' in str(exc):
+                    cursor.execute('''
+                        UPDATE items
+                        SET status = 'claimed'
+                        WHERE item_id = ?
+                    ''', (item_id,))
+                else:
+                    raise
+        
+        # Auto-reject other claims if one is approved
+        if new_status == 'approved':
             cursor.execute('''
-                UPDATE items 
-                SET status = 'claimed'
-                WHERE item_id = ?
-            ''', (item_id,))
+                SELECT claim_id, claimant_user_id, claimant_name, claimant_email
+                FROM claims
+                WHERE item_id = ? AND claim_id != ? AND status IN ('pending', 'approved')
+            ''', (item_id, claim_id))
+            conflicting_claims = cursor.fetchall()
+            auto_note = 'Automatically rejected because another claimant was verified for this item.'
+            
+            for other in conflicting_claims:
+                cursor.execute('''
+                    UPDATE claims
+                    SET status = 'rejected',
+                        staff_notes = CASE
+                            WHEN staff_notes IS NULL OR TRIM(staff_notes) = '' THEN ?
+                            ELSE staff_notes || '\n' || ?
+                        END,
+                        processed_by_staff_id = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE claim_id = ?
+                ''', (auto_note, auto_note, staff_id, other['claim_id']))
+                
+                metadata = {
+                    'claim_id': other['claim_id'],
+                    'item_id': item_id,
+                    'status': 'rejected',
+                    'auto': True
+                }
+                insert_notification(
+                    cursor,
+                    other['claimant_user_id'],
+                    'Claim Update',
+                    f'Another claimant was approved for {item_description}, so your claim was automatically rejected.',
+                    'warning',
+                    metadata
+                )
+                
+                auto_rejected_claims.append({
+                    'claim_id': other['claim_id'],
+                    'claimant_name': other['claimant_name'],
+                    'claimant_email': other['claimant_email'],
+                    'claimant_user_id': other['claimant_user_id']
+                })
+        
+        # Notification for the main claimant
+        notification_user_id = email_data['claimant_user_id'] if email_data else claimant_user_id
+        if notification_user_id:
+            notif_metadata = {'claim_id': claim_id, 'item_id': item_id, 'status': new_status}
+            notif_title_map = {
+                'approved': 'Claim Approved',
+                'rejected': 'Claim Rejected',
+                'picked_up': 'Claim Completed'
+            }
+            notif_message_map = {
+                'approved': f'Great news! Your claim for {item_description} was approved.',
+                'rejected': f'Your claim for {item_description} was not approved. Please review staff notes for details.',
+                'picked_up': f'{item_description.capitalize()} has been marked as picked up. Thank you!'
+            }
+            notif_type_map = {
+                'approved': 'success',
+                'picked_up': 'success',
+                'rejected': 'warning'
+            }
+            insert_notification(
+                cursor,
+                notification_user_id,
+                notif_title_map.get(new_status, 'Claim Update'),
+                notif_message_map.get(new_status, f'Your claim status changed to {new_status}.'),
+                notif_type_map.get(new_status, 'info'),
+                notif_metadata
+            )
         
         conn.commit()
         conn.close()
         
+        # Send email notification based on status (Sprint 4: Issue #42)
+        if email_data:
+            claimant_name = email_data['claimant_name']
+            claimant_email = email_data['claimant_email']
+            
+            try:
+                if new_status == 'approved':
+                    email_utils.send_claim_approved_email(
+                        claimant_name=claimant_name,
+                        claimant_email=claimant_email,
+                        item_description=item_description,
+                        claim_id=claim_id,
+                        pickup_location=pickup_location
+                    )
+                elif new_status == 'rejected':
+                    email_utils.send_claim_rejected_email(
+                        claimant_name=claimant_name,
+                        claimant_email=claimant_email,
+                        item_description=item_description,
+                        claim_id=claim_id,
+                        staff_notes=staff_notes
+                    )
+                elif new_status == 'picked_up':
+                    email_utils.send_claim_picked_up_email(
+                        claimant_name=claimant_name,
+                        claimant_email=claimant_email,
+                        item_description=item_description,
+                        claim_id=claim_id
+                    )
+            except Exception as e:
+                print(f"Warning: Failed to send email notification for claim {claim_id}: {e}")
+        
+        if auto_rejected_claims:
+            for rejected in auto_rejected_claims:
+                if not rejected['claimant_email']:
+                    continue
+                try:
+                    email_utils.send_claim_rejected_email(
+                        claimant_name=rejected['claimant_name'],
+                        claimant_email=rejected['claimant_email'],
+                        item_description=item_description,
+                        claim_id=rejected['claim_id'],
+                        staff_notes='Automatically rejected because another claimant was verified for this item.'
+                    )
+                except Exception as e:
+                    print(f"Warning: Failed to send auto-rejection email for claim {rejected['claim_id']}: {e}")
+        
+        print(f"✅ [UPDATE_CLAIM] Claim updated successfully to: {new_status}")
+        print(f"{'='*60}\n")
         return jsonify({
             'message': f'Claim {new_status} successfully',
             'claim_id': claim_id,
@@ -1344,7 +3165,8 @@ def update_claim(claim_id):
         }), 200
         
     except sqlite3.Error as err:
-        print(f"Database Error: {err}")
+        print(f"❌ [UPDATE_CLAIM] Database Error: {err}")
+        print(f"{'='*60}\n")
         return jsonify({'error': 'Failed to update claim'}), 500
     except Exception as err:
         print(f"Error: {err}")

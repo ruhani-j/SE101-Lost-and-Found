@@ -1,13 +1,15 @@
 /**
- * Navigation Component
- * Sprint 3: Item Claiming UI (Front-End)
+ * Navigation Component - Professional UI Overhaul
+ * Sprint 4: Issue #46 - Enhanced UI with UWaterloo Branding
  * 
- * Provides navigation bar with links to all primary pages.
- * Shows Staff Dashboard link for staff and My Claims link for students.
- * Responsive design that works on desktop and mobile.
+ * Features:
+ * - UWaterloo logo integration
+ * - Professional animations
+ * - Responsive design
+ * - Accessibility compliant
  * 
- * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 3
+ * Author: Team 15
+ * Sprint: 4
  */
 
 import React, { useState, useEffect } from 'react'
@@ -15,36 +17,56 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import './Navigation.css'
 
-function Navigation() {
+const Navigation = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isStaff, setIsStaff] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
 
-  // Check if user is staff
+  // Check authentication status - with debouncing to prevent spam
   useEffect(() => {
+    let isMounted = true;
+    let timeoutId;
+
     const checkStaffStatus = async () => {
       try {
         const response = await authAPI.verifySession()
-        if (response.valid) {
-          setIsAuthenticated(true)
-          const userResponse = await authAPI.getCurrentUser()
-          setIsStaff(userResponse.role === 'staff')
-        } else {
+        if (isMounted) {
+          if (response.valid) {
+            setIsAuthenticated(true)
+            const userResponse = await authAPI.getCurrentUser()
+            setIsStaff(userResponse.role === 'staff')
+          } else {
+            setIsAuthenticated(false)
+            setIsStaff(false)
+          }
+        }
+      } catch (err) {
+        // 401 errors are expected when not logged in - handle silently
+        if (isMounted && err.response?.status !== 401) {
+          console.error('Auth check error:', err);
+        }
+        if (isMounted) {
           setIsAuthenticated(false)
           setIsStaff(false)
         }
-      } catch (err) {
-        setIsAuthenticated(false)
-        setIsStaff(false)
       }
     }
-    checkStaffStatus()
-  }, [location.pathname]) // Re-check when route changes
+
+    // Debounce: Only check after 300ms of no route changes
+    timeoutId = setTimeout(() => {
+      checkStaffStatus()
+    }, 300);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timeoutId);
+    };
+  }, [location.pathname])
 
   const isActive = (path) => {
-    return location.pathname === path ? 'active' : ''
+    return location.pathname === path ? 'nav-link active' : 'nav-link'
   }
 
   const toggleMobileMenu = () => {
@@ -57,11 +79,9 @@ function Navigation() {
       setIsAuthenticated(false)
       setIsStaff(false)
       navigate('/login')
-      // Force page reload to clear all state
       window.location.href = '/login'
     } catch (err) {
       console.error('Logout error:', err)
-      // Still navigate to login even if logout fails
       window.location.href = '/login'
     }
   }
@@ -69,8 +89,24 @@ function Navigation() {
   return (
     <nav className="navigation">
       <div className="nav-container">
-        <Link to="/" className="nav-logo">
-          <h1>UW Lost & Found</h1>
+        {/* Logo Section */}
+        <Link to="/" className="nav-brand">
+          <img 
+            src="/assets/images/logos/logo.png" 
+            alt="University of Waterloo" 
+            className="nav-brand-logo"
+            onError={(e) => {
+              console.error('Logo failed to load, trying fallback');
+              // Try fallback to UW official logo
+              e.target.src = 'https://uwaterloo.ca/brand/sites/default/files/uploads/images/uw-logo-main.svg';
+              e.target.onerror = () => {
+                // If fallback also fails, show placeholder
+                console.error('Fallback logo also failed');
+                e.target.style.display = 'none';
+              };
+            }}
+          />
+          <span className="nav-brand-text">Lost & Found</span>
         </Link>
         
         {/* Desktop Navigation */}
@@ -114,14 +150,36 @@ function Navigation() {
                 </li>
               )}
               {isStaff && (
-                <li>
-                  <Link to="/staff/claims" className={isActive('/staff/claims')}>
-                    Manage Claims
-                  </Link>
-                </li>
+                <>
+                  <li>
+                    <Link to="/staff/claims" className={isActive('/staff/claims')}>
+                      Manage Claims
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/staff/archived" className={isActive('/staff/archived')}>
+                      Archived Items
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/staff/analytics" className={isActive('/staff/analytics')}>
+                      Analytics
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/staff/activity-log" className={isActive('/staff/activity-log')}>
+                      Activity Log
+                    </Link>
+                  </li>
+                </>
               )}
               <li>
-                <button onClick={handleLogout} className="logout-button">
+                <Link to="/profile" className={isActive('/profile')}>
+                  Profile
+                </Link>
+              </li>
+              <li>
+                <button onClick={handleLogout} className="logout-btn">
                   Logout
                 </button>
               </li>
@@ -131,13 +189,14 @@ function Navigation() {
 
         {/* Mobile Menu Button */}
         <button 
-          className="mobile-menu-button"
+          className="mobile-menu-btn"
           onClick={toggleMobileMenu}
           aria-label="Toggle menu"
+          aria-expanded={isMobileMenuOpen}
         >
-          <span></span>
-          <span></span>
-          <span></span>
+          <span className={isMobileMenuOpen ? 'active' : ''}></span>
+          <span className={isMobileMenuOpen ? 'active' : ''}></span>
+          <span className={isMobileMenuOpen ? 'active' : ''}></span>
         </button>
       </div>
 
@@ -182,14 +241,36 @@ function Navigation() {
               </li>
             )}
             {isStaff && (
-              <li>
-                <Link to="/staff/claims" onClick={toggleMobileMenu} className={isActive('/staff/claims')}>
-                  Manage Claims
-                </Link>
-              </li>
+              <>
+                <li>
+                  <Link to="/staff/claims" onClick={toggleMobileMenu} className={isActive('/staff/claims')}>
+                    Manage Claims
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/staff/archived" onClick={toggleMobileMenu} className={isActive('/staff/archived')}>
+                    Archived Items
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/staff/analytics" onClick={toggleMobileMenu} className={isActive('/staff/analytics')}>
+                    Analytics
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/staff/activity-log" onClick={toggleMobileMenu} className={isActive('/staff/activity-log')}>
+                    Activity Log
+                  </Link>
+                </li>
+              </>
             )}
             <li>
-              <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-button">
+              <Link to="/profile" onClick={toggleMobileMenu} className={isActive('/profile')}>
+                Profile
+              </Link>
+            </li>
+            <li>
+              <button onClick={() => { toggleMobileMenu(); handleLogout(); }} className="logout-btn">
                 Logout
               </button>
             </li>
@@ -201,4 +282,3 @@ function Navigation() {
 }
 
 export default Navigation
-

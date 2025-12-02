@@ -99,3 +99,4 @@ This has been fixed. If you still see it:
    - Backend: http://localhost:5000/health (should return JSON)
    - Frontend: http://localhost:3000 (should show homepage)
 
+

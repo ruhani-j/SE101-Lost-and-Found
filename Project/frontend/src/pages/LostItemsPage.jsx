@@ -16,6 +16,7 @@ import { itemsAPI, authAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
 import SearchFilters from '../components/SearchFilters'
 import Pagination from '../components/Pagination'
+import { ItemGridSkeleton } from '../components/ui/SkeletonLoader'
 import './LostItemsPage.css'
 
 function LostItemsPage() {
@@ -156,10 +157,7 @@ function LostItemsPage() {
       )}
 
       {loading && items.length === 0 && (
-        <div className="loading-state">
-          <div className="loading-spinner"></div>
-          <p>Loading items...</p>
-        </div>
+        <ItemGridSkeleton count={6} />
       )}
 
       {error && (

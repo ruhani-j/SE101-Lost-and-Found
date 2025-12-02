@@ -9,7 +9,7 @@
  * Sprint: 3
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { claimsAPI, authAPI } from '../services/api'
 import StaffClaimCard from '../components/StaffClaimCard'
@@ -108,14 +108,64 @@ function StaffClaimsManagementPage() {
     }
   }
 
-  const counts = getFilterCounts()
+  const counts = useMemo(() => getFilterCounts(), [claims])
+  const successRate = useMemo(() => {
+    if (claims.length === 0) return '0%'
+    const completed = counts.picked_up
+    return `${Math.round((completed / claims.length) * 100) || 0}%`
+  }, [claims.length, counts.picked_up])
+
+  const highlightCards = useMemo(() => [
+    { label: 'Pending Review', value: counts.pending, icon: '⏳' },
+    { label: 'Approved', value: counts.approved, icon: '✅' },
+    { label: 'Completed', value: counts.picked_up, icon: '🏁' },
+    { label: 'Success Rate', value: successRate, icon: '📈' }
+  ], [counts.pending, counts.approved, counts.picked_up, successRate])
+
+  const handleExportCSV = async () => {
+    try {
+      const statusFilter = filter !== 'all' ? filter : null
+      const response = await claimsAPI.exportClaimsCSV(statusFilter)
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]))
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `claims_${filter}_${new Date().toISOString().split('T')[0]}.csv`)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Error exporting CSV:', err)
+      alert('Failed to export CSV. Please try again.')
+    }
+  }
 
   return (
     <div className="staff-claims-management-page">
       <div className="page-container">
         <div className="page-header">
-          <h1>Claims Management</h1>
-          <p className="page-subtitle">Review and process student claims for lost items</p>
+          <div className="header-content">
+            <h1>Claims Management</h1>
+            <p className="page-subtitle">Review and process student claims for lost items</p>
+          </div>
+          <button onClick={handleExportCSV} className="export-btn" title="Export to CSV">
+            📥 Export CSV
+          </button>
+        </div>
+
+        {/* Status Highlights */}
+        <div className="status-highlight-grid">
+          {highlightCards.map((card) => (
+            <div key={card.label} className="status-highlight-card">
+              <div className="status-icon-pill">{card.icon}</div>
+              <div className="status-metric">
+                <span className="metric-value">{card.value}</span>
+                <span className="metric-label">{card.label}</span>
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Controls Section */}
@@ -265,9 +315,7 @@ function StaffClaimsManagementPage() {
               <div className="stat-label">Completed</div>
             </div>
             <div className="stat-card">
-              <div className="stat-number">
-                {((counts.picked_up / Math.max(claims.length, 1)) * 100).toFixed(0)}%
-              </div>
+              <div className="stat-number">{successRate}</div>
               <div className="stat-label">Success Rate</div>
             </div>
           </div>

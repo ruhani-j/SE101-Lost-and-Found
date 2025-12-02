@@ -70,6 +70,16 @@ export const itemsAPI = {
   },
 
   /**
+   * Get a single item by ID
+   * @param {number} itemId - Item identifier
+   * @returns {Promise} Item data
+   */
+  getItemById: async (itemId) => {
+    const response = await api.get(`/api/items/${itemId}`)
+    return response.data
+  },
+
+  /**
    * Create a new item (staff only)
    * @param {Object} itemData - Item data
    * @returns {Promise} Created item
@@ -80,12 +90,54 @@ export const itemsAPI = {
   },
 
   /**
+   * Update an existing item (staff only)
+   * @param {number} itemId - Item ID
+   * @param {Object} itemData - Updated item data
+   * @returns {Promise} Updated item
+   */
+  updateItem: async (itemId, itemData) => {
+    const response = await api.put(`/api/items/${itemId}`, itemData)
+    return response.data
+  },
+
+  /**
    * Get archived items (staff only)
    * Sprint 3: Pickup Tracking
    * @returns {Promise} Archived items with claim details
    */
   getArchivedItems: async () => {
     const response = await api.get('/api/items/archived')
+    return response.data
+  },
+
+  /**
+   * Export items to CSV
+   * Sprint 4: Issue #45 - Data Export
+   * Staff only
+   * @param {string} status - Filter by status (optional)
+   * @param {string} category - Filter by category (optional)
+   * @returns {Promise} CSV file blob
+   */
+  exportItemsCSV: async (status = null, category = null) => {
+    const params = new URLSearchParams()
+    if (status) params.append('status', status)
+    if (category) params.append('category', category)
+    
+    const response = await api.get(`/api/export/items/csv?${params.toString()}`, {
+      responseType: 'blob'
+    })
+    return response
+  },
+
+  /**
+   * Delete an item (soft delete)
+   * Sprint 4: Issue #44 - Delete Item
+   * Staff only
+   * @param {number} itemId - ID of item to delete
+   * @returns {Promise} Deletion confirmation
+   */
+  deleteItem: async (itemId) => {
+    const response = await api.delete(`/api/items/${itemId}`)
     return response.data
   },
 }
@@ -135,7 +187,31 @@ export const claimsAPI = {
     const response = await api.patch(`/api/claims/${claimId}`, updateData)
     return response.data
   },
+
+  /**
+   * Export claims to CSV
+   * Sprint 4: Issue #45 - Data Export
+   * Staff only
+   * @param {string} status - Filter by status (optional)
+   * @returns {Promise} CSV file blob
+   */
+  exportClaimsCSV: async (status = null) => {
+    const params = new URLSearchParams()
+    if (status) params.append('status', status)
+    
+    const response = await api.get(`/api/export/claims/csv?${params.toString()}`, {
+      responseType: 'blob'
+    })
+    return response
+  },
 }
+
+// Session cache to prevent repeated verify-session calls
+let sessionCache = {
+  data: null,
+  timestamp: 0,
+  ttl: 5000 // Cache for 5 seconds
+};
 
 /**
  * Authentication API
@@ -148,6 +224,8 @@ export const authAPI = {
    * @returns {Promise} User information and session
    */
   login: async (email, password) => {
+    // Clear cache on login
+    sessionCache = { data: null, timestamp: 0, ttl: 5000 };
     const response = await api.post('/auth/login', { email, password })
     return response.data
   },
@@ -167,17 +245,36 @@ export const authAPI = {
    * @returns {Promise} Logout confirmation
    */
   logout: async () => {
+    // Clear session cache on logout
+    sessionCache = { data: null, timestamp: 0, ttl: 5000 };
     const response = await api.post('/auth/logout')
     return response.data
   },
 
   /**
-   * Verify current session
+   * Verify current session (with caching to prevent spam)
    * @returns {Promise} User information if authenticated
    */
   verifySession: async () => {
-    const response = await api.get('/auth/verify-session')
-    return response.data
+    // Check cache first
+    const now = Date.now();
+    if (sessionCache.data && (now - sessionCache.timestamp) < sessionCache.ttl) {
+      return sessionCache.data;
+    }
+
+    try {
+      const response = await api.get('/auth/verify-session')
+      // Cache successful response
+      sessionCache.data = response.data;
+      sessionCache.timestamp = now;
+      return response.data
+    } catch (error) {
+      // Cache failed response too (for 2 seconds) to prevent spam
+      sessionCache.data = { valid: false };
+      sessionCache.timestamp = now;
+      sessionCache.ttl = 2000; // Shorter TTL for failed checks
+      throw error;
+    }
   },
 
   /**
@@ -188,6 +285,49 @@ export const authAPI = {
     const response = await api.get('/auth/me')
     return response.data
   },
+}
+
+/**
+ * Analytics API
+ * Sprint 4: Analytics Dashboard
+ */
+export const analyticsAPI = {
+  /**
+   * Get comprehensive analytics dashboard data
+   * Staff only
+   * @returns {Promise} Analytics data including counts, charts, and recent activity
+   */
+  getDashboardAnalytics: async () => {
+    const response = await api.get('/api/analytics/dashboard')
+    return response.data
+  },
+}
+
+/**
+ * Notifications API
+ */
+export const notificationsAPI = {
+  /**
+   * Get notifications for the current user
+   * @param {Object} filters - Optional filters (status, limit)
+   * @returns {Promise} Notifications list
+   */
+  getNotifications: async (filters = {}) => {
+    const params = new URLSearchParams(filters)
+    const queryString = params.toString()
+    const response = await api.get(queryString ? `/api/notifications?${queryString}` : '/api/notifications')
+    return response.data
+  },
+
+  /**
+   * Mark a notification as read
+   * @param {number} notificationId - Notification identifier
+   * @returns {Promise} Confirmation message
+   */
+  markAsRead: async (notificationId) => {
+    const response = await api.patch(`/api/notifications/${notificationId}/read`)
+    return response.data
+  }
 }
 
 export default api

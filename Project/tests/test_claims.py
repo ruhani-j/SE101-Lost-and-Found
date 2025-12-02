@@ -68,6 +68,7 @@ def client():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS items (
             item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
             description TEXT,
             category TEXT NOT NULL,
             location_found TEXT NOT NULL,
@@ -118,14 +119,14 @@ def client():
     
     # Create test items
     cursor.execute('''
-        INSERT INTO items (description, category, location_found, pickup_at, date_found, status, found_by_desk, created_by_user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ''', ('Black wallet with student ID', 'cards', 'SLC', 'SLC', '2025-11-20 10:00:00', 'unclaimed', 'SLC', 2))
+        INSERT INTO items (name, description, category, location_found, pickup_at, date_found, status, found_by_desk, created_by_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', ('Black Wallet', 'Black wallet with student ID', 'cards', 'SLC', 'SLC', '2025-11-20 10:00:00', 'unclaimed', 'SLC', 2))
     
     cursor.execute('''
-        INSERT INTO items (description, category, location_found, pickup_at, date_found, status, found_by_desk, created_by_user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ''', ('Blue water bottle', 'bottles', 'PAC', 'PAC', '2025-11-21 14:00:00', 'unclaimed', 'PAC', 2))
+        INSERT INTO items (name, description, category, location_found, pickup_at, date_found, status, found_by_desk, created_by_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', ('Blue Water Bottle', 'Blue water bottle', 'bottles', 'PAC', 'PAC', '2025-11-21 14:00:00', 'unclaimed', 'PAC', 2))
     
     conn.commit()
     conn.close()
