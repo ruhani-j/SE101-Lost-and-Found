@@ -1,6 +1,6 @@
 /**
  * Staff Dashboard Page Styles
- * Sprint 2: Create Staff Portal
+ * Sprint 3: Staff Claiming Management UI (Front-End)
  */
 
 .staff-dashboard-page {
@@ -24,6 +24,98 @@
   font-size: 1.1rem;
   color: #666;
   margin: 0;
+}
+
+/* Claims Management Banner */
+.claims-management-banner {
+  background: linear-gradient(135deg, #003366 0%, #004488 100%);
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 16px rgba(0, 51, 102, 0.2);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.claims-management-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 51, 102, 0.3);
+}
+
+.banner-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.banner-icon {
+  font-size: 3rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.banner-text {
+  flex: 1;
+  color: white;
+}
+
+.banner-text h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.5rem;
+  color: white;
+}
+
+.banner-text p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+}
+
+.banner-button {
+  padding: 0.875rem 2rem;
+  background: white;
+  color: #003366;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.banner-button:hover {
+  background: #f0f8ff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 768px) {
+  .claims-management-banner {
+    padding: 1.5rem;
+  }
+
+  .banner-content {
+    flex-direction: column;
+    text-align: center;
+    gap: 1rem;
+  }
+
+  .banner-icon {
+    font-size: 2.5rem;
+  }
+
+  .banner-text h3 {
+    font-size: 1.25rem;
+  }
+
+  .banner-button {
+    width: 100%;
+  }
 }
 
 /* Image upload styles */

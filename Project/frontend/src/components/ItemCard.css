@@ -1,22 +1,43 @@
 /**
  * Item Card Component Styles
- * Sprint 2: Create Display of Lost Items
+ * Sprint 3: Item Claiming UI (Front-End)
  */
 
 .item-card {
   background: white;
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   overflow: hidden;
-  transition: transform 0.3s, box-shadow 0.3s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
   height: 100%;
+  border: 1px solid rgba(0, 51, 102, 0.08);
+  animation: cardFadeIn 0.3s ease-out forwards;
+  opacity: 0;
+}
+
+.item-card:nth-child(1) { animation-delay: 0.05s; }
+.item-card:nth-child(2) { animation-delay: 0.1s; }
+.item-card:nth-child(3) { animation-delay: 0.15s; }
+.item-card:nth-child(4) { animation-delay: 0.2s; }
+.item-card:nth-child(5) { animation-delay: 0.25s; }
+.item-card:nth-child(6) { animation-delay: 0.3s; }
+
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .item-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 8px 24px rgba(0, 51, 102, 0.2);
 }
 
 .item-image-container {
@@ -126,6 +147,30 @@
 .pickup-location {
   color: #003366;
   font-weight: 700;
+}
+
+.btn-claim-item {
+  width: 100%;
+  padding: 0.875rem;
+  margin-top: 1rem;
+  background-color: #003366;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-claim-item:hover {
+  background-color: #002244;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
+}
+
+.btn-claim-item:active {
+  transform: translateY(0);
 }
 
 @media (max-width: 768px) {

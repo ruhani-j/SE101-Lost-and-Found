@@ -1,16 +1,17 @@
 /**
  * Staff Dashboard Page Component
- * Sprint 2: Create Staff Portal
+ * Sprint 3: Staff Claiming Management UI (Front-End)
  * 
  * Provides a dashboard for staff to add lost-and-found items.
+ * Includes link to claims management system.
  * Only accessible to authenticated staff members.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 2
+ * Sprint: 3
  */
 
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { authAPI, itemsAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
 import './StaffDashboardPage.css'
@@ -277,6 +278,20 @@ function StaffDashboardPage() {
         <p className="welcome-message">
           Welcome, {user?.name || 'Staff'}! Manage lost-and-found items below.
         </p>
+      </div>
+
+      {/* Claims Management Link */}
+      <div className="claims-management-banner">
+        <div className="banner-content">
+          <div className="banner-icon">📋</div>
+          <div className="banner-text">
+            <h3>Manage Student Claims</h3>
+            <p>Review and process claims submitted by students</p>
+          </div>
+          <Link to="/staff/claims" className="banner-button">
+            View Claims →
+          </Link>
+        </div>
       </div>
       
       <div className="dashboard-sections">

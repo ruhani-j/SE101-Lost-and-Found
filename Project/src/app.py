@@ -98,9 +98,57 @@ def init_db():
         )
     ''')
     
+    # Claims table - tracks item claims by students
+    # Sprint 3: Item Claiming System
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS claims (
+            claim_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL,
+            claimant_user_id INTEGER NOT NULL,
+            claimant_name TEXT NOT NULL,
+            claimant_email TEXT NOT NULL,
+            claimant_phone TEXT,
+            verification_text TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected', 'picked_up')),
+            staff_notes TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            processed_by_staff_id INTEGER,
+            FOREIGN KEY (item_id) REFERENCES items(item_id),
+            FOREIGN KEY (claimant_user_id) REFERENCES users(user_id),
+            FOREIGN KEY (processed_by_staff_id) REFERENCES users(user_id)
+        )
+    ''')
+    
+    # Create indexes for improved query performance
+    # Sprint 3: Item Searching & Filtering (Backend)
+    
+    # Items table indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_category ON items(category)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_location_found ON items(location_found)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_date_found ON items(date_found DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_created_at ON items(created_at DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_pickup_at ON items(pickup_at)')
+    
+    # Composite indexes for common query patterns
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_status_date ON items(status, date_found DESC)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_items_category_status ON items(category, status)')
+    
+    # Claims table indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_item_id ON claims(item_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_status ON claims(status)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_claimant_user_id ON claims(claimant_user_id)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_claims_created_at ON claims(created_at DESC)')
+    
+    # Users table indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_users_role ON users(role)')
+    
     conn.commit()
     conn.close()
     print("Database initialized successfully")
+    print("✅ Database indexes created for optimal query performance")
 
 # Initialize database on startup
 init_db()
@@ -438,20 +486,117 @@ def health_check():
 @require_auth
 def get_items():
     """
-    Retrieve all lost items from the database.
+    Retrieve lost items from the database with advanced filtering, searching, sorting, and pagination.
+    Sprint 3: Item Searching & Filtering (Backend)
     Only accessible to authenticated students and staff.
     
+    Query Parameters:
+    - search: Text search across description, category, location_found (optional)
+    - category: Filter by exact category (optional)
+    - location: Filter by location_found (case-insensitive partial match) (optional)
+    - status: Filter by status (unclaimed, claimed) (optional)
+    - sort: Sort order - 'recent' (newest first) or 'oldest' (oldest first), default 'recent' (optional)
+    - page: Page number for pagination (default: 1) (optional)
+    - page_size: Number of items per page (default: 20, max: 100) (optional)
+    
     Returns:
-    - 200: List of items with all details
+    - 200: Paginated list of items with metadata
+    - 400: Invalid parameters
     - 401: Not authenticated
     - 500: Database error
+    
+    Response format:
+    {
+        "items": [...],
+        "pagination": {
+            "page": 1,
+            "page_size": 20,
+            "total_count": 45,
+            "total_pages": 3
+        }
+    }
     """
     try:
+        # Parse query parameters
+        search_query = request.args.get('search', '').strip()
+        category_filter = request.args.get('category', '').strip()
+        location_filter = request.args.get('location', '').strip()
+        status_filter = request.args.get('status', '').strip()
+        sort_order = request.args.get('sort', 'recent').strip().lower()
+        
+        # Parse pagination parameters
+        try:
+            page = int(request.args.get('page', 1))
+            page_size = int(request.args.get('page_size', 20))
+        except ValueError:
+            return jsonify({'error': 'Invalid page or page_size parameter. Must be integers.'}), 400
+        
+        # Validate parameters
+        if page < 1:
+            return jsonify({'error': 'Page must be >= 1'}), 400
+        
+        if page_size < 1 or page_size > 100:
+            return jsonify({'error': 'Page size must be between 1 and 100'}), 400
+        
+        if sort_order not in ['recent', 'oldest']:
+            return jsonify({'error': "Sort must be 'recent' or 'oldest'"}), 400
+        
+        if status_filter and status_filter not in ['unclaimed', 'claimed']:
+            return jsonify({'error': "Status must be 'unclaimed' or 'claimed'"}), 400
+        
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Query to get all items (excluding deleted items)
-        query = '''
+        # Build WHERE clause
+        where_clauses = ["status != 'deleted'"]
+        params = []
+        
+        # Text search (searches in description, category, location_found)
+        if search_query:
+            search_pattern = f'%{search_query}%'
+            where_clauses.append('''(
+                description LIKE ? OR 
+                category LIKE ? OR 
+                location_found LIKE ? OR
+                pickup_at LIKE ? OR
+                found_by_desk LIKE ?
+            )''')
+            params.extend([search_pattern] * 5)
+        
+        # Category filter (exact match, case-insensitive)
+        if category_filter:
+            where_clauses.append('LOWER(category) = LOWER(?)')
+            params.append(category_filter)
+        
+        # Location filter (partial match, case-insensitive)
+        if location_filter:
+            where_clauses.append('LOWER(location_found) LIKE LOWER(?)')
+            params.append(f'%{location_filter}%')
+        
+        # Status filter
+        if status_filter:
+            where_clauses.append('status = ?')
+            params.append(status_filter)
+        
+        where_clause = ' AND '.join(where_clauses)
+        
+        # Count total matching items (for pagination metadata)
+        count_query = f'SELECT COUNT(*) as total FROM items WHERE {where_clause}'
+        cursor.execute(count_query, params)
+        total_count = cursor.fetchone()['total']
+        
+        # Calculate pagination
+        total_pages = (total_count + page_size - 1) // page_size  # Ceiling division
+        offset = (page - 1) * page_size
+        
+        # Determine sort order
+        if sort_order == 'recent':
+            order_by = 'date_found DESC, created_at DESC'
+        else:  # oldest
+            order_by = 'date_found ASC, created_at ASC'
+        
+        # Build main query with pagination
+        query = f'''
             SELECT 
                 item_id,
                 description,
@@ -464,11 +609,13 @@ def get_items():
                 found_by_desk,
                 created_at
             FROM items
-            WHERE status != 'deleted'
-            ORDER BY date_found DESC
+            WHERE {where_clause}
+            ORDER BY {order_by}
+            LIMIT ? OFFSET ?
         '''
         
-        cursor.execute(query)
+        params.extend([page_size, offset])
+        cursor.execute(query, params)
         rows = cursor.fetchall()
         conn.close()
         
@@ -490,14 +637,23 @@ def get_items():
         
         return jsonify({
             'items': items,
-            'count': len(items)
+            'pagination': {
+                'page': page,
+                'page_size': page_size,
+                'total_count': total_count,
+                'total_pages': total_pages
+            }
         }), 200
         
     except sqlite3.Error as err:
         print(f"Database Error: {err}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': 'Failed to retrieve items'}), 500
     except Exception as err:
         print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
 @app.route('/api/items', methods=['POST'])
@@ -623,13 +779,586 @@ def create_item():
         print(f"Error: {err}")
         return jsonify({'error': 'An unexpected error occurred'}), 500
 
+# ============================================================================
+# Archived Items Endpoint - Sprint 3: Pickup Tracking
+# ============================================================================
+
+@app.route('/api/items/archived', methods=['GET'])
+@require_auth
+def get_archived_items():
+    """
+    Get all archived items (picked up items with completed claims).
+    Only accessible to staff members.
+    
+    Returns items that have been claimed and picked up, including claim details.
+    
+    Returns:
+    - 200: List of archived items with claim information
+    - 403: Not staff (insufficient privileges)
+    - 500: Database error
+    """
+    # Check if user is staff
+    try:
+        user_id = session.get('user_id')
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('SELECT role FROM users WHERE user_id = ?', (user_id,))
+        user = cursor.fetchone()
+        
+        if not user or user['role'] != 'staff':
+            conn.close()
+            return jsonify({'error': 'Insufficient privileges. Staff access required.'}), 403
+        
+        # Get all items with picked_up claims
+        query = '''
+            SELECT 
+                i.item_id,
+                i.description,
+                i.category,
+                i.location_found,
+                i.pickup_at,
+                i.date_found,
+                i.image_url,
+                i.found_by_desk,
+                i.created_at as item_created_at,
+                c.claim_id,
+                c.claimant_name,
+                c.claimant_email,
+                c.claimant_phone,
+                c.verification_text,
+                c.status as claim_status,
+                c.staff_notes,
+                c.created_at as claim_created_at,
+                c.updated_at as claim_updated_at,
+                c.processed_by_staff_id,
+                u.name as processed_by_staff_name
+            FROM items i
+            INNER JOIN claims c ON i.item_id = c.item_id
+            LEFT JOIN users u ON c.processed_by_staff_id = u.user_id
+            WHERE c.status = 'picked_up' AND i.status != 'deleted'
+            ORDER BY c.updated_at DESC
+        '''
+        
+        cursor.execute(query)
+        rows = cursor.fetchall()
+        conn.close()
+        
+        archived_items = []
+        for row in rows:
+            archived_items.append({
+                'item_id': row['item_id'],
+                'description': row['description'],
+                'category': row['category'],
+                'location_found': row['location_found'],
+                'pickup_at': row['pickup_at'],
+                'date_found': row['date_found'],
+                'image_url': row['image_url'],
+                'found_by_desk': row['found_by_desk'],
+                'item_created_at': row['item_created_at'],
+                'claim': {
+                    'claim_id': row['claim_id'],
+                    'claimant_name': row['claimant_name'],
+                    'claimant_email': row['claimant_email'],
+                    'claimant_phone': row['claimant_phone'],
+                    'verification_text': row['verification_text'],
+                    'status': row['claim_status'],
+                    'staff_notes': row['staff_notes'],
+                    'created_at': row['claim_created_at'],
+                    'updated_at': row['claim_updated_at'],
+                    'processed_by_staff_id': row['processed_by_staff_id'],
+                    'processed_by_staff_name': row['processed_by_staff_name']
+                }
+            })
+        
+        return jsonify({
+            'archived_items': archived_items,
+            'total_count': len(archived_items)
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve archived items'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+
+# ============================================================================
+# Claims Endpoints - Sprint 3: Item Claiming System
+# ============================================================================
+
+@app.route('/api/claims', methods=['POST'])
+@require_auth
+def create_claim():
+    """
+    Create a new claim for a lost item.
+    Only authenticated students and staff can create claims.
+    
+    Request body:
+    {
+        "item_id": 1,
+        "verification_text": "This is my black wallet with student ID inside",
+        "phone": "519-555-0123" (optional)
+    }
+    
+    Returns:
+    - 201: Claim created successfully
+    - 400: Missing required fields or validation error
+    - 404: Item not found
+    - 409: Item already has an approved/picked up claim
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    # Validate required fields
+    item_id = data.get('item_id')
+    verification_text = data.get('verification_text')
+    
+    if not item_id or not verification_text:
+        return jsonify({'error': 'Missing required fields: item_id and verification_text'}), 400
+    
+    if not verification_text.strip():
+        return jsonify({'error': 'verification_text cannot be empty'}), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get current user info from session
+        user_id = session.get('user_id')
+        
+        # Get user details
+        cursor.execute('SELECT email, name FROM users WHERE user_id = ?', (user_id,))
+        user = cursor.fetchone()
+        if not user:
+            conn.close()
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Check if item exists and is unclaimed
+        cursor.execute('SELECT item_id, status FROM items WHERE item_id = ?', (item_id,))
+        item = cursor.fetchone()
+        
+        if not item:
+            conn.close()
+            return jsonify({'error': 'Item not found'}), 404
+        
+        if item['status'] == 'deleted':
+            conn.close()
+            return jsonify({'error': 'Item no longer available'}), 404
+        
+        # Check if there's already an approved or picked_up claim for this item
+        cursor.execute('''
+            SELECT claim_id, status FROM claims 
+            WHERE item_id = ? AND status IN ('approved', 'picked_up')
+        ''', (item_id,))
+        existing_claim = cursor.fetchone()
+        
+        if existing_claim:
+            conn.close()
+            return jsonify({
+                'error': 'This item already has an approved claim',
+                'claim_status': existing_claim['status']
+            }), 409
+        
+        # Check if this user has already submitted a claim for this item (prevent duplicates)
+        cursor.execute('''
+            SELECT claim_id, status FROM claims 
+            WHERE item_id = ? AND claimant_user_id = ? AND status IN ('pending', 'approved')
+        ''', (item_id, user_id))
+        user_existing_claim = cursor.fetchone()
+        
+        if user_existing_claim:
+            conn.close()
+            return jsonify({
+                'error': f'You have already submitted a claim for this item (Status: {user_existing_claim["status"]})',
+                'claim_id': user_existing_claim['claim_id'],
+                'claim_status': user_existing_claim['status']
+            }), 409
+        
+        # Create new claim
+        cursor.execute('''
+            INSERT INTO claims (
+                item_id,
+                claimant_user_id,
+                claimant_name,
+                claimant_email,
+                claimant_phone,
+                verification_text,
+                status
+            ) VALUES (?, ?, ?, ?, ?, ?, 'pending')
+        ''', (
+            item_id,
+            user_id,
+            user['name'],
+            user['email'],
+            data.get('phone'),
+            verification_text
+        ))
+        
+        claim_id = cursor.lastrowid
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'message': 'Claim submitted successfully',
+            'claim': {
+                'claim_id': claim_id,
+                'item_id': item_id,
+                'claimant_name': user['name'],
+                'claimant_email': user['email'],
+                'claimant_phone': data.get('phone'),
+                'verification_text': verification_text,
+                'status': 'pending',
+                'created_at': datetime.now().isoformat()
+            }
+        }), 201
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to create claim'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+@app.route('/api/claims', methods=['GET'])
+@require_auth
+def get_claims():
+    """
+    Get list of claims with optional filters.
+    Students can see their own claims, staff can see all claims.
+    
+    Query parameters:
+    - status: Filter by status (pending, approved, rejected, picked_up)
+    - item_id: Filter by item ID
+    - user_id: Filter by claimant user ID (staff only)
+    
+    Returns:
+    - 200: List of claims
+    - 401: Not authenticated
+    - 500: Database error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        user_id = session.get('user_id')
+        user_role = session.get('role')
+        
+        # Build query based on role and filters
+        query = '''
+            SELECT 
+                c.claim_id,
+                c.item_id,
+                c.claimant_user_id,
+                c.claimant_name,
+                c.claimant_email,
+                c.claimant_phone,
+                c.verification_text,
+                c.status,
+                c.staff_notes,
+                c.created_at,
+                c.updated_at,
+                c.processed_by_staff_id,
+                i.description AS item_description,
+                i.category AS item_category,
+                i.pickup_at AS item_pickup_location
+            FROM claims c
+            LEFT JOIN items i ON c.item_id = i.item_id
+            WHERE 1=1
+        '''
+        params = []
+        
+        # Students can only see their own claims
+        if user_role == 'student':
+            query += ' AND c.claimant_user_id = ?'
+            params.append(user_id)
+        
+        # Filter by status
+        status_filter = request.args.get('status')
+        if status_filter:
+            query += ' AND c.status = ?'
+            params.append(status_filter)
+        
+        # Filter by item_id
+        item_id_filter = request.args.get('item_id')
+        if item_id_filter:
+            query += ' AND c.item_id = ?'
+            params.append(item_id_filter)
+        
+        # Filter by user_id (staff only)
+        user_id_filter = request.args.get('user_id')
+        if user_id_filter and user_role == 'staff':
+            query += ' AND c.claimant_user_id = ?'
+            params.append(user_id_filter)
+        
+        query += ' ORDER BY c.created_at DESC'
+        
+        cursor.execute(query, params)
+        rows = cursor.fetchall()
+        conn.close()
+        
+        # Convert rows to list of dictionaries
+        claims = []
+        for row in rows:
+            claims.append({
+                'claim_id': row['claim_id'],
+                'item_id': row['item_id'],
+                'claimant_user_id': row['claimant_user_id'],
+                'claimant_name': row['claimant_name'],
+                'claimant_email': row['claimant_email'],
+                'claimant_phone': row['claimant_phone'],
+                'verification_text': row['verification_text'],
+                'status': row['status'],
+                'staff_notes': row['staff_notes'],
+                'created_at': row['created_at'],
+                'updated_at': row['updated_at'],
+                'processed_by_staff_id': row['processed_by_staff_id'],
+                'item_description': row['item_description'],
+                'item_category': row['item_category'],
+                'item_pickup_location': row['item_pickup_location']
+            })
+        
+        return jsonify({
+            'claims': claims,
+            'count': len(claims)
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve claims'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+@app.route('/api/claims/<int:claim_id>', methods=['GET'])
+@require_auth
+def get_claim(claim_id):
+    """
+    Get details of a specific claim.
+    Students can only view their own claims, staff can view any claim.
+    
+    Returns:
+    - 200: Claim details
+    - 403: Not authorized to view this claim
+    - 404: Claim not found
+    - 500: Database error
+    """
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        user_id = session.get('user_id')
+        user_role = session.get('role')
+        
+        # Get claim details with item information
+        cursor.execute('''
+            SELECT 
+                c.claim_id,
+                c.item_id,
+                c.claimant_user_id,
+                c.claimant_name,
+                c.claimant_email,
+                c.claimant_phone,
+                c.verification_text,
+                c.status,
+                c.staff_notes,
+                c.created_at,
+                c.updated_at,
+                c.processed_by_staff_id,
+                i.description AS item_description,
+                i.category AS item_category,
+                i.location_found AS item_location_found,
+                i.pickup_at AS item_pickup_location,
+                i.date_found AS item_date_found,
+                i.image_url AS item_image_url,
+                i.status AS item_status
+            FROM claims c
+            LEFT JOIN items i ON c.item_id = i.item_id
+            WHERE c.claim_id = ?
+        ''', (claim_id,))
+        
+        row = cursor.fetchone()
+        conn.close()
+        
+        if not row:
+            return jsonify({'error': 'Claim not found'}), 404
+        
+        # Students can only view their own claims
+        if user_role == 'student' and row['claimant_user_id'] != user_id:
+            return jsonify({'error': 'Not authorized to view this claim'}), 403
+        
+        claim = {
+            'claim_id': row['claim_id'],
+            'item_id': row['item_id'],
+            'claimant_user_id': row['claimant_user_id'],
+            'claimant_name': row['claimant_name'],
+            'claimant_email': row['claimant_email'],
+            'claimant_phone': row['claimant_phone'],
+            'verification_text': row['verification_text'],
+            'status': row['status'],
+            'staff_notes': row['staff_notes'],
+            'created_at': row['created_at'],
+            'updated_at': row['updated_at'],
+            'processed_by_staff_id': row['processed_by_staff_id'],
+            'item': {
+                'description': row['item_description'],
+                'category': row['item_category'],
+                'location_found': row['item_location_found'],
+                'pickup_at': row['item_pickup_location'],
+                'date_found': row['item_date_found'],
+                'image_url': row['item_image_url'],
+                'status': row['item_status']
+            }
+        }
+        
+        return jsonify({'claim': claim}), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to retrieve claim'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
+@app.route('/api/claims/<int:claim_id>', methods=['PATCH'])
+@require_role('staff')
+def update_claim(claim_id):
+    """
+    Update a claim's status (staff only).
+    Handles claim approval, rejection, and pickup.
+    
+    Request body:
+    {
+        "status": "approved" | "rejected" | "picked_up",
+        "staff_notes": "Optional notes about the decision"
+    }
+    
+    Status transitions:
+    - pending → approved/rejected
+    - approved → picked_up/rejected
+    - rejected → approved (can reconsider)
+    - picked_up is final (cannot change)
+    
+    When status changes to 'picked_up', the item's status is also updated to 'claimed'.
+    Only one claim can be approved per item.
+    
+    Returns:
+    - 200: Claim updated successfully
+    - 400: Invalid status or transition
+    - 404: Claim not found
+    - 409: Conflict with business rules
+    - 500: Database error
+    """
+    data = request.get_json()
+    
+    if not data:
+        return jsonify({'error': 'Request body required'}), 400
+    
+    new_status = data.get('status')
+    staff_notes = data.get('staff_notes', '')
+    
+    if not new_status:
+        return jsonify({'error': 'Missing required field: status'}), 400
+    
+    # Validate status
+    valid_statuses = ['pending', 'approved', 'rejected', 'picked_up']
+    if new_status not in valid_statuses:
+        return jsonify({
+            'error': f'Invalid status. Must be one of: {", ".join(valid_statuses)}'
+        }), 400
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        staff_id = session.get('user_id')
+        
+        # Get current claim status
+        cursor.execute('SELECT claim_id, item_id, status FROM claims WHERE claim_id = ?', (claim_id,))
+        claim = cursor.fetchone()
+        
+        if not claim:
+            conn.close()
+            return jsonify({'error': 'Claim not found'}), 404
+        
+        current_status = claim['status']
+        item_id = claim['item_id']
+        
+        # Validate status transition
+        # picked_up is final - cannot be changed
+        if current_status == 'picked_up':
+            conn.close()
+            return jsonify({
+                'error': 'Cannot modify a claim that has been picked up'
+            }), 400
+        
+        # If approving, check if there's already an approved claim for this item
+        if new_status == 'approved':
+            cursor.execute('''
+                SELECT claim_id FROM claims 
+                WHERE item_id = ? AND status IN ('approved', 'picked_up') AND claim_id != ?
+            ''', (item_id, claim_id))
+            existing_approved = cursor.fetchone()
+            
+            if existing_approved:
+                conn.close()
+                return jsonify({
+                    'error': 'Another claim for this item is already approved',
+                    'existing_claim_id': existing_approved['claim_id']
+                }), 409
+        
+        # Update claim status
+        cursor.execute('''
+            UPDATE claims 
+            SET status = ?, 
+                staff_notes = ?, 
+                processed_by_staff_id = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE claim_id = ?
+        ''', (new_status, staff_notes, staff_id, claim_id))
+        
+        # If status is picked_up, update item status to claimed
+        if new_status == 'picked_up':
+            cursor.execute('''
+                UPDATE items 
+                SET status = 'claimed'
+                WHERE item_id = ?
+            ''', (item_id,))
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            'message': f'Claim {new_status} successfully',
+            'claim_id': claim_id,
+            'new_status': new_status,
+            'item_updated': new_status == 'picked_up'
+        }), 200
+        
+    except sqlite3.Error as err:
+        print(f"Database Error: {err}")
+        return jsonify({'error': 'Failed to update claim'}), 500
+    except Exception as err:
+        print(f"Error: {err}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': 'An unexpected error occurred'}), 500
+
 @app.route('/', methods=['GET'])
 def index():
     """Root endpoint with API information."""
     return jsonify({
         'service': 'UW Lost-and-Found App - API',
-        'version': '2.0.0',
-        'sprint': 'Sprint 2',
+        'version': '3.0.0',
+        'sprint': 'Sprint 3',
         'endpoints': {
             'POST /auth/login': 'Login (student/staff with @uwaterloo.ca email)',
             'POST /auth/register': 'Register student/staff account (@uwaterloo.ca only)',
@@ -638,6 +1367,10 @@ def index():
             'GET /auth/me': 'Get current user',
             'GET /api/items': 'Get all lost items (authenticated)',
             'POST /api/items': 'Create new item (staff only)',
+            'POST /api/claims': 'Create a claim for an item (authenticated)',
+            'GET /api/claims': 'Get claims (filtered by role)',
+            'GET /api/claims/:id': 'Get claim details',
+            'PATCH /api/claims/:id': 'Update claim status (staff only)',
             'GET /health': 'Health check'
         }
     }), 200

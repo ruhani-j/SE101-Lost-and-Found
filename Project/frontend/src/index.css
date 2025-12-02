@@ -26,5 +26,18 @@ code {
 
 #root {
   min-height: 100vh;
+  position: relative;
+}
+
+/* Prevent body scroll when modal is open */
+body.modal-open {
+  overflow: hidden !important;
+  position: fixed;
+  width: 100%;
+}
+
+/* Ensure modals render on top of everything */
+.modal-overlay {
+  isolation: isolate;
 }
 

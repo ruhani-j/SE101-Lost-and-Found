@@ -1,27 +1,40 @@
 /**
  * Student Dashboard Page Component
- * Sprint 2: Role-Based Dashboard Foundation
+ * Sprint 3: Search and Filtering UI
  * 
  * Dashboard for students to view and interact with lost items.
- * Students can browse items, view details, and see their own claims.
+ * Students can browse, search, filter, sort, and claim items.
  * 
  * Author: Team 15 (Ruhani, Sheehan, Aidan, Neng, Theni)
- * Sprint: 2
- * Issue: #31
+ * Sprint: 3
+ * Issue: #39
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { itemsAPI, authAPI } from '../services/api'
 import ItemCard from '../components/ItemCard'
+import SearchFilters from '../components/SearchFilters'
+import Pagination from '../components/Pagination'
 import './StudentDashboardPage.css'
 
 function StudentDashboardPage() {
   const [items, setItems] = useState([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [pageSize, setPageSize] = useState(12)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [user, setUser] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [filters, setFilters] = useState({
+    search: '',
+    category: '',
+    location: '',
+    status: '',
+    sort: 'recent'
+  })
   const navigate = useNavigate()
 
   // Check authentication on mount
@@ -51,13 +64,42 @@ function StudentDashboardPage() {
     checkAuth()
   }, [navigate])
 
-  // Fetch items from API
-  const fetchItems = async () => {
+  // Use ref to track if initial load is complete
+  const initialLoadRef = useRef(false)
+
+  // Fetch items from API with filters
+  const fetchItems = useCallback(async () => {
+    if (!isAuthenticated || !user) return
+    
     try {
       setLoading(true)
       setError(null)
-      const data = await itemsAPI.getAllItems()
+      
+      // Build query parameters
+      const params = new URLSearchParams()
+      if (filters.search) params.append('q', filters.search)
+      if (filters.category) params.append('category', filters.category)
+      if (filters.location) params.append('location', filters.location)
+      if (filters.status) params.append('status', filters.status)
+      
+      // Handle sort (convert 'recent'/'oldest' to 'date_found' with 'desc'/'asc')
+      params.append('sort_by', 'date_found')
+      if (filters.sort === 'oldest') {
+        params.append('order', 'asc')
+      } else {
+        params.append('order', 'desc') // default to recent (desc)
+      }
+      
+      params.append('page', currentPage)
+      params.append('page_size', 12) // Show 12 items per page (nice grid)
+      
+      const queryString = params.toString()
+      const data = await itemsAPI.getItems(queryString)
+      
       setItems(data.items || [])
+      setTotalCount(data.total_count || 0)
+      setTotalPages(data.total_pages || 0)
+      setPageSize(data.page_size || 12)
     } catch (err) {
       console.error('Error fetching items:', err)
       if (err.response?.status === 401) {
@@ -68,7 +110,31 @@ function StudentDashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [isAuthenticated, user, filters, currentPage, navigate])
+
+  // Reset to page 1 when filters change (but not on initial mount)
+  useEffect(() => {
+    if (initialLoadRef.current) {
+      setCurrentPage(1)
+    }
+  }, [filters.search, filters.category, filters.location, filters.status, filters.sort])
+
+  // Fetch items when page changes or on initial authenticated load
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      fetchItems()
+      initialLoadRef.current = true
+    }
+  }, [fetchItems, isAuthenticated, user])
+
+  const handleFiltersChange = useCallback((newFilters) => {
+    setFilters(newFilters)
+  }, [])
+
+  const handlePageChange = useCallback((page) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   // Don't render until auth check is complete
   if (!isAuthenticated || !user) {
@@ -80,11 +146,26 @@ function StudentDashboardPage() {
       <div className="dashboard-header">
         <h1>Student Dashboard</h1>
         <p className="welcome-message">
-          Welcome, {user.name}! Browse lost items below.
+          Welcome, {user.name}! Browse and search for lost items below.
         </p>
       </div>
 
-      {loading && (
+      {/* Search and Filters */}
+      <SearchFilters 
+        onFiltersChange={handleFiltersChange}
+        initialFilters={filters}
+      />
+
+      {/* Results Count */}
+      {!loading && !error && totalCount > 0 && (
+        <div className="results-summary">
+          <span className="results-text">
+            Found <strong>{totalCount}</strong> {totalCount === 1 ? 'item' : 'items'}
+          </span>
+        </div>
+      )}
+
+      {loading && items.length === 0 && (
         <div className="loading-state">
           <div className="loading-spinner"></div>
           <p>Loading items...</p>
@@ -102,25 +183,45 @@ function StudentDashboardPage() {
 
       {!loading && !error && items.length === 0 && (
         <div className="empty-state">
-          <div className="empty-icon">📦</div>
-          <h2>No Lost Items Found</h2>
-          <p>There are currently no lost items in the system.</p>
+          <div className="empty-icon">
+            {filters.search || filters.category || filters.location || filters.status ? '🔍' : '📦'}
+          </div>
+          <h2>
+            {filters.search || filters.category || filters.location || filters.status 
+              ? 'No Items Match Your Filters' 
+              : 'No Lost Items Found'}
+          </h2>
+          <p>
+            {filters.search || filters.category || filters.location || filters.status
+              ? 'Try adjusting your search or filter criteria'
+              : 'There are currently no lost items in the system.'}
+          </p>
         </div>
       )}
 
       {!loading && !error && items.length > 0 && (
         <>
-          <div className="items-header">
-            <h2>Available Lost Items ({items.length})</h2>
-            <p className="items-note">
-              Click on an item to view more details. Filter options will be available in a future update.
-            </p>
-          </div>
           <div className="items-grid">
             {items.map((item) => (
-              <ItemCard key={item.item_id} item={item} />
+              <ItemCard 
+                key={item.item_id} 
+                item={item}
+                showClaimButton={true}
+                onClaimSuccess={fetchItems}
+              />
             ))}
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalCount={totalCount}
+              pageSize={pageSize}
+              onPageChange={handlePageChange}
+            />
+          )}
         </>
       )}
     </div>
