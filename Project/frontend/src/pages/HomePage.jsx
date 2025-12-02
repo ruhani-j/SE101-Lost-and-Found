@@ -9,11 +9,45 @@
  * Sprint: 1
  */
 
-import React from 'react'
-import { Link } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { authAPI } from '../services/api'
 import './HomePage.css'
 
 function HomePage() {
+  const navigate = useNavigate()
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [userRole, setUserRole] = useState(null)
+
+  // Check if user is authenticated and redirect to their dashboard
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const response = await authAPI.verifySession()
+        if (response.valid) {
+          setIsAuthenticated(true)
+          const userResponse = await authAPI.getCurrentUser()
+          setUserRole(userResponse.role)
+        }
+      } catch (err) {
+        // Not authenticated - stay on home page
+        setIsAuthenticated(false)
+      }
+    }
+    checkAuth()
+  }, [])
+
+  const handleViewItems = () => {
+    if (isAuthenticated) {
+      if (userRole === 'staff') {
+        navigate('/staff/dashboard')
+      } else {
+        navigate('/student/dashboard')
+      }
+    } else {
+      navigate('/login')
+    }
+  }
   return (
     <div className="home-page">
       <section className="hero">
@@ -22,12 +56,20 @@ function HomePage() {
           Centralized lost-and-found service for the University of Waterloo
         </p>
         <div className="hero-actions">
-          <Link to="/lost-items" className="btn btn-primary">
-            Browse Lost Items
-          </Link>
-          <Link to="/login" className="btn btn-secondary">
-            Login
-          </Link>
+          {isAuthenticated ? (
+            <button onClick={handleViewItems} className="btn btn-primary">
+              Go to Dashboard
+            </button>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-primary">
+                Get Started
+              </Link>
+              <Link to="/signup" className="btn btn-secondary">
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
       </section>
 

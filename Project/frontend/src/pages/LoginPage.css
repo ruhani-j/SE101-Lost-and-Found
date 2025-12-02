@@ -32,50 +32,129 @@
   margin-bottom: 2rem;
 }
 
-.login-form-placeholder {
+.login-form {
   margin-bottom: 2rem;
 }
 
-.placeholder-text {
-  color: #888;
-  font-style: italic;
-  text-align: center;
-  margin-bottom: 1rem;
+.form-group {
+  margin-bottom: 1.5rem;
 }
 
-.placeholder-note {
-  background-color: #f9f9f9;
-  border-left: 4px solid #003366;
-  padding: 1rem;
-  border-radius: 4px;
-  margin-bottom: 2rem;
-  color: #666;
-  font-size: 0.9rem;
-}
-
-.login-options {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.login-option {
-  padding: 1rem;
-  background-color: #f5f5f5;
-  border-radius: 6px;
-  border: 1px solid #ddd;
-}
-
-.login-option h3 {
-  color: #003366;
-  font-size: 1.1rem;
+.form-group label {
+  display: block;
   margin-bottom: 0.5rem;
+  color: #333;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
-.login-option p {
+.form-group input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.3s;
+  box-sizing: border-box;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: #003366;
+}
+
+.form-group input:disabled {
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input {
+  padding-right: 3rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.75rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  transition: color 0.3s;
+}
+
+.password-toggle:hover:not(:disabled) {
+  color: #003366;
+}
+
+.password-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #666;
+  font-style: italic;
+}
+
+.submit-button {
+  width: 100%;
+  padding: 0.75rem;
+  background-color: #003366;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.submit-button:hover:not(:disabled) {
+  background-color: #004488;
+}
+
+.submit-button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.error-message {
+  background-color: #f8d7da;
+  color: #721c24;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  border: 1px solid #f5c6cb;
+}
+
+.login-info {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background-color: #e7f3ff;
+  border-radius: 6px;
+  border-left: 4px solid #003366;
+}
+
+.info-text {
   color: #666;
   font-size: 0.9rem;
   margin: 0;
+  line-height: 1.6;
 }
 
 .signup-link {

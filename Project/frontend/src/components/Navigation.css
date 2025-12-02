@@ -58,6 +58,24 @@
   background-color: rgba(255, 255, 255, 0.2);
 }
 
+.nav-links .logout-button {
+  background: none;
+  border: none;
+  color: white;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  transition: background-color 0.3s;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.nav-links .logout-button:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
 .mobile-menu-button {
   display: none;
   flex-direction: column;
@@ -104,6 +122,26 @@
 
 .mobile-nav-links a:hover,
 .mobile-nav-links a.active {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.mobile-nav-links .logout-button {
+  display: block;
+  background: none;
+  border: none;
+  color: white;
+  text-decoration: none;
+  padding: 1rem 2rem;
+  font-weight: 500;
+  transition: background-color 0.3s;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  width: 100%;
+  text-align: left;
+}
+
+.mobile-nav-links .logout-button:hover {
   background-color: rgba(255, 255, 255, 0.1);
 }
 

@@ -8,9 +8,16 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5001',  // Changed to 5001 to avoid AirPlay conflict
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        secure: false,
+        ws: true
+      },
+      '/auth': {
+        target: 'http://localhost:5001',  // Changed to 5001 to avoid AirPlay conflict
+        changeOrigin: true,
+        secure: false,
+        ws: true
       }
     }
   }
